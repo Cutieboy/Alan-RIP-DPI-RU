@@ -7,3 +7,4 @@ local.properties
 *.keystore
 *.jks
 last_crash.log
+.kotlin/
