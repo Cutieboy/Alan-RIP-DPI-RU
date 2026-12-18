@@ -36,7 +36,6 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.Radar
@@ -195,8 +194,7 @@ fun AlanMainScreen(
                 GlassNavSpec(4, "تنظیمات", Icons.Outlined.Settings),
                 GlassNavSpec(5, "Xray", Icons.Outlined.Tune),
                 GlassNavSpec(6, "لاگ", Icons.Outlined.Terminal),
-                GlassNavSpec(7, "راهنمای AI", Icons.Outlined.AutoAwesome),
-                GlassNavSpec(8, "درباره", Icons.Outlined.Info)
+                GlassNavSpec(7, "درباره", Icons.Outlined.Info)
             )
         }
         val activeNav = navItems.firstOrNull { it.index == currentTab } ?: navItems.first()
@@ -631,13 +629,6 @@ fun AlanMainScreen(
                                 logs = logs,
                                 onClearLogs = { controller.clearLogs() },
                                 onExportFullLogs = { controller.exportAllLogsText() }
-                            )
-                            7 -> AlanAiGuideTabScreen(
-                                telemetry = telemetry,
-                                settings = settings,
-                                profiles = profiles,
-                                dohScanState = dohScanState,
-                                scannerPrefs = scannerPrefs
                             )
                             else -> AboutTabScreen()
                         }

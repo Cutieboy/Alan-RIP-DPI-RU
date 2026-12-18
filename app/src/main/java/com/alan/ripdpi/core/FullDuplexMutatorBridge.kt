@@ -53,7 +53,8 @@ class FullDuplexMutatorBridge(
     initialFinalmaskJson: String = "",
     private val warmBudgetProvider: (() -> Int)? = null,
     private val protectSocket: ((Socket) -> Boolean)? = null,
-    private val onLog: ((String) -> Unit)? = null
+    private val onLog: ((String) -> Unit)? = null,
+    initialPreserveSingleTlsRecord: Boolean = false
 ) {
 
     companion object {
@@ -141,7 +142,8 @@ class FullDuplexMutatorBridge(
         val customStride: Int,
         val jitterBytes: Int,
         val rawPassthrough: Boolean,
-        val methodLocked: Boolean
+        val methodLocked: Boolean,
+        val preserveSingleTlsRecord: Boolean = false
     ) {
         val routeSignature: String get() = "$remoteHost:$remotePort"
     }
@@ -183,7 +185,8 @@ class FullDuplexMutatorBridge(
             customStride = initialCustomStride,
             jitterBytes = initialJitterBytes,
             rawPassthrough = initialRawPassthrough || initialVector.family == "DIRECT",
-            methodLocked = initialMethodLocked
+            methodLocked = initialMethodLocked,
+            preserveSingleTlsRecord = initialPreserveSingleTlsRecord
         )
     )
     private val alternateHosts = CopyOnWriteArrayList<String>(
@@ -524,7 +527,8 @@ class FullDuplexMutatorBridge(
         jitterBytes: Int = 20,
         rawPassthrough: Boolean = false,
         flushExistingPool: Boolean = false,
-        methodLocked: Boolean? = null
+        methodLocked: Boolean? = null,
+        preserveSingleTlsRecord: Boolean? = null
     ) {
         val cleanHost = remoteHost.trim().removePrefix("[").removeSuffix("]")
         val prev = routeRef.get()
@@ -544,7 +548,8 @@ class FullDuplexMutatorBridge(
                 customStride = customStride,
                 jitterBytes = jitterBytes,
                 rawPassthrough = effectivePass,
-                methodLocked = methodLocked ?: prev.methodLocked
+                methodLocked = methodLocked ?: prev.methodLocked,
+                preserveSingleTlsRecord = preserveSingleTlsRecord ?: routeRef.get().preserveSingleTlsRecord
             )
         )
         if (flushExistingPool) {
@@ -840,7 +845,8 @@ class FullDuplexMutatorBridge(
                         chRecord = firstData,
                         vector = cand.vector,
                         customStride = cfg.customStride,
-                        jitterBytes = cfg.jitterBytes
+                        jitterBytes = cfg.jitterBytes,
+                        preserveSingleTlsRecord = cfg.preserveSingleTlsRecord
                     )
 
                     // Fast Death Detection: wait only adaptive RTT-based window for ServerHello (catches DPI RST/blackhole instantly!)
@@ -1327,8 +1333,9 @@ class FullDuplexMutatorBridge(
                                     chRecord = firstData,
                                     vector = cfg.vector,
                                     customStride = cfg.customStride,
-                                    jitterBytes = cfg.jitterBytes
-                                )
+                                    jitterBytes = cfg.jitterBytes,
+                        preserveSingleTlsRecord = cfg.preserveSingleTlsRecord
+                    )
                                 wSock.soTimeout = computeAdaptiveFirstByteTimeoutMs()
                                 val repBuf = ByteArray(16384)
                                 val rLen = wSock.getInputStream().read(repBuf)

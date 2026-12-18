@@ -702,12 +702,26 @@ object TlsByteMutator {
         chRecord: ByteArray,
         vector: BypassVector,
         customStride: Int = 400,
-        jitterBytes: Int = 20
+        jitterBytes: Int = 20,
+        preserveSingleTlsRecord: Boolean = false
     ): Pair<Int, String> {
         if (vector.family == "DIRECT" || chRecord.size < 16) {
             out.write(chRecord)
             out.flush()
             return chRecord.size to "TLS-Direct | ${chRecord.size}B"
+        }
+
+        if (preserveSingleTlsRecord) {
+            val offsetsR = inspectClientHello(chRecord)
+            return transmitRealityTcpBypass(
+                sock = sock,
+                out = out,
+                chRecord = chRecord,
+                offsets = offsetsR,
+                vector = vector,
+                customStride = customStride,
+                jitterBytes = jitterBytes
+            )
         }
 
         val ver = polyRecordVersion(vector.outerVersion)
@@ -1086,6 +1100,168 @@ object TlsByteMutator {
             }
         }
         return totalSent to "FastPath-Offload(${frames.size}F, SNDBUF=4K, ${totalSent}B)"
+    }
+
+
+    private fun sendTcpCutSegments(
+        out: OutputStream,
+        buf: ByteArray,
+        cutPoints: List<Int>,
+        delayMs: Long,
+        jitterMaxMs: Long = 1L
+    ): Int {
+        val sortedCuts = cutPoints
+            .filter { it in 1 until buf.size }
+            .distinct()
+            .sorted()
+        var pos = 0
+        for (cut in sortedCuts) {
+            if (cut > pos) {
+                out.write(buf, pos, cut - pos)
+                out.flush()
+                pos = cut
+                val sleepMs = delayMs + if (jitterMaxMs > 0L) Random.nextLong(0L, jitterMaxMs + 1L) else 0L
+                if (sleepMs > 0L) {
+                    try { Thread.sleep(sleepMs) } catch (_: InterruptedException) {}
+                }
+            }
+        }
+        if (pos < buf.size) {
+            out.write(buf, pos, buf.size - pos)
+            out.flush()
+        }
+        return buf.size
+    }
+
+    /**
+     * REALITY-safe Anti-DPI Engine:
+     * Preserves the single TLS 1.3 ClientHello record byte-for-byte (no TLS record splitting,
+     * no preamble, no outerVersion rewrite, no OOB stream corruption) so xtls/reality SessionId
+     * authentication succeeds while executing each vector's distinct TCP-layer SNI segmentation.
+     */
+    private fun transmitRealityTcpBypass(
+        sock: Socket,
+        out: OutputStream,
+        chRecord: ByteArray,
+        offsets: ClientHelloInfo,
+        vector: BypassVector,
+        customStride: Int,
+        jitterBytes: Int
+    ): Pair<Int, String> {
+        try { sock.tcpNoDelay = true } catch (_: Throwable) {}
+
+        val totalLen = chRecord.size
+        val hasSni = offsets.isValidCh && offsets.sniNamePos > 9 && offsets.sniNameLen > 1 &&
+            (offsets.sniNamePos + offsets.sniNameLen) <= totalLen
+        val sniStart = if (hasSni) offsets.sniNamePos else minOf(48, totalLen / 3)
+        val sniEnd = if (hasSni) (offsets.sniNamePos + offsets.sniNameLen) else minOf(sniStart + 24, totalLen - 4)
+        val sniMid = (sniStart + sniEnd) / 2
+        val sniExt = if (hasSni && offsets.sniExtPos in 6 until sniStart) offsets.sniExtPos else maxOf(6, sniStart - 9)
+        val sniDot = if (hasSni && offsets.sniFirstDotPos in (sniStart + 1) until sniEnd) offsets.sniFirstDotPos else sniMid
+
+        // 1. Fragment family (VEC-11, VEC-13, VEC-14, etc.): PQ-SNI focused TCP micro-fragmentation
+        if (vector.family == "FRAGMENT" && vector.fragSliceMax > 0) {
+            val sniEndBound = (sniEnd + 24).coerceIn(140, minOf(520, totalLen))
+            val headBuf = chRecord.copyOfRange(0, sniEndBound)
+            val sentHead = transmitFragmentedBuffer(
+                out = out,
+                payload = headBuf,
+                minLen = vector.fragSliceMin.coerceIn(3, 32),
+                maxLen = vector.fragSliceMax.coerceIn(vector.fragSliceMin.coerceIn(3, 32), 48),
+                minDelayMs = vector.fragDelayMinMs.coerceAtMost(2),
+                maxDelayMs = vector.fragDelayMaxMs.coerceAtMost(5)
+            )
+            val rem = totalLen - sniEndBound
+            if (rem > 0) {
+                out.write(chRecord, sniEndBound, rem)
+                out.flush()
+            }
+            return (sentHead + rem) to "REALITY-Frag(${vector.fragSliceMin}-${vector.fragSliceMax}B@${sniEndBound}B) | ${totalLen}B"
+        }
+
+        // 2. Fast-Path NIC Offload (VEC-26): 4KB SNDBUF + 4-segment TCP SNI slice
+        if (vector.hybridMode == "fastpath_nic_offload_bypass") {
+            try { sock.sendBufferSize = 4096 } catch (_: Throwable) {}
+            val cuts = listOf(5, sniStart, sniMid, sniEnd)
+            val sent = sendTcpCutSegments(out, chRecord, cuts, delayMs = 2L)
+            return sent to "REALITY-FastPath(4K) | ${sent}B"
+        }
+
+        // 3. RFC Dot + KeyShare 4-segment TCP slice (VEC-27, VEC-24)
+        if (vector.recordEnvelope == "rfc_dot_keyshare_4rec") {
+            var lastDot = sniDot
+            if (hasSni) {
+                for (i in sniStart until sniEnd) {
+                    if (chRecord[i] == '.'.code.toByte()) lastDot = i
+                }
+            }
+            val ksPivot = when {
+                offsets.keyShareExtPos in (sniEnd + 4) until (totalLen - 16) -> offsets.keyShareExtPos
+                offsets.supVerExtPos in (sniEnd + 4) until (totalLen - 16) -> offsets.supVerExtPos
+                else -> minOf(sniEnd + 48, totalLen - 16)
+            }
+            val cuts = listOf(sniDot + 1, if (lastDot > sniDot + 1) lastDot else sniEnd - 2, ksPivot)
+            val sent = sendTcpCutSegments(out, chRecord, cuts, delayMs = 2L)
+            return sent to "REALITY-DotKeyShare | ${sent}B"
+        }
+
+        // 4. SNI Dot 3-segment TCP slice (VEC-17)
+        if (vector.recordEnvelope == "sni_dot_3rec") {
+            val cuts = listOf(sniDot, minOf(sniDot + 3, totalLen - 2))
+            val sent = sendTcpCutSegments(out, chRecord, cuts, delayMs = 3L)
+            return sent to "REALITY-Dot3Seg | ${sent}B"
+        }
+
+        // 5. SNI Mid 2-segment TCP slice (VEC-19)
+        if (vector.recordEnvelope == "sni_mid_2rec") {
+            val sent = sendTcpCutSegments(out, chRecord, listOf(sniMid), delayMs = 3L)
+            return sent to "REALITY-Mid2Seg | ${sent}B"
+        }
+
+        // 6. Fibonacci 7-segment TCP slice across SNI (VEC-20)
+        if (vector.recordEnvelope == "fibonacci_7rec") {
+            val cuts = listOf(
+                sniStart,
+                sniStart + 1,
+                sniStart + 3,
+                sniStart + 6,
+                sniStart + 11,
+                minOf(sniEnd + 2, sniStart + 19)
+            )
+            val sent = sendTcpCutSegments(out, chRecord, cuts, delayMs = 1L)
+            return sent to "REALITY-Fib7Seg | ${sent}B"
+        }
+
+        // 7. Hybrid Pincer / Chameleon TCP slice (VEC-21, VEC-22, VEC-23, VEC-25, VEC-28)
+        if (vector.hybridMode in setOf("phantom_seam_oob", "sni_microcell_pincer", "chameleon_interleave")) {
+            val cuts = listOf(sniExt, sniStart + 2, sniMid, sniMid + 3, sniEnd)
+            val sent = sendTcpCutSegments(out, chRecord, cuts, delayMs = 2L)
+            return sent to "REALITY-Pincer | ${sent}B"
+        }
+
+        // 8. Cipher-Pivot / Atomic Mid-SNI / All OOB-mapped vectors (VEC-01..VEC-18) -> clean TCP multi-cut around SNI
+        val jit = if (jitterBytes > 0) Random.nextInt(-minOf(3, jitterBytes), minOf(3, jitterBytes) + 1) else 0
+        val cuts = when {
+            vector.urgentMode == "cipher_pivot" -> {
+                val cp = if (offsets.cipherSuitesPos in 30 until sniStart) offsets.cipherSuitesPos + 1 else 44
+                listOf(cp, sniStart + 2, sniMid, sniEnd)
+            }
+            vector.urgentMode == "mid_host" || vector.splitMode == "1pkt_midsni" -> {
+                listOf((sniMid + jit).coerceIn(sniStart + 1, sniEnd - 1), sniEnd + 4)
+            }
+            vector.urgentMode == "sni_len" -> {
+                listOf(sniExt + 4, sniStart + 3, sniMid, sniEnd)
+            }
+            vector.urgentMode == "dual" -> {
+                listOf(sniExt + 1, sniMid, minOf(sniEnd + 32, totalLen - 4))
+            }
+            else -> {
+                val strideCut = (sniEnd + if (customStride in 32..360) customStride else 64).coerceAtMost(totalLen - 8)
+                listOf(sniExt + 1, sniStart + 2, sniMid, strideCut)
+            }
+        }
+        val sent = sendTcpCutSegments(out, chRecord, cuts, delayMs = 2L)
+        return sent to "REALITY-TcpSplit(${vector.vectorId}) | ${sent}B"
     }
 
 }

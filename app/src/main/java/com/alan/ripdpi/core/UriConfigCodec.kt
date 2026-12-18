@@ -1416,13 +1416,25 @@ object UriConfigCodec {
         if (protoUp in setOf("SHADOWSOCKS", "SS", "SOCKS")) {
             return listOf(directVec)
         }
-        if (uriLow.contains("security=reality")) {
-            return listOf(
-                directVec,
-                VectorCatalog.findVector("VEC-17"),
-                VectorCatalog.findVector("VEC-11"),
-                VectorCatalog.findVector("VEC-23")
-            ).distinctBy { it.vectorId }
+        if (uriLow.contains("security=reality") || uriLow.contains("pbk=")) {
+            val realityPriorityIds = listOf(
+                "VEC-26", "VEC-27", "VEC-24", "VEC-11", "VEC-17", "VEC-23",
+                "VEC-13", "VEC-20", "VEC-19", "VEC-21", "VEC-22", "VEC-25",
+                "VEC-28", "VEC-01", "VEC-02", "VEC-09", "VEC-14", "VEC-18",
+                "VEC-06", "VEC-07", "VEC-04", "VEC-05", "VEC-00"
+            )
+            val orderedR = ArrayList<BypassVector>(24)
+            for (pinned in listOf(profile.preferredVectorId, profile.cachedVectorId)) {
+                if (pinned.isNotBlank() && !pinned.equals("AUTO", true)) {
+                    val v = VectorCatalog.findVector(pinned)
+                    if (orderedR.none { it.vectorId == v.vectorId }) orderedR.add(v)
+                }
+            }
+            for (vid in realityPriorityIds) {
+                val v = VectorCatalog.findVector(vid)
+                if (orderedR.none { it.vectorId == v.vectorId }) orderedR.add(v)
+            }
+            return orderedR
         }
         if (hostLow.endsWith(".ir") || uriLow.contains("security=none")) {
             return (listOf(directVec) + buildVectorPlan(profile, settings)).distinctBy { it.vectorId }

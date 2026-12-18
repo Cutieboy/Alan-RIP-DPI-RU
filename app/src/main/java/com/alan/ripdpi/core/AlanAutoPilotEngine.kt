@@ -366,7 +366,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
         startSelfHealingWatchdog()
         startMemoryLeakGuard()
         triggerInstantGeoLocationProbes(_profiles.value.filter { it.countryCode == "UN" }, allowMicroTunnelForCdn = false)
-        scope.launch { delay(250L); appendLog("[Alan-RIP-Dpi v2.8.1] Core Ready (${xrayCoreManager.getXrayVersion()})") }
+        scope.launch { delay(250L); appendLog("[Alan-RIP-Dpi v2.8.0] Core Ready (${xrayCoreManager.getXrayVersion()})") }
     }
 
     fun bindVpnPermissionRequester(requester: ((() -> Unit) -> Unit)?) {
@@ -2837,6 +2837,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                                             initialCustomStride = cfg.forwardStrideBytes,
                                             initialJitterBytes = cfg.strideJitterBytes,
                                             initialRawPassthrough = vec.family == "DIRECT",
+                                            initialPreserveSingleTlsRecord = isRealityProfile(prof),
                                             onLog = { m -> appendLog(m) }
                                         )
                                         activeTempBridges.add(br)
@@ -3233,7 +3234,8 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                             initialVector = vec,
                             initialCustomStride = cfg.forwardStrideBytes,
                             initialJitterBytes = cfg.strideJitterBytes,
-                            initialRawPassthrough = vec.family == "DIRECT"
+                            initialRawPassthrough = vec.family == "DIRECT",
+                            initialPreserveSingleTlsRecord = isRealityProfile(rawNode)
                         )
                         br.start()
                         bridges.add(br)
@@ -3555,7 +3557,8 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                         initialVector = initVec,
                         initialCustomStride = cfg.forwardStrideBytes,
                         initialJitterBytes = cfg.strideJitterBytes,
-                        initialRawPassthrough = initVec.family == "DIRECT"
+                        initialRawPassthrough = initVec.family == "DIRECT",
+                        initialPreserveSingleTlsRecord = isRealityProfile(lane.profile)
                     )
                     br.start()
                     bridges.add(br)
@@ -3978,7 +3981,8 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                                         initialVector = vec,
                                         initialCustomStride = cfg.forwardStrideBytes,
                                         initialJitterBytes = cfg.strideJitterBytes,
-                                        initialRawPassthrough = vec.family == "DIRECT"
+                                        initialRawPassthrough = vec.family == "DIRECT",
+                                        initialPreserveSingleTlsRecord = isRealityProfile(lane.profile)
                                     )
                                     br.start()
                                     bridges.add(br)
@@ -5406,6 +5410,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
             initialCustomStride = cfgSettings.forwardStrideBytes,
             initialJitterBytes = cfgSettings.strideJitterBytes,
             initialRawPassthrough = isPureRaw,
+            initialPreserveSingleTlsRecord = isRealityProfile(profile),
             socks5DynamicMode = isEnt,
             verboseSessionLogs = _settings.value.deepLogEnabled,
             initialMethodLocked = resolveLockedVectorId(_profiles.value.getOrNull(_selectedIndex.value), _settings.value) != null,
@@ -6483,7 +6488,8 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                 initialRemotePort = session.remotePort,
                 initialVector = plan.first(),
                 initialCustomStride = cfg.forwardStrideBytes,
-                initialJitterBytes = cfg.strideJitterBytes
+                initialJitterBytes = cfg.strideJitterBytes,
+                initialPreserveSingleTlsRecord = isRealityProfile(profile)
             )
             try {
                 bridge.start()
@@ -6600,6 +6606,12 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                 item
             }
         }
+    }
+
+    private fun isRealityProfile(profile: ProfileItem?): Boolean {
+        if (profile == null) return false
+        val u = profile.uri.lowercase(Locale.US)
+        return u.contains("security=reality") || u.contains("pbk=")
     }
 
     fun isAutoRepoMode(): Boolean {
@@ -7317,7 +7329,8 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                                     initialVector = vec,
                                     initialCustomStride = cfg.forwardStrideBytes,
                                     initialJitterBytes = cfg.strideJitterBytes,
-                                    initialRawPassthrough = vec.family == "DIRECT"
+                                    initialRawPassthrough = vec.family == "DIRECT",
+                                    initialPreserveSingleTlsRecord = isRealityProfile(lane.profile)
                                 )
                                 br.start()
                                 bridges.add(br)
