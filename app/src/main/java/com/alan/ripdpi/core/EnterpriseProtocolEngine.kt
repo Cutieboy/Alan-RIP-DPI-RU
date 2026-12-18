@@ -128,6 +128,7 @@ object EnterpriseProtocolEngine {
                 var ds: DatagramSocket? = null
                 try {
                     ds = DatagramSocket()
+                    try { com.alan.ripdpi.vpn.AlanVpnService.protectRawDatagram(ds) } catch (_: Throwable) {}
                     ds.soTimeout = (timeoutMs / 2).coerceIn(350, 700)
                     val payload = if (normProto == "l2tp" && uPort == 1701) {
                         buildL2tpSccrqPacket()
@@ -403,7 +404,7 @@ object EnterpriseProtocolEngine {
         bridgePort: Int = settings.bridgePort
     ): String {
         val root = JSONObject()
-        root.put("log", JSONObject().put("loglevel", "debug"))
+        root.put("log", JSONObject().put("loglevel", "warning"))
 
         val dnsObj = JSONObject()
         val serversArr = JSONArray()

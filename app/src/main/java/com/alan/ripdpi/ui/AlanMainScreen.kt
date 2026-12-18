@@ -36,6 +36,7 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.Radar
@@ -194,7 +195,8 @@ fun AlanMainScreen(
                 GlassNavSpec(4, "تنظیمات", Icons.Outlined.Settings),
                 GlassNavSpec(5, "Xray", Icons.Outlined.Tune),
                 GlassNavSpec(6, "لاگ", Icons.Outlined.Terminal),
-                GlassNavSpec(7, "درباره", Icons.Outlined.Info)
+                GlassNavSpec(7, "راهنمای AI", Icons.Outlined.AutoAwesome),
+                GlassNavSpec(8, "درباره", Icons.Outlined.Info)
             )
         }
         val activeNav = navItems.firstOrNull { it.index == currentTab } ?: navItems.first()
@@ -458,7 +460,11 @@ fun AlanMainScreen(
                                 onSelectAutoTransport = { tr -> controller.updateSettings(mapOf("preferredAutoTransport" to tr)) },
                                 onStartCloudRepoSpeedTest = { cFilter, tFilter -> controller.startCloudRepoSpeedTest(cFilter, tFilter) },
                                 onStopCloudRepoSpeedTest = { controller.stopCloudRepoSpeedTest() },
-                                onConnectCloudRepoSpeedRow = { row -> controller.connectCloudRepoSpeedRow(row) }
+                                onConnectCloudRepoSpeedRow = { row -> controller.connectCloudRepoSpeedRow(row) },
+                                scannerPrefs = scannerPrefs,
+                                onToggleDnsChainAntiDpi = { en -> controller.saveScannerPrefs(scannerPrefs.copy(dnsChainAntiDpi = en)) },
+                                onToggleXrayDnsChainMode = { en -> controller.updateSettings(mapOf("xrayDnsChainMode" to en)) },
+                                onConnectBestUserConfigInGroup = { applyDpi, grp -> controller.connectBestUserConfig(applyDpi, grp) }
                             )
                             1 -> ProfilesTabScreen(
                                 profiles = profiles,
@@ -538,7 +544,10 @@ fun AlanMainScreen(
                             )
                             2 -> ScannerTabScreen(
                                 profiles = profiles,
+                                subscriptions = subscriptions,
                                 vectors = vectors,
+                                xrayDnsChainMode = settings.xrayDnsChainMode,
+                                onToggleXrayDnsChainMode = { en -> controller.updateSettings(mapOf("xrayDnsChainMode" to en)) },
                                 scanRows = scanRows,
                                 scanState = scanState,
                                 isTunnelConnected = telemetry.isConnected,
@@ -595,7 +604,8 @@ fun AlanMainScreen(
                                 onStopDohScan = { controller.stopDohScan() },
                                 onSelectActiveDoh = { url, connectNow -> controller.selectActiveDoh(url, connectNow) },
                                 onAddCustomDohUrls = { raw -> controller.addCustomDohList(raw) },
-                                onAddCustomDnsWithScheme = { raw, scheme -> controller.addCustomDohListWithScheme(raw, scheme) }
+                                onAddCustomDnsWithScheme = { raw, scheme -> controller.addCustomDohListWithScheme(raw, scheme) },
+                                onApplyTunMtu = { mtu -> controller.updateSettings(mapOf("tunMtu" to mtu)) }
                             )
                             4 -> GeneralSettingsScreen(
                                 settings = settings,
@@ -621,6 +631,13 @@ fun AlanMainScreen(
                                 logs = logs,
                                 onClearLogs = { controller.clearLogs() },
                                 onExportFullLogs = { controller.exportAllLogsText() }
+                            )
+                            7 -> AlanAiGuideTabScreen(
+                                telemetry = telemetry,
+                                settings = settings,
+                                profiles = profiles,
+                                dohScanState = dohScanState,
+                                scannerPrefs = scannerPrefs
                             )
                             else -> AboutTabScreen()
                         }

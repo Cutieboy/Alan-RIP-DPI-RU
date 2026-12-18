@@ -54,8 +54,9 @@ object NativeOobBridge {
     external fun nativeStopEnterpriseRaw()
 
     fun extractFd(socket: Socket): Int {
+        // Avoid Use-After-Close: detachFd() preserves a valid dup'd fd instead of closing it via .use{}
         return try {
-            ParcelFileDescriptor.fromSocket(socket).use { it.fd }
+            ParcelFileDescriptor.fromSocket(socket).detachFd()
         } catch (_: Throwable) {
             -1
         }

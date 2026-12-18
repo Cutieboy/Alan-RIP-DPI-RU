@@ -278,14 +278,16 @@ fun GeneralSettingsScreen(
                 onChecked = { onPatchSettings(mapOf("autoPilot" to it)) }
             )
             CleanSwitchItem(
-                title = "نام‌گذاری خودکار با پرچم هنگام اسکن",
-                subtitle = "ثبت خودکار پرچم و نام کشور پس از تست پینگ واقعی",
-                checked = autoRenameEnabled,
-                onChecked = {
-                    autoRenameEnabled = it
-                    setAutoRenameOnScanPreference(it)
-                    onPatchSettings(mapOf("autoRenameOnScan" to it))
-                }
+                title = "حالت خروجی پروکسی محلی (Proxy-Only بدون VPN)",
+                subtitle = "سراسری برای هر دو حالت وی‌پی‌ان و تونل DNS دایرکت (خروجی SOCKS5 / HTTP بدون TUN)",
+                checked = settings.proxyOnlyMode,
+                onChecked = { onPatchSettings(mapOf("proxyOnlyMode" to it)) }
+            )
+            CleanSwitchItem(
+                title = "حالت زنجیره جدید Xray (تونل DNS + ضد-DPI)",
+                subtitle = "عبور Xray خالص از داخل فورواردر DNS تاییدشده + موتور ضد-DPI جدید (خاموش = روش استاندارد قبلی)",
+                checked = settings.xrayDnsChainMode,
+                onChecked = { onPatchSettings(mapOf("xrayDnsChainMode" to it)) }
             )
             CleanSwitchItem(
                 title = "تعمیر خودکار اتصال (Watchdog)",

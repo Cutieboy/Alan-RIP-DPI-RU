@@ -632,6 +632,40 @@ object UriConfigCodec {
         }
 
         val prevSpec = fallbackRawUri.takeIf { it.isNotBlank() }?.let { parseFullConfig(it) }
+        val rawProtoLower = fields.protocol.trim().lowercase()
+        if (EnterpriseProtocolEngine.isEnterpriseProtocol(rawProtoLower)) {
+            val normEnt = EnterpriseProtocolEngine.normalizeProtocolName(rawProtoLower)
+            val defPort = EnterpriseProtocolEngine.defaultPortFor(normEnt)
+            val portVal = if (fields.port in 1..65535) fields.port else defPort
+            val hostTrim = fields.address.trim()
+            val hostFmt = if (hostTrim.contains(":") && !hostTrim.startsWith("[")) "[$hostTrim]" else hostTrim
+            val credRaw = fields.uuidOrPassword.trim()
+            val userInfo = if (credRaw.isNotEmpty()) {
+                if (credRaw.contains(":")) {
+                    val u = java.net.URLEncoder.encode(credRaw.substringBefore(":"), "UTF-8").replace("+", "%20")
+                    val pw = java.net.URLEncoder.encode(credRaw.substringAfter(":"), "UTF-8").replace("+", "%20")
+                    "$u:$pw@"
+                } else {
+                    "${java.net.URLEncoder.encode(credRaw, "UTF-8").replace("+", "%20")}@"
+                }
+            } else ""
+            val qParts = ArrayList<String>()
+            if (fields.sni.isNotBlank()) {
+                qParts.add("sni=${java.net.URLEncoder.encode(fields.sni.trim(), "UTF-8").replace("+", "%20")}")
+            }
+            if (fields.hostHeader.isNotBlank()) {
+                val keyName = if (normEnt == "anyconnect") "group" else "psk"
+                qParts.add("$keyName=${java.net.URLEncoder.encode(fields.hostHeader.trim(), "UTF-8").replace("+", "%20")}")
+            }
+            if (fields.preferredVectorId.isNotBlank() && !fields.preferredVectorId.equals("AUTO", true)) {
+                qParts.add("vec=${java.net.URLEncoder.encode(fields.preferredVectorId.trim(), "UTF-8").replace("+", "%20")}")
+            }
+            val queryStr = if (qParts.isEmpty()) "" else "?${qParts.joinToString("&")}"
+            val remark = fields.name.trim().ifBlank { "${normEnt.uppercase()}-$hostTrim" }
+            val encRemark = java.net.URLEncoder.encode(remark, "UTF-8").replace("+", "%20")
+            return "$normEnt://$userInfo$hostFmt:$portVal$queryStr#$encRemark"
+        }
+
         val normalizedProto = when (fields.protocol.trim().uppercase()) {
             "SS", "SHADOWSOCKS" -> "SHADOWSOCKS"
             "SOCKS", "SOCKS5", "SOCKS4" -> "SOCKS"

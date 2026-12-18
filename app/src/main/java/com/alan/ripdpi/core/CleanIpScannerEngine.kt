@@ -676,6 +676,7 @@ class CleanIpScannerEngine(context: Context) {
     }
 
     fun sampleCandidateIps(ranges: List<String>, totalCount: Int): List<Pair<String, String>> {
+        val runRng = java.util.Random(System.nanoTime())
         val out = LinkedHashMap<String, String>()
         val inputRanges = if (ranges.isEmpty()) (SEED_CLEAN_IPS + DEFAULT_CF_SUBNETS) else ranges
 
@@ -701,12 +702,12 @@ class CleanIpScannerEngine(context: Context) {
         }
 
         if (cidrEntries.isEmpty() || out.size >= totalCount) {
-            return out.entries.take(totalCount).map { it.key to it.value }
+            return out.entries.take(totalCount).map { it.key to it.value }.shuffled(runRng)
         }
 
         // Prepare balanced per-range samplers so 10x /24 CIDRs are scanned EVENLY in Round-Robin order!
         val samplers = ArrayList<Pair<String, () -> String?>>(cidrEntries.size)
-        for (entry in cidrEntries.shuffled()) {
+        for (entry in cidrEntries.shuffled(runRng)) {
             // Case 1: IPv6 CIDR (e.g. 2606:4700::/32 or 2a06:98c1::/29)
             if (entry.contains(":") && entry.contains("/")) {
                 val ipPart = entry.substringBefore("/").trim().removeSurrounding("[", "]")
@@ -742,7 +743,7 @@ class CleanIpScannerEngine(context: Context) {
                 if (startLong != null && endLong != null && endLong >= startLong) {
                     val span = (endLong - startLong + 1L).coerceAtLeast(1L)
                     if (span <= 512L) {
-                        val pool = (0 until span.toInt()).map { startLong + it }.shuffled().iterator()
+                        val pool = (0 until span.toInt()).map { startLong + it }.shuffled(runRng).iterator()
                         samplers.add(entry to { if (pool.hasNext()) longToIpv4(pool.next()) else null })
                     } else {
                         samplers.add(entry to { longToIpv4(startLong + Random.nextLong(span)) })
@@ -767,7 +768,7 @@ class CleanIpScannerEngine(context: Context) {
             if (totalHosts <= 512L) {
                 val lo = if (totalHosts > 2L) 1L else 0L
                 val hi = if (totalHosts > 2L) totalHosts - 2L else totalHosts - 1L
-                val offsets = (lo..hi).toList().shuffled().iterator()
+                val offsets = (lo..hi).toList().shuffled(runRng).iterator()
                 samplers.add(entry to {
                     if (offsets.hasNext()) longToIpv4(netBase + offsets.next()) else null
                 })

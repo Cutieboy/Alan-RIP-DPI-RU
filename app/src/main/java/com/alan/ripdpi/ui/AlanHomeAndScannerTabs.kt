@@ -1,5 +1,7 @@
 package com.alan.ripdpi.ui
 
+import com.alan.ripdpi.core.AlanDohEngine
+
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -118,7 +120,11 @@ fun HomeTabScreen(
     onSelectAutoTransport: (String) -> Unit = {},
     onStartCloudRepoSpeedTest: (countryFilter: String, transportFilter: String) -> Unit = { _, _ -> },
     onStopCloudRepoSpeedTest: () -> Unit = {},
-    onConnectCloudRepoSpeedRow: (CloudRepoSpeedRow) -> Unit = {}
+    onConnectCloudRepoSpeedRow: (CloudRepoSpeedRow) -> Unit = {},
+    scannerPrefs: ScannerPrefs = ScannerPrefs(),
+    onToggleDnsChainAntiDpi: (Boolean) -> Unit = {},
+    onToggleXrayDnsChainMode: (Boolean) -> Unit = {},
+    onConnectBestUserConfigInGroup: (applyDpi: Boolean, groupName: String) -> Unit = { d, _ -> onConnectBestUserConfig(d) }
 ) {
     val p = LocalAlanPalette.current
     var showAutoLocationSheet by remember { mutableStateOf(false) }
@@ -159,7 +165,7 @@ fun HomeTabScreen(
     val cleanStatusHeadline = when {
         isDisconnectingPhase -> "در حال قطع اتصال..."
         telemetry.isConnected && isPureAutoMode -> "متصل از طریق شبکه ابری هوشمند"
-        telemetry.isConnected && settings.tunnelMode.equals("PROXY", true) -> "پروکسی محلی فعال: SOCKS5 :${settings.socksPort} • HTTP :${settings.httpPort}"
+        telemetry.isConnected && (settings.proxyOnlyMode || settings.tunnelMode.equals("PROXY", true)) -> "پروکسی محلی فعال: SOCKS5 :${settings.socksPort} • HTTP :${settings.httpPort}"
         telemetry.isConnected -> "تونل امن روی پروفایل شخصی برقرار است"
         telemetry.isConnecting -> sanitizePersianStatusLine(telemetry.statusDetail, telemetry.progressPercent)
         isErrorPhase -> "ارتباط برقرار نشد؛ متد یا سرور دیگری را امتحان کنید"
@@ -413,11 +419,10 @@ fun HomeTabScreen(
                     .alanNeuInset(cornerRadius = 16.dp)
                     .padding(5.dp)
             ) {
-                val curMode = settings.tunnelMode.uppercase(Locale.US).ifBlank { "VPN" }
+                val curMode = if (settings.tunnelMode.equals("DOH_VEIL", ignoreCase = true)) "DOH_VEIL" else "VPN"
                 listOf(
-                    "VPN" to "وی‌پی‌ان",
-                    "PROXY" to "پروکسی",
-                    "DOH_VEIL" to "تونل DNS"
+                    "VPN" to if (settings.proxyOnlyMode) "وی‌پی‌ان • Proxy" else "وی‌پی‌ان (VPN)",
+                    "DOH_VEIL" to if (settings.proxyOnlyMode) "تونل DNS • Proxy" else "تونل DNS دایرکت"
                 ).forEach { (modeKey, modeTitle) ->
                     val selected = curMode == modeKey
                     Box(
@@ -448,109 +453,220 @@ fun HomeTabScreen(
                 }
             }
 
-            // 4. Bento Deck (Location Tile + Profile/DPI Mode Tile + DoH & Split-Tunnel Bar)
+            // 4. Adaptive Bento Deck (VPN Mode vs Direct DNS Tunnel Mode)
+            val isDirectDnsMode = settings.tunnelMode.equals("DOH_VEIL", ignoreCase = true)
             Column(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                        modifier = Modifier
-                            .weight(1f)
-                            .alanGlassCard(cornerRadius = 20.dp)
-                            .clickable { showAutoLocationSheet = true }
-                            .padding(horizontal = 13.dp, vertical = if (compact) 9.dp else 11.dp)
+                if (isDirectDnsMode) {
+                    // DIRECT DNS TUNNEL MODE: Server Location card removed; replaced by Active DNS Server + Direct Anti-DPI Method
+                    val activeDnsUrl = settings.activeDohUrl.ifBlank { dohScanState.activeDohUrl }
+                    val activeDnsProto = AlanDohEngine.detectProtocolTag(activeDnsUrl)
+                    val directMethodLabel = when {
+                        !scannerPrefs.dnsChainAntiDpi -> "فقط تونل DNS (خالص)"
+                        settings.finalmaskEnabled -> "FinalMask JSON"
+                        settings.manualVectorId.isNotBlank() && !settings.manualVectorId.equals("AUTO", true) -> settings.manualVectorId
+                        else -> "VEC ضد-DPI فعال"
+                    }
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            modifier = Modifier.fillMaxWidth()
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .alanGlassCard(cornerRadius = 20.dp)
+                                .clickable { onOpenDohScanner() }
+                                .padding(horizontal = 13.dp, vertical = if (compact) 9.dp else 11.dp)
                         ) {
-                            Text("موقعیت سرور", color = p.textMuted, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold)
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier
-                                    .size(28.dp)
-                                    .alanNeuInset(cornerRadius = 8.dp)
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                modifier = Modifier.fillMaxWidth()
                             ) {
-                                Icon(Icons.Outlined.Public, null, tint = p.emerald, modifier = Modifier.size(15.dp))
+                                Text("سرور DNS دایرکت", color = p.textMuted, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold)
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .height(24.dp)
+                                        .alanNeuInset(cornerRadius = 7.dp, accented = true)
+                                        .padding(horizontal = 6.dp)
+                                ) {
+                                    LtrContent {
+                                        Text(activeDnsProto, color = p.emerald, fontWeight = FontWeight.ExtraBold, fontSize = 9.sp)
+                                    }
+                                }
                             }
-                        }
-                        Text(
-                            text = locationTitleText,
-                            color = p.textPrimary,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 12.5.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        LtrContent {
                             Text(
-                                text = locationSubText,
-                                color = p.textSecondary,
-                                fontSize = 9.5.sp,
+                                text = dohScanState.activeDohName.ifBlank { activeDohLabel },
+                                color = p.textPrimary,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 12.2.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
-                        }
-                    }
-
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                        modifier = Modifier
-                            .weight(1f)
-                            .alanGlassCard(cornerRadius = 20.dp)
-                            .clickable { showManualServerPicker = true }
-                            .padding(horizontal = 13.dp, vertical = if (compact) 9.dp else 11.dp)
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text("پروفایل و متد", color = p.textMuted, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold)
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier
-                                    .height(24.dp)
-                                    .alanNeuInset(cornerRadius = 7.dp, accented = settings.applyDpiOnUserAuto)
-                                    .clickable { onToggleApplyDpiOnUserAuto(!settings.applyDpiOnUserAuto) }
-                                    .padding(horizontal = 6.dp)
-                            ) {
+                            LtrContent {
                                 Text(
-                                    text = if (settings.applyDpiOnUserAuto) "ضد DPI فعال" else "خالص v2ray",
-                                    color = if (settings.applyDpiOnUserAuto) p.accentGold else p.textSecondary,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    fontSize = 8.5.sp
+                                    text = activeDnsUrl,
+                                    color = p.textSecondary,
+                                    fontSize = 9.2.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                         }
-                        LtrContent {
+
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .alanGlassCard(cornerRadius = 20.dp)
+                                .clickable { onToggleDnsChainAntiDpi(!scannerPrefs.dnsChainAntiDpi) }
+                                .padding(horizontal = 13.dp, vertical = if (compact) 9.dp else 11.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("متد دایرکت", color = p.textMuted, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold)
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .height(24.dp)
+                                        .alanNeuInset(cornerRadius = 7.dp, accented = scannerPrefs.dnsChainAntiDpi)
+                                        .padding(horizontal = 6.dp)
+                                ) {
+                                    Text(
+                                        text = if (scannerPrefs.dnsChainAntiDpi) "ضد DPI فعال" else "فقط DNS",
+                                        color = if (scannerPrefs.dnsChainAntiDpi) p.accentGold else p.textSecondary,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 8.5.sp
+                                    )
+                                }
+                            }
                             Text(
-                                text = connectionTitleText,
+                                text = directMethodLabel,
                                 color = p.textPrimary,
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 12.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
-                        }
-                        LtrContent {
                             Text(
-                                text = "${activeProfile?.protocol?.uppercase(Locale.US) ?: "VLESS"} • $activeVecLabel",
-                                color = p.emerald,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 9.5.sp,
-                                maxLines = 1
+                                text = if (scannerPrefs.dnsChainAntiDpi) "زنجیره بدون سرور روی TCP" else "لمس برای فعال‌سازی ضد-DPI",
+                                color = if (scannerPrefs.dnsChainAntiDpi) p.emerald else p.textSecondary,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 9.2.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
+                        }
+                    }
+                } else {
+                    // VPN MODE: Server Location + Profile & Method (synced with new dual DNS/DPI architecture)
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .alanGlassCard(cornerRadius = 20.dp)
+                                .clickable { showAutoLocationSheet = true }
+                                .padding(horizontal = 13.dp, vertical = if (compact) 9.dp else 11.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("موقعیت سرور", color = p.textMuted, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold)
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .size(28.dp)
+                                        .alanNeuInset(cornerRadius = 8.dp)
+                                ) {
+                                    Icon(Icons.Outlined.Public, null, tint = p.emerald, modifier = Modifier.size(15.dp))
+                                }
+                            }
+                            Text(
+                                text = locationTitleText,
+                                color = p.textPrimary,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 12.5.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            LtrContent {
+                                Text(
+                                    text = locationSubText,
+                                    color = p.textSecondary,
+                                    fontSize = 9.5.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .alanGlassCard(cornerRadius = 20.dp)
+                                .clickable { showManualServerPicker = true }
+                                .padding(horizontal = 13.dp, vertical = if (compact) 9.dp else 11.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("پروفایل و متد", color = p.textMuted, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold)
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .height(24.dp)
+                                        .alanNeuInset(cornerRadius = 7.dp, accented = settings.applyDpiOnUserAuto)
+                                        .clickable { onToggleApplyDpiOnUserAuto(!settings.applyDpiOnUserAuto) }
+                                        .padding(horizontal = 6.dp)
+                                ) {
+                                    Text(
+                                        text = if (settings.applyDpiOnUserAuto) "ضد DPI فعال" else "خالص v2ray",
+                                        color = if (settings.applyDpiOnUserAuto) p.accentGold else p.textSecondary,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 8.5.sp
+                                    )
+                                }
+                            }
+                            LtrContent {
+                                Text(
+                                    text = connectionTitleText,
+                                    color = p.textPrimary,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 12.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            LtrContent {
+                                Text(
+                                    text = "${activeProfile?.protocol?.uppercase(Locale.US) ?: "VLESS"} • $activeVecLabel",
+                                    color = p.emerald,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 9.5.sp,
+                                    maxLines = 1
+                                )
+                            }
                         }
                     }
                 }
 
+                // Bottom Utility Bar: Dual-mode DNS Control + Split-Tunnel
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(9.dp),
                     modifier = Modifier.fillMaxWidth()
@@ -559,10 +675,10 @@ fun HomeTabScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
                         modifier = Modifier
-                            .weight(1.1f)
+                            .weight(1.25f)
                             .alanGlassCard(cornerRadius = 16.dp)
                             .alanSpringClickable { onOpenDohScanner() }
-                            .padding(horizontal = 12.dp, vertical = 9.dp)
+                            .padding(horizontal = 10.dp, vertical = 8.dp)
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -575,35 +691,53 @@ fun HomeTabScreen(
                                     text = activeDohLabel,
                                     color = p.textPrimary,
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 10.5.sp,
+                                    fontSize = 10.sp,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
                         }
-                        Text("DoH", color = p.accentGold, fontWeight = FontWeight.ExtraBold, fontSize = 9.5.sp)
+                        if (!isDirectDnsMode) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .height(22.dp)
+                                    .alanNeuInset(cornerRadius = 6.dp, accented = settings.xrayDnsChainMode)
+                                    .clickable { onToggleXrayDnsChainMode(!settings.xrayDnsChainMode) }
+                                    .padding(horizontal = 6.dp)
+                            ) {
+                                Text(
+                                    text = if (settings.xrayDnsChainMode) "زنجیره DNS+DPI" else "DNS استاندارد",
+                                    color = if (settings.xrayDnsChainMode) p.emerald else p.accentGold,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 8.5.sp
+                                )
+                            }
+                        } else {
+                            Text("تغییر DNS", color = p.accentGold, fontWeight = FontWeight.ExtraBold, fontSize = 9.2.sp)
+                        }
                     }
 
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
                         modifier = Modifier
-                            .weight(1f)
+                            .weight(0.85f)
                             .alanGlassCard(cornerRadius = 16.dp)
                             .alanSpringClickable { onOpenSplitTunnelDialog() }
-                            .padding(horizontal = 12.dp, vertical = 9.dp)
+                            .padding(horizontal = 10.dp, vertical = 9.dp)
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
                             modifier = Modifier.weight(1f)
                         ) {
-                            Icon(Icons.Outlined.Apps, null, tint = p.accentGold, modifier = Modifier.size(15.dp))
+                            Icon(Icons.Outlined.Apps, null, tint = p.accentGold, modifier = Modifier.size(14.dp))
                             Text(
                                 text = splitTunnelBadge,
                                 color = p.textPrimary,
                                 fontWeight = FontWeight.Bold,
-                                fontSize = 10.5.sp,
+                                fontSize = 10.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -650,6 +784,7 @@ fun HomeTabScreen(
     if (showManualServerPicker) {
         ManualServerPickerDialog(
             profiles = profiles,
+            subscriptions = subscriptions,
             activeIdx = activeIdx,
             isPureAutoMode = isPureAutoMode,
             applyDpiOnUserAuto = settings.applyDpiOnUserAuto,
@@ -667,6 +802,10 @@ fun HomeTabScreen(
             onConnectBestUserConfig = { applyDpi ->
                 showManualServerPicker = false
                 onConnectBestUserConfig(applyDpi)
+            },
+            onConnectBestInGroup = { applyDpi, grp ->
+                showManualServerPicker = false
+                onConnectBestUserConfigInGroup(applyDpi, grp)
             },
             onSelectProfile = { idx ->
                 showManualServerPicker = false
@@ -1119,6 +1258,7 @@ private fun SmartRepoLocationPickerSheet(
 @Composable
 private fun ManualServerPickerDialog(
     profiles: List<ProfileItem>,
+    subscriptions: List<SubscriptionItem> = emptyList(),
     activeIdx: Int,
     isPureAutoMode: Boolean,
     applyDpiOnUserAuto: Boolean = true,
@@ -1127,10 +1267,27 @@ private fun ManualServerPickerDialog(
     onSwitchToAutoRepo: () -> Unit,
     onToggleApplyDpi: (Boolean) -> Unit = {},
     onConnectBestUserConfig: (Boolean) -> Unit = {},
+    onConnectBestInGroup: (Boolean, String) -> Unit = { d, _ -> onConnectBestUserConfig(d) },
     onSelectProfile: (Int) -> Unit
 ) {
     val p = LocalAlanPalette.current
     var applyDpiLocal by remember(applyDpiOnUserAuto) { mutableStateOf(applyDpiOnUserAuto) }
+    var selectedSubGroup by remember { mutableStateOf("ALL") }
+    val subGroupNames = remember(profiles, subscriptions) {
+        val set = LinkedHashSet<String>()
+        subscriptions.forEach { s -> s.title.trim().takeIf { it.isNotEmpty() }?.let { set.add(it) } }
+        profiles.forEach { pr ->
+            val g = pr.groupName.trim()
+            set.add(if (g.isEmpty() || g.equals("Manual", true) || g.equals("Default", true)) "دستی" else g)
+        }
+        set.toList()
+    }
+    val filteredIndexedProfiles = remember(profiles, selectedSubGroup) {
+        profiles.mapIndexedNotNull { i, pr ->
+            val g = pr.groupName.trim().let { if (it.isEmpty() || it.equals("Manual", true) || it.equals("Default", true)) "دستی" else it }
+            if (selectedSubGroup == "ALL" || g.equals(selectedSubGroup, true)) i to pr else null
+        }
+    }
 
     Dialog(onDismissRequest = onDismiss) {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
@@ -1161,6 +1318,30 @@ private fun ManualServerPickerDialog(
                             size = 32.dp,
                             onClick = onDismiss
                         )
+                    }
+
+                    if (subGroupNames.size > 1) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState())
+                        ) {
+                            (listOf("ALL") + subGroupNames).forEach { grp ->
+                                val isSel = selectedSubGroup.equals(grp, true)
+                                val lbl = if (grp == "ALL") "همه (${profiles.size})" else grp
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .height(30.dp)
+                                        .then(if (isSel) Modifier.alanLiquidGlass(highlighted = true, cornerRadius = 9.dp) else Modifier.alanNeuInset(cornerRadius = 9.dp))
+                                        .clickable { selectedSubGroup = grp }
+                                        .padding(horizontal = 10.dp)
+                                ) {
+                                    Text(lbl, color = if (isSel) p.accentGold else p.textSecondary, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                                }
+                            }
+                        }
                     }
 
                     Column(
@@ -1200,7 +1381,7 @@ private fun ManualServerPickerDialog(
                                 .height(40.dp)
                                 .clip(RoundedCornerShape(11.dp))
                                 .background(p.emerald)
-                                .clickable { onConnectBestUserConfig(applyDpiLocal) }
+                                .clickable { onConnectBestInGroup(applyDpiLocal, selectedSubGroup) }
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Icon(Icons.Outlined.Bolt, null, tint = Color(0xFF07130E), modifier = Modifier.size(16.dp))
@@ -1396,7 +1577,10 @@ private fun LiveRouteTimelineDialog(
 @Composable
 fun ScannerTabScreen(
     profiles: List<ProfileItem>,
+    subscriptions: List<SubscriptionItem> = emptyList(),
     vectors: List<VectorSpec> = emptyList(),
+    xrayDnsChainMode: Boolean = false,
+    onToggleXrayDnsChainMode: (Boolean) -> Unit = {},
     scanRows: List<ScanResultRow>,
     scanState: ScanUiState,
     isTunnelConnected: Boolean = false,
@@ -1417,7 +1601,21 @@ fun ScannerTabScreen(
     val p = LocalAlanPalette.current
     var scopeMode by rememberSaveable { mutableStateOf("single") }
     var autoConnectFirst by rememberSaveable { mutableStateOf(true) }
-    var useCleanIpInScan by rememberSaveable { mutableStateOf(false) }
+    var selectedLabSubGroup by rememberSaveable { mutableStateOf("") }
+    val labSubGroups = remember(profiles, subscriptions) {
+        val map = LinkedHashMap<String, MutableList<Int>>()
+        subscriptions.forEach { s -> s.title.trim().takeIf { it.isNotEmpty() }?.let { map.putIfAbsent(it, mutableListOf()) } }
+        profiles.forEachIndexed { idx, pr ->
+            val g = pr.groupName.trim().let { if (it.isEmpty() || it.equals("Manual", true) || it.equals("Default", true)) "دستی" else it }
+            map.getOrPut(g) { mutableListOf() }.add(idx)
+        }
+        map
+    }
+    LaunchedEffect(labSubGroups) {
+        if (selectedLabSubGroup.isBlank() || selectedLabSubGroup !in labSubGroups.keys) {
+            selectedLabSubGroup = labSubGroups.keys.firstOrNull().orEmpty()
+        }
+    }
     var showMultiPickerSheet by remember { mutableStateOf(false) }
     var showCustomImportDialog by remember { mutableStateOf(false) }
     var showVectorSheet by remember { mutableStateOf(false) }
@@ -1517,7 +1715,7 @@ fun ScannerTabScreen(
                 .alanNeuInset(cornerRadius = 13.dp)
                 .padding(4.dp)
         ) {
-            listOf("single" to "یک کانفیگ", "selected" to "چند کانفیگ", "all" to "کل مخزن").forEach { (key, label) ->
+            listOf("single" to "تکی", "group" to "اشتراک", "selected" to "چندتایی", "all" to "کل مخزن").forEach { (key, label) ->
                 val sel = scopeMode == key
                 Box(
                     contentAlignment = Alignment.Center,
@@ -1574,6 +1772,21 @@ fun ScannerTabScreen(
                             selectedValue = singleTargetIdx.coerceIn(profiles.indices).toString(),
                             options = profileOptions,
                             onSelect = { singleTargetIdx = it.toIntOrNull() ?: 0 }
+                        )
+                    }
+                }
+                "group" -> {
+                    val grpOptions = labSubGroups.map { (gName, idxList) ->
+                        SelectOptionItem(value = gName, label = gName, subtitle = "${idxList.size} کانفیگ")
+                    }
+                    if (grpOptions.isEmpty()) {
+                        Text("اشتراک یا گروهی یافت نشد.", color = p.textSecondary, fontSize = 11.sp)
+                    } else {
+                        AlanCustomSelectBox(
+                            label = "انتخاب اشتراک برای پویش کامل",
+                            selectedValue = selectedLabSubGroup,
+                            options = grpOptions,
+                            onSelect = { selectedLabSubGroup = it }
                         )
                     }
                 }
@@ -1724,13 +1937,18 @@ fun ScannerTabScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                     modifier = Modifier
-                        .weight(1f)
-                        .alanNeuInset(cornerRadius = 10.dp)
-                        .clickable { useCleanIpInScan = !useCleanIpInScan }
+                        .weight(1.15f)
+                        .alanNeuInset(cornerRadius = 10.dp, accented = xrayDnsChainMode)
+                        .clickable { onToggleXrayDnsChainMode(!xrayDnsChainMode) }
                         .padding(horizontal = 9.dp, vertical = 6.dp)
                 ) {
-                    Text("IP تمیز CF", color = p.textPrimary, fontWeight = FontWeight.Bold, fontSize = 10.5.sp)
-                    AlanPillSwitch(checked = useCleanIpInScan, onCheckedChange = { useCleanIpInScan = it })
+                    Text(
+                        text = if (xrayDnsChainMode) "زنجیره DNS+DPI" else "روش استاندارد",
+                        color = if (xrayDnsChainMode) p.emerald else p.textPrimary,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 10.2.sp
+                    )
+                    AlanPillSwitch(checked = xrayDnsChainMode, onCheckedChange = { onToggleXrayDnsChainMode(it) })
                 }
             }
 
@@ -1761,13 +1979,15 @@ fun ScannerTabScreen(
                                 localConnectLock = false
                                 val indices = when (scopeMode) {
                                     "single" -> listOf(singleTargetIdx)
+                                    "group" -> labSubGroups[selectedLabSubGroup].orEmpty()
                                     "selected" -> selectedMultiIndices.toList()
                                     else -> profiles.indices.toList()
                                 }
                                 if (scopeMode == "selected" && indices.isEmpty()) {
                                     showMultiPickerSheet = true
-                                } else {
-                                    onStartMultiMethodScan(scopeMode, indices, autoConnectFirst, useCleanIpInScan, selectedVectorIds.toList())
+                                } else if (indices.isNotEmpty()) {
+                                    val effectiveMode = if (scopeMode == "group") "selected" else scopeMode
+                                    onStartMultiMethodScan(effectiveMode, indices, autoConnectFirst, false, selectedVectorIds.toList())
                                 }
                             }
                         }

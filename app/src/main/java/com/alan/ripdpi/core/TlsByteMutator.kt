@@ -797,6 +797,27 @@ object TlsByteMutator {
 
         if (vector.family == "FRAGMENT" && vector.fragSliceMax > 0) {
             val fullFragBuf = prefix + mutCh
+            // Smart SNI-focused fragmentation for large Post-Quantum ClientHellos (e.g. Xray REALITY 1700B-1900B):
+            // Fragment ONLY through the end of the SNI extension so DPI is bypassed cleanly without stalling 180+ chunks!
+            if (fullFragBuf.size > 700 && offsets.sniNamePos > 0) {
+                val sniEndBound = (prefix.size + offsets.sniNamePos + maxOf(16, offsets.sniNameLen) + 24)
+                    .coerceIn(160, minOf(520, fullFragBuf.size))
+                val headBuf = fullFragBuf.copyOfRange(0, sniEndBound)
+                val sentHead = transmitFragmentedBuffer(
+                    out = out,
+                    payload = headBuf,
+                    minLen = vector.fragSliceMin,
+                    maxLen = vector.fragSliceMax,
+                    minDelayMs = vector.fragDelayMinMs.coerceAtMost(2),
+                    maxDelayMs = vector.fragDelayMaxMs.coerceAtMost(6)
+                )
+                val remLen = fullFragBuf.size - sniEndBound
+                if (remLen > 0) {
+                    out.write(fullFragBuf, sniEndBound, remLen)
+                    out.flush()
+                }
+                return (sentHead + remLen) to "PQ-SniFrag(${vector.fragSliceMin}-${vector.fragSliceMax}B@${sniEndBound}B) | ${sentHead + remLen}B"
+            }
             val sent = transmitFragmentedBuffer(
                 out = out,
                 payload = fullFragBuf,

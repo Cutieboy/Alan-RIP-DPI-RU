@@ -40,6 +40,10 @@ import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
+import com.alan.ripdpi.core.AlanMtuScanner
+import com.alan.ripdpi.core.MtuScanResult
+import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicBoolean
 import com.alan.ripdpi.core.AlanDohEngine
 import com.alan.ripdpi.core.CleanIpScannerEngine
 import com.alan.ripdpi.core.FinalMaskFragmentEngine
@@ -52,6 +56,7 @@ import androidx.compose.material.icons.outlined.Share
 import androidx.compose.runtime.LaunchedEffect
 import kotlinx.coroutines.delay
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -123,7 +128,8 @@ fun CleanIpScannerScreen(
     onStopDohScan: () -> Unit = {},
     onSelectActiveDoh: (url: String, connectNow: Boolean) -> Unit = { _, _ -> },
     onAddCustomDohUrls: (String) -> Unit = {},
-    onAddCustomDnsWithScheme: (raw: String, defaultScheme: String) -> Unit = { raw, _ -> onAddCustomDohUrls(raw) }
+    onAddCustomDnsWithScheme: (raw: String, defaultScheme: String) -> Unit = { raw, _ -> onAddCustomDohUrls(raw) },
+    onApplyTunMtu: (Int) -> Unit = {}
 ) {
     val p = LocalAlanPalette.current
     val context = LocalContext.current
@@ -150,6 +156,8 @@ fun CleanIpScannerScreen(
     var dnsChainAntiDpi by rememberSaveable { mutableStateOf(false) }
     var dnsProtoFilter by rememberSaveable { mutableStateOf("ALL") }
     var dnsImportScheme by rememberSaveable { mutableStateOf("tls") }
+    var dnsVerifyCert by rememberSaveable { mutableStateOf(true) }
+    var dnsPreferredPort by rememberSaveable { mutableStateOf("AUTO") }
     var showExportModal by remember { mutableStateOf(false) }
     var exportIncludePort by rememberSaveable { mutableStateOf(false) }
     var inspectedHit by remember { mutableStateOf<CleanIpHit?>(null) }
@@ -203,6 +211,8 @@ fun CleanIpScannerScreen(
             maxUploadKbText = scannerPrefs.maxUploadKb.toString()
             if (scannerPrefs.dohTestDomain.isNotBlank()) dohTestDomain = scannerPrefs.dohTestDomain
             dnsChainAntiDpi = scannerPrefs.dnsChainAntiDpi
+            dnsVerifyCert = scannerPrefs.dnsVerifyCert
+            if (scannerPrefs.dnsPreferredPort.isNotBlank()) dnsPreferredPort = scannerPrefs.dnsPreferredPort
             prefsHydrated = true
         }
     }
@@ -212,7 +222,7 @@ fun CleanIpScannerScreen(
         prefsHydrated, selectedPlatform, sourceMode, customRangesText, portsCsvText, customSniText,
         maxHitsText, maxCandidatesText, gentleModeEnabled, workersText, timeoutMsText, probeCountText,
         delayMsText, requireCertMatch, requireColo, requireWs, fragmentEnabled, finalmaskJsonText,
-        enableSpeedTest, speedTestProfileIdx, maxDownloadKbText, maxUploadKbText, dohTestDomain, dnsChainAntiDpi
+        enableSpeedTest, speedTestProfileIdx, maxDownloadKbText, maxUploadKbText, dohTestDomain, dnsChainAntiDpi, dnsVerifyCert, dnsPreferredPort
     ) {
         if (!prefsHydrated) return@LaunchedEffect
         delay(250L)
@@ -240,7 +250,9 @@ fun CleanIpScannerScreen(
                 maxDownloadKb = maxDownloadKbText.toIntOrNull()?.coerceIn(16, 16384) ?: 256,
                 maxUploadKb = maxUploadKbText.toIntOrNull()?.coerceIn(0, 8192) ?: 64,
                 dohTestDomain = dohTestDomain,
-                dnsChainAntiDpi = dnsChainAntiDpi
+                dnsChainAntiDpi = dnsChainAntiDpi,
+                dnsVerifyCert = dnsVerifyCert,
+                dnsPreferredPort = dnsPreferredPort
             )
         )
     }
@@ -267,8 +279,9 @@ fun CleanIpScannerScreen(
         ) {
             listOf(
                 "CLEAN_IP" to "اسکنر IP",
-                "IP_SETTINGS" to "تنظیمات اسکن",
-                "DOH_VEIL" to "اسکنر DNS"
+                "IP_SETTINGS" to "تنظیمات",
+                "DOH_VEIL" to "اسکنر DNS",
+                "MTU" to "MTU"
             ).forEach { (tabKey, tabTitle) ->
                 val sel = activeSubTab == tabKey
                 Box(
@@ -312,6 +325,18 @@ fun CleanIpScannerScreen(
                             }
                         } catch (t: Throwable) {
                             dnsFeedback = "خطا در خواندن فایل: ${t.javaClass.simpleName}"
+                        }
+                    }
+                }
+
+                var pendingDnsExportText by remember { mutableStateOf("") }
+                val dnsExportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri: Uri? ->
+                    if (uri != null && pendingDnsExportText.isNotBlank()) {
+                        try {
+                            context.contentResolver.openOutputStream(uri)?.use { it.write(pendingDnsExportText.toByteArray(Charsets.UTF_8)) }
+                            dnsFeedback = "✅ لیست سرورهای DNS در فایل TXT ذخیره شد."
+                        } catch (t: Throwable) {
+                            dnsFeedback = "خطا در ذخیره فایل: ${t.javaClass.simpleName}"
                         }
                     }
                 }
@@ -458,6 +483,54 @@ fun CleanIpScannerScreen(
                         onCheckedChange = { dnsChainAntiDpi = it }
                     )
 
+                    AlanNeuCheckboxRow(
+                        title = "تطبیق گواهی TLS با SNI و تایید سخت‌گیرانه HTTP 200",
+                        subtitle = "رد خودکار سرورهای DoH/DoT با گواهی نامعتبر یا ریدایرکت (رفع نتایج کاذب DNS)",
+                        checked = dnsVerifyCert,
+                        accentColor = p.emerald,
+                        onCheckedChange = {
+                            dnsVerifyCert = it
+                            AlanDohEngine.verifyCertAndSni = it
+                        }
+                    )
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("پورت:", color = p.textMuted, fontWeight = FontWeight.Bold, fontSize = 9.8.sp)
+                        listOf(
+                            "AUTO" to "خودکار",
+                            "443" to "443 (DoH)",
+                            "853" to "853 (DoT)",
+                            "53" to "53 (TCP/UDP)"
+                        ).forEach { (pKey, pLbl) ->
+                            val pSel = dnsPreferredPort == pKey
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(27.dp)
+                                    .then(
+                                        if (pSel) Modifier.alanLiquidGlass(highlighted = true, cornerRadius = 8.dp, accentBorderColor = p.accentGold)
+                                        else Modifier.alanNeuInset(cornerRadius = 8.dp)
+                                    )
+                                    .clickable {
+                                        dnsPreferredPort = pKey
+                                        AlanDohEngine.preferredScanPort = pKey.toIntOrNull() ?: 0
+                                        if (pKey == "443") dnsImportScheme = "https"
+                                        else if (pKey == "853") dnsImportScheme = "tls"
+                                        else if (pKey == "53" && dnsImportScheme !in setOf("tcp", "udp")) dnsImportScheme = "udp"
+                                    }
+                            ) {
+                                Text(pLbl, color = if (pSel) p.accentGold else p.textSecondary, fontWeight = FontWeight.Bold, fontSize = 8.8.sp, maxLines = 1)
+                            }
+                        }
+                    }
+
+
+
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(7.dp),
@@ -518,6 +591,60 @@ fun CleanIpScannerScreen(
                             ) {
                                 Text(lbl, color = if (active) p.accentGold else p.textSecondary, fontWeight = FontWeight.Bold, fontSize = 9.5.sp)
                             }
+                        }
+                    }
+
+                    // Export DNS Results (Copy Healthy | Copy All | Save TXT)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                        val healthyList = filteredDns.filter { it.isHealthy }
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(30.dp)
+                                .alanGlassCard(cornerRadius = 9.dp)
+                                .clickable {
+                                    val src = if (healthyList.isNotEmpty()) healthyList else filteredDns
+                                    if (src.isNotEmpty()) {
+                                        val txt = src.joinToString("\n") { it.url }
+                                        copyCleanIpTextToClipboard(context, "AlanDNS", txt)
+                                        dnsFeedback = "✅ ${src.size} سرور DNS در کلیپ‌بورد کپی شد."
+                                    }
+                                }
+                        ) {
+                            Text("کپی سالم‌ها (${healthyList.size})", color = p.emerald, fontWeight = FontWeight.ExtraBold, fontSize = 9.5.sp)
+                        }
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .weight(0.9f)
+                                .height(30.dp)
+                                .alanGlassCard(cornerRadius = 9.dp)
+                                .clickable {
+                                    if (filteredDns.isNotEmpty()) {
+                                        val txt = filteredDns.joinToString("\n") { it.url }
+                                        copyCleanIpTextToClipboard(context, "AlanDNSAll", txt)
+                                        dnsFeedback = "✅ تمام ${filteredDns.size} سرور لیست کپی شد."
+                                    }
+                                }
+                        ) {
+                            Text("کپی همه", color = p.accentGold, fontWeight = FontWeight.Bold, fontSize = 9.5.sp)
+                        }
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .weight(0.95f)
+                                .height(30.dp)
+                                .alanGlassCard(cornerRadius = 9.dp)
+                                .clickable {
+                                    val src = if (healthyList.isNotEmpty()) healthyList else filteredDns
+                                    if (src.isNotEmpty()) {
+                                        pendingDnsExportText = src.joinToString("\n") { "${it.url} # ${it.latencyMs}ms ${it.statusDetail}" }
+                                        dnsExportLauncher.launch("alan-dns-results.txt")
+                                    }
+                                }
+                        ) {
+                            Text("خروجی TXT", color = Color(0xFF38BDF8), fontWeight = FontWeight.ExtraBold, fontSize = 9.5.sp)
                         }
                     }
 
@@ -623,6 +750,206 @@ fun CleanIpScannerScreen(
                                 ) {
                                     Text("اتصال", color = p.emerald, fontWeight = FontWeight.ExtraBold, fontSize = 10.sp)
                                 }
+                            }
+                        }
+                    }
+                }
+            }
+            "MTU" -> {
+                val mtuScope = rememberCoroutineScope()
+                var mtuTarget by rememberSaveable { mutableStateOf("1.1.1.1") }
+                var mtuMinText by rememberSaveable { mutableStateOf("1280") }
+                var mtuMaxText by rememberSaveable { mutableStateOf("1500") }
+                var mtuRunning by remember { mutableStateOf(false) }
+                var mtuPct by remember { mutableIntStateOf(0) }
+                var mtuBestLive by remember { mutableIntStateOf(0) }
+                var mtuResult by remember { mutableStateOf<MtuScanResult?>(null) }
+                var mtuLogs by remember { mutableStateOf<List<String>>(emptyList()) }
+                var mtuAppliedMsg by remember { mutableStateOf("") }
+                val mtuStopSig = remember { AtomicBoolean(false) }
+
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .alanGlassCard(cornerRadius = 15.dp)
+                        .padding(11.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "اسکنر هوشمند MTU شبکه (Path MTU Discovery)",
+                                color = p.accentGold,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 12.sp
+                            )
+                            Text(
+                                text = "MTU فعلی تونل: ${settings.tunMtu} • کشف دقیق حداکثر بسته بدون تکه‌تکه شدن",
+                                color = p.textMuted,
+                                fontSize = 9.6.sp
+                            )
+                        }
+                    }
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.fillMaxWidth()) {
+                        AlanSheetTextField(
+                            label = "هدف تست (1.1.1.1 / 8.8.8.8)",
+                            value = mtuTarget,
+                            onValueChange = { mtuTarget = it },
+                            ltr = true,
+                            modifier = Modifier.weight(1.4f)
+                        )
+                        AlanSheetTextField(
+                            label = "حداقل",
+                            value = mtuMinText,
+                            onValueChange = { mtuMinText = it.filter(Char::isDigit) },
+                            ltr = true,
+                            numeric = true,
+                            modifier = Modifier.weight(0.75f)
+                        )
+                        AlanSheetTextField(
+                            label = "حداکثر",
+                            value = mtuMaxText,
+                            onValueChange = { mtuMaxText = it.filter(Char::isDigit) },
+                            ltr = true,
+                            numeric = true,
+                            modifier = Modifier.weight(0.75f)
+                        )
+                    }
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.fillMaxWidth()) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(42.dp)
+                                .alanInteractiveLiquidGlass(
+                                    highlighted = true,
+                                    cornerRadius = 11.dp,
+                                    accentBorderColor = if (mtuRunning) p.danger else p.emerald
+                                ) {
+                                    if (mtuRunning) {
+                                        mtuStopSig.set(true)
+                                        mtuRunning = false
+                                    } else {
+                                        mtuStopSig.set(false)
+                                        mtuRunning = true
+                                        mtuAppliedMsg = ""
+                                        mtuLogs = emptyList()
+                                        mtuResult = null
+                                        mtuPct = 5
+                                        mtuBestLive = 0
+                                        val lo = mtuMinText.toIntOrNull()?.coerceIn(1200, 1492) ?: 1280
+                                        val hi = mtuMaxText.toIntOrNull()?.coerceIn(lo, 1500) ?: 1500
+                                        mtuScope.launch {
+                                            val res = AlanMtuScanner.discoverOptimalMtu(
+                                                rawTarget = mtuTarget,
+                                                minMtu = lo,
+                                                maxMtu = hi,
+                                                stopSignal = mtuStopSig
+                                            ) { line, best, pct ->
+                                                mtuLogs = (mtuLogs + line).takeLast(40)
+                                                if (best > 0) mtuBestLive = best
+                                                mtuPct = pct
+                                            }
+                                            mtuResult = res
+                                            mtuRunning = false
+                                        }
+                                    }
+                                }
+                        ) {
+                            Text(
+                                text = if (mtuRunning) "توقف اسکن MTU ($mtuPct%)" else "شروع کشف MTU بهینه",
+                                color = if (mtuRunning) p.danger else p.emerald,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 11.8.sp
+                            )
+                        }
+                    }
+
+                    val res = mtuResult
+                    if (res != null && res.recommendedTunMtu in 1200..1500) {
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(7.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .alanNeuInset(cornerRadius = 13.dp, accented = true)
+                                .padding(10.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column {
+                                    Text(
+                                        text = "Path MTU: ${res.pathMtu}  •  پیشنهاد TUN: ${res.recommendedTunMtu}",
+                                        color = p.emerald,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 12.sp
+                                    )
+                                    Text(
+                                        text = "روش: ${res.methodUsed} | هدف: ${res.target}",
+                                        color = p.textMuted,
+                                        fontSize = 9.4.sp
+                                    )
+                                }
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .height(34.dp)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(p.accentGold)
+                                        .clickable {
+                                            onApplyTunMtu(res.recommendedTunMtu)
+                                            mtuAppliedMsg = "✅ مقدار TUN MTU روی ${res.recommendedTunMtu} ذخیره شد."
+                                        }
+                                        .padding(horizontal = 11.dp)
+                                ) {
+                                    Text("اعمال روی تونل", color = p.onAccent, fontWeight = FontWeight.ExtraBold, fontSize = 10.5.sp)
+                                }
+                            }
+                            if (mtuAppliedMsg.isNotBlank()) {
+                                Text(mtuAppliedMsg, color = p.emerald, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                            }
+                        }
+                    }
+                }
+
+                // Live MTU Probe Steps Log
+                LazyColumn(
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    contentPadding = PaddingValues(bottom = 78.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .alanNeuInset(cornerRadius = 14.dp)
+                        .padding(10.dp)
+                ) {
+                    if (mtuLogs.isEmpty()) {
+                        item {
+                            Text(
+                                text = "نکته: برای دقیق‌ترین نتیجه، اسکن MTU را روی اینترنت مستقیم (بدون VPN) اجرا کرده و سپس روی «اعمال روی تونل» بزنید.",
+                                color = p.textMuted,
+                                fontSize = 10.5.sp
+                            )
+                        }
+                    } else {
+                        itemsIndexed(mtuLogs) { _, line ->
+                            LtrContent {
+                                Text(
+                                    text = line,
+                                    color = when {
+                                        line.contains("✓") || line.contains("✅") -> p.emerald
+                                        line.contains("✕") -> p.danger
+                                        else -> p.textSecondary
+                                    },
+                                    fontSize = 10.sp
+                                )
                             }
                         }
                     }
@@ -2446,5 +2773,13 @@ fun AlanNeuCheckboxRow(
                 overflow = TextOverflow.Ellipsis
             )
         }
+    }
+}
+
+private fun copyCleanIpTextToClipboard(context: android.content.Context, label: String, text: String) {
+    try {
+        val cm = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
+        cm?.setPrimaryClip(android.content.ClipData.newPlainText(label, text))
+    } catch (_: Throwable) {
     }
 }

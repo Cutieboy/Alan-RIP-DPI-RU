@@ -813,6 +813,7 @@ class FullDuplexMutatorBridge(
     ): HandshakeWin? {
         if (candidates.isEmpty()) return null
         val winnerRef = AtomicReference<HandshakeWin?>(null)
+        val raceSockets = java.util.Collections.synchronizedList(ArrayList<Socket>(candidates.size))
         val doneLatch = CountDownLatch(1)
         val remaining = AtomicInteger(candidates.size)
         val connectTimeout = computeAdaptiveConnectTimeoutMs()
@@ -827,6 +828,7 @@ class FullDuplexMutatorBridge(
                     if (!running.get() || winnerRef.get() != null) return@execute
                     val (opened, tcpMs) = openTunedRemoteSocket(cand.address, cand.port, connectTimeout)
                     sock = opened
+                    raceSockets.add(opened)
                     if (!running.get() || winnerRef.get() != null) return@execute
 
                     pfd = attachNativeOptions(opened, cfg.rawPassthrough)
@@ -865,6 +867,13 @@ class FullDuplexMutatorBridge(
                         won = true
                         recordRttSuccess(tcpMs, cand.pathKey)
                         needsRace.set(false)
+                        synchronized(raceSockets) {
+                            for (loser in raceSockets) {
+                                if (loser !== opened) {
+                                    try { loser.close() } catch (_: Throwable) {}
+                                }
+                            }
+                        }
                         doneLatch.countDown()
                     }
                 } catch (t: Throwable) {
@@ -1218,8 +1227,8 @@ class FullDuplexMutatorBridge(
                             val n = rIn.read(dBuf)
                             if (n <= 0) break
                             cOut.write(dBuf, 0, n)
-                            cOut.flush()
-                            
+                            rxBytesTotal.addAndGet(n.toLong())
+                            if (rIn.available() == 0) cOut.flush()
                         }
                     } catch (_: Throwable) {
                     } finally {

@@ -457,6 +457,67 @@ fun ProfilesTabScreen(
             }
         }
 
+        /* SUB_GROUP_ACTION_BAR_V280 */
+        // 3.5. Contextual Subscription / Group Quick Actions Bar (Ping Sub | Method Lab Sub | Auto-Connect Best in Sub)
+        if (indexedFiltered.isNotEmpty()) {
+            val activeGrpLabel = if (selectedGroupFilter == "ALL") "کل مخزن" else selectedGroupFilter
+            val grpIndices = remember(indexedFiltered) { indexedFiltered.map { it.first } }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .alanNeuInset(cornerRadius = 13.dp)
+                    .padding(horizontal = 8.dp, vertical = 6.dp)
+            ) {
+                Text(
+                    text = "$activeGrpLabel (${grpIndices.size})",
+                    color = p.textSecondary,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 10.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .height(29.dp)
+                        .alanGlassCard(cornerRadius = 8.dp)
+                        .clickable {
+                            onRealTunnelPingConfigs(grpIndices, false)
+                            feedback = "پویش پینگ واقعی «$activeGrpLabel» (${grpIndices.size} کانفیگ) آغاز شد..."
+                        }
+                        .padding(horizontal = 8.dp)
+                ) {
+                    Text("پینگ ساب", color = p.emerald, fontWeight = FontWeight.ExtraBold, fontSize = 9.8.sp)
+                }
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .height(29.dp)
+                        .alanGlassCard(cornerRadius = 8.dp)
+                        .clickable {
+                            onSendMultipleToMethodScanner(grpIndices)
+                        }
+                        .padding(horizontal = 8.dp)
+                ) {
+                    Text("آزمایشگاه متد", color = p.accentGold, fontWeight = FontWeight.ExtraBold, fontSize = 9.8.sp)
+                }
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .height(29.dp)
+                        .alanInteractiveLiquidGlass(highlighted = true, cornerRadius = 8.dp, accentBorderColor = p.emerald) {
+                            onConnectBestUserConfig(applyDpiOnUserAuto, selectedGroupFilter)
+                        }
+                        .padding(horizontal = 8.dp)
+                ) {
+                    Text("بهترین اتصال", color = p.emerald, fontWeight = FontWeight.ExtraBold, fontSize = 9.8.sp)
+                }
+            }
+        }
+
         // 4. Clean Single-Line v2rayNG Search Field
         AlanSheetTextField(
             label = "جستجو در کانفیگ‌ها...",

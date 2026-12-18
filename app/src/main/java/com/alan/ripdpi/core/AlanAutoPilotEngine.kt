@@ -158,6 +158,8 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
 
     override fun saveScannerPrefs(prefs: ScannerPrefs) {
         _scannerPrefs.value = prefs
+        AlanDohEngine.verifyCertAndSni = prefs.dnsVerifyCert
+        AlanDohEngine.preferredScanPort = prefs.dnsPreferredPort.toIntOrNull()?.coerceIn(1, 65535) ?: 0
         synchronized(storageLock) {
             try {
                 val j = JSONObject().apply {
@@ -184,6 +186,8 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                     put("maxUploadKb", prefs.maxUploadKb)
                     put("dohTestDomain", prefs.dohTestDomain)
                     put("dnsChainAntiDpi", prefs.dnsChainAntiDpi)
+                    put("dnsVerifyCert", prefs.dnsVerifyCert)
+                    put("dnsPreferredPort", prefs.dnsPreferredPort)
                 }
                 scannerPrefsFile.writeText(j.toString(2), Charsets.UTF_8)
             } catch (_: Throwable) {
@@ -219,7 +223,9 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                     maxDownloadKb = j.optInt("maxDownloadKb", 256),
                     maxUploadKb = j.optInt("maxUploadKb", 64),
                     dohTestDomain = j.optString("dohTestDomain", "github.com"),
-                    dnsChainAntiDpi = j.optBoolean("dnsChainAntiDpi", false)
+                    dnsChainAntiDpi = j.optBoolean("dnsChainAntiDpi", false),
+                    dnsVerifyCert = j.optBoolean("dnsVerifyCert", true),
+                    dnsPreferredPort = j.optString("dnsPreferredPort", "AUTO")
                 )
             } catch (_: Throwable) {
             }
@@ -360,7 +366,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
         startSelfHealingWatchdog()
         startMemoryLeakGuard()
         triggerInstantGeoLocationProbes(_profiles.value.filter { it.countryCode == "UN" }, allowMicroTunnelForCdn = false)
-        scope.launch { delay(250L); appendLog("[Alan-RIP-Dpi v2.7.2] Core Ready (${xrayCoreManager.getXrayVersion()})") }
+        scope.launch { delay(250L); appendLog("[Alan-RIP-Dpi v2.8.0] Core Ready (${xrayCoreManager.getXrayVersion()})") }
     }
 
     fun bindVpnPermissionRequester(requester: ((() -> Unit) -> Unit)?) {
@@ -384,7 +390,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
     }
 
     private fun runWithVpnConsent(action: () -> Unit) {
-        if (_settings.value.tunnelMode.equals("PROXY", ignoreCase = true)) {
+        if (_settings.value.proxyOnlyMode || _settings.value.tunnelMode.equals("PROXY", ignoreCase = true)) {
             appendLog("[ProxyMode] حالت پروکسی فعال است — اجرا بدون VpnService.")
             action()
             return
@@ -426,6 +432,10 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
             snap.uiPhase.equals("DISCONNECTING", true) ||
             (connectionJob?.isActive == true)
 
+        if (snap.uiPhase.equals("DISCONNECTING", true)) {
+            // Prevent repeated clicks from cancelling the active teardown coroutine & locking the button
+            return
+        }
         if (busy) {
             disconnectTunnel()
             return
@@ -487,7 +497,9 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
             tempSnap.forEach { b -> try { b.stop() } catch (_: Throwable) {} }
 
             val discT0 = android.os.SystemClock.elapsedRealtime()
-            teardownActiveRuntime()
+            kotlinx.coroutines.withTimeoutOrNull(2600L) {
+                teardownActiveRuntime()
+            }
             clearSparklines()
             FullDuplexMutatorBridge.trimGlobalCaches()
             val remainMs = 420L - (android.os.SystemClock.elapsedRealtime() - discT0)
@@ -567,6 +579,12 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
             powerStateReceiverRegistered = true
         } catch (_: Throwable) {
         }
+    }
+
+    fun unregisterPowerStateReceiver() {
+        if (!powerStateReceiverRegistered) return
+        try { appContext.unregisterReceiver(powerStateReceiver) } catch (_: Throwable) {}
+        powerStateReceiverRegistered = false
     }
 
     private fun computeAdaptiveWarmPoolBudget(): Int {
@@ -1519,6 +1537,8 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                 "preferredAutoTransport" -> cur = cur.copy(preferredAutoTransport = v.toString())
                 "autoRenameOnScan" -> cur = cur.copy(autoRenameOnScan = v as? Boolean ?: cur.autoRenameOnScan)
                 "tunnelMode" -> cur = cur.copy(tunnelMode = v.toString())
+                "proxyOnlyMode" -> cur = cur.copy(proxyOnlyMode = v as? Boolean ?: cur.proxyOnlyMode)
+                "xrayDnsChainMode" -> cur = cur.copy(xrayDnsChainMode = v as? Boolean ?: cur.xrayDnsChainMode)
                 "activeDohUrl" -> cur = cur.copy(activeDohUrl = v.toString())
                 "autoConnectSource" -> cur = cur.copy(autoConnectSource = v.toString())
                 "splitTunnelMode" -> cur = cur.copy(splitTunnelMode = v.toString())
@@ -2914,7 +2934,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                                                 countryCode = detectedCountryOnNode,
                                                 seqNum = origIdx + 1,
                                                 pingMs = topForThisNode.tunnelMs,
-                                                renameRemark = cfg.autoRenameOnScan
+                                                renameRemark = false
                                             )
                                             mut[origIdx] = renamedItem
                                             _profiles.value = mut
@@ -3883,7 +3903,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                 appendLog("[Ping] '${target.name}' (${target.protocol}) -> ${if (rtt > 0) "${rtt}ms" else "Timeout"}")
             }
         } else {
-            realTunnelPingConfigs(listOf(index), _settings.value.autoRenameOnScan)
+            realTunnelPingConfigs(listOf(index), false)
         }
     }
 
@@ -4081,7 +4101,9 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
         dohStopSignal.set(false)
         dohScanJob = scope.launch {
             _dohScanState.update { it.copy(isRunning = true, percent = 5, summary = "در حال اسکن سرورهای DoH...") }
-            val w = AlanDohEngine.runFullDohScan(testDomain.ifBlank { "github.com" }, dohStopSignal, { appendLog(it) }) { pct, t, tot, _, s ->
+            AlanDohEngine.verifyCertAndSni = _scannerPrefs.value.dnsVerifyCert
+        AlanDohEngine.preferredScanPort = _scannerPrefs.value.dnsPreferredPort.toIntOrNull()?.coerceIn(1, 65535) ?: 0
+        val w = AlanDohEngine.runFullDohScan(testDomain.ifBlank { "github.com" }, dohStopSignal, { appendLog(it) }) { pct, t, tot, _, s ->
                 _dohScanState.update { it.copy(isRunning = true, percent = pct, testedCount = t, totalCount = tot, summary = s) }
                 refreshDohUiList()
             }
@@ -4558,43 +4580,45 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
             return
         }
 
-        // 4. Start Android TUN service routing all DNS & traffic cleanly through local SOCKS
-        AlanVpnService.resetTunHandshakeState()
-        AlanVpnService.startTunService(
-            context = appContext,
-            socksPort = socksPort,
-            tunMtu = cfgSettings.tunMtu,
-            tunDns = "1.1.1.1",
-            profileTitle = if (chainAntiDpi) "DNS+$protoTag + DPI" else "DNS $protoTag ($epName)",
-            vectorLabel = activeVecLabel
-        )
+        // 4. Start Android TUN service UNLESS global Proxy-Only mode is enabled
+        if (!cfgSettings.proxyOnlyMode) {
+            AlanVpnService.resetTunHandshakeState()
+            AlanVpnService.startTunService(
+                context = appContext,
+                socksPort = socksPort,
+                tunMtu = cfgSettings.tunMtu,
+                tunDns = "1.1.1.1",
+                profileTitle = if (chainAntiDpi) "DNS+$protoTag + DPI" else "DNS $protoTag ($epName)",
+                vectorLabel = activeVecLabel
+            )
 
-        var waitedLoops = 0
-        while (waitedLoops < 70 && !AlanVpnService.tunEstablishedFlag && AlanVpnService.tunEstablishError == null && isGenValid(gen)) {
-            delay(50L)
-            waitedLoops++
-        }
-        if (!isGenValid(gen)) {
-            teardownActiveRuntime()
-            return
-        }
-        val tunFatal = AlanVpnService.tunEstablishError
-        if (tunFatal != null) {
-            updateStageState(7, "FAILED", tunFatal, "TUN")
-            teardownActiveRuntime()
-            _engineState.value = EngineState.ERROR
-            _taskProgress.value = TaskProgressState(active = false)
-            _telemetry.update {
-                it.copy(
-                    uiPhase = "ERROR",
-                    isConnecting = false,
-                    isConnected = false,
-                    statusHeadline = "خطا در راه‌اندازی TUN",
-                    statusDetail = tunFatal,
-                    buttonText = "تلاش مجدد"
-                )
+            var waitedLoops = 0
+            while (waitedLoops < 70 && !AlanVpnService.tunEstablishedFlag && AlanVpnService.tunEstablishError == null && isGenValid(gen)) {
+                delay(50L)
+                waitedLoops++
             }
-            return
+            if (!isGenValid(gen)) {
+                teardownActiveRuntime()
+                return
+            }
+            val tunFatal = AlanVpnService.tunEstablishError
+            if (tunFatal != null) {
+                updateStageState(7, "FAILED", tunFatal, "TUN")
+                teardownActiveRuntime()
+                _engineState.value = EngineState.ERROR
+                _taskProgress.value = TaskProgressState(active = false)
+                _telemetry.update {
+                    it.copy(
+                        uiPhase = "ERROR",
+                        isConnecting = false,
+                        isConnected = false,
+                        statusHeadline = "خطا در راه‌اندازی TUN",
+                        statusDetail = tunFatal,
+                        buttonText = "تلاش مجدد"
+                    )
+                }
+                return
+            }
         }
 
         for (st in 1..7) updateStageState(st, "DONE", "", "")
@@ -4610,7 +4634,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                 pingMs = probeMs,
                 activeVectorId = activeVecLabel,
                 statusHeadline = if (chainAntiDpi) "متصل • DNS ($protoTag) + ضد-DPI" else "متصل • تونل DNS ($protoTag)",
-                statusDetail = "$epName • پورت محلی DNS: $dnsFwdPort",
+                statusDetail = if (cfgSettings.proxyOnlyMode) "پروکسی محلی DNS: SOCKS5 :$socksPort • HTTP :$httpPort" else "$epName • پورت محلی DNS: $dnsFwdPort",
                 buttonText = "قطع اتصال",
                 progressPercent = 100,
                 currentStageIndex = 7
@@ -4630,6 +4654,16 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
             if (_settings.value.tunnelMode.equals("DOH_VEIL", ignoreCase = true)) {
                 executeDnsVeilTunnelUnlocked(gen)
                 return
+            }
+            if (_settings.value.xrayDnsChainMode && liveDnsForwarder == null) {
+                val activeDnsUrl = _settings.value.activeDohUrl.trim().ifBlank { AlanDohEngine.activeDohUrl }
+                val bootIp = AlanDohEngine.getAllConfiguredEndpoints().firstOrNull { it.url.equals(activeDnsUrl, true) }?.bootstrapIp.orEmpty()
+                try {
+                    val fwd = AlanLocalDnsForwarder(upstreamUrl = activeDnsUrl, bootstrapIp = bootIp)
+                    liveDnsForwarder = fwd
+                    appendLog("[Xray-DNS-Chain] Active verified DNS forwarder (127.0.0.1:${fwd.listenPort}) chained with Xray + Anti-DPI.")
+                } catch (_: Throwable) {
+                }
             }
 
             updateStageState(1, "ACTIVE", "بررسی مخزن و اشتراک‌ها...", "")
@@ -5449,7 +5483,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
             explicitCode = profile.countryCode
         )
 
-        val isProxyOnlyMode = cfgSettings.tunnelMode.equals("PROXY", ignoreCase = true)
+        val isProxyOnlyMode = cfgSettings.proxyOnlyMode || cfgSettings.tunnelMode.equals("PROXY", ignoreCase = true)
         if (!isProxyOnlyMode) {
             AlanVpnService.resetTunHandshakeState()
             AlanVpnService.startTunService(
@@ -5998,7 +6032,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                 }
 
                 notifTickMod = (notifTickMod + 1) % 2
-                if ((notifTickMod == 0 || !inFg) && !_settings.value.tunnelMode.equals("PROXY", true)) {
+                if ((notifTickMod == 0 || !inFg) && !(_settings.value.proxyOnlyMode || _settings.value.tunnelMode.equals("PROXY", true))) {
                     val tNow = _telemetry.value
                     val remarkTitle = tNow.activeProfileName.trim().ifBlank { APP_NAME }
                     val vecTag = if (tNow.pingMs > 0) "${tNow.activeVectorId} • ${tNow.pingMs}ms" else tNow.activeVectorId
@@ -6728,7 +6762,9 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                         lastActiveTab = j.optInt("lastActiveTab", 0),
                         subnetsRepoUrl = j.optString("subnetsRepoUrl", CleanIpScannerEngine.DEFAULT_GITHUB_SUBNETS_URL),
                         autoCleanIpForCf = j.optBoolean("autoCleanIpForCf", true),
-                    tunnelMode = j.optString("tunnelMode", "VPN"),
+                    tunnelMode = j.optString("tunnelMode", "VPN").let { if (it.equals("PROXY", true)) "VPN" else it },
+                    proxyOnlyMode = j.optBoolean("proxyOnlyMode", j.optString("tunnelMode", "VPN").equals("PROXY", true)),
+                    xrayDnsChainMode = j.optBoolean("xrayDnsChainMode", false),
                     activeDohUrl = j.optString("activeDohUrl", "https://cloudflare-dns.com/dns-query"),
                     autoConnectSource = j.optString("autoConnectSource", "CLOUD_REPO"),
                     applyDpiOnUserAuto = j.optBoolean("applyDpiOnUserAuto", appContext.getSharedPreferences("alan_rip_dpi_prefs", Context.MODE_PRIVATE).getBoolean("applyDpiOnUserAuto", true)),
@@ -6755,7 +6791,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                         finalmaskJson = j.optString("finalmaskJson", FinalMaskFragmentEngine.PRESET_TLS_HELLO_BALANCED),
                         preferredAutoCountry = j.optString("preferredAutoCountry", "AUTO"),
                         preferredAutoTransport = j.optString("preferredAutoTransport", "ALL"),
-                        autoRenameOnScan = j.optBoolean("autoRenameOnScan", true)
+                        autoRenameOnScan = j.optBoolean("autoRenameOnScan", false)
                     )
                     val restoredDoh = _settings.value.activeDohUrl.trim()
                     if (restoredDoh.isNotEmpty()) {
@@ -6920,6 +6956,8 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                     put("preferredAutoTransport", s.preferredAutoTransport)
                     put("autoRenameOnScan", s.autoRenameOnScan)
                     put("tunnelMode", s.tunnelMode)
+                    put("proxyOnlyMode", s.proxyOnlyMode)
+                    put("xrayDnsChainMode", s.xrayDnsChainMode)
                     put("activeDohUrl", s.activeDohUrl)
                     put("autoConnectSource", s.autoConnectSource)
                     put("applyDpiOnUserAuto", s.applyDpiOnUserAuto)
@@ -7489,6 +7527,39 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
             val session = liveSession
             // Immediately clear stale display so user never sees a fake/cached ping
             _telemetry.update { it.copy(pingMs = 0, statusDetail = "در حال سنجش پینگ واقعی...") }
+
+            if (_engineState.value == EngineState.CONNECTED && _settings.value.tunnelMode.equals("DOH_VEIL", ignoreCase = true)) {
+                val activeDnsUrl = _settings.value.activeDohUrl.trim().ifBlank { AlanDohEngine.activeDohUrl }
+                val protoTag = AlanDohEngine.detectProtocolTag(activeDnsUrl)
+                val epSpec = AlanDohEngine.getAllConfiguredEndpoints().firstOrNull { it.url.equals(activeDnsUrl, ignoreCase = true) }
+                    ?: DohEndpointSpec("active-dns", "$protoTag DNS", activeDnsUrl, "", protoTag)
+                appendLog("[Ping] سنجش پینگ زنده تونل DNS ($protoTag) بدون قطع اتصال...")
+                val res = AlanDohEngine.querySingleDohBlocking(
+                    endpoint = epSpec,
+                    domain = _scannerPrefs.value.dohTestDomain.ifBlank { "github.com" },
+                    timeoutMs = 2600
+                )
+                if (res.isHealthy && res.latencyMs > 0) {
+                    pushPingSample(res.latencyMs.toFloat())
+                    _telemetry.update {
+                        it.copy(
+                            pingMs = res.latencyMs,
+                            pingHistory = snapshotQueue(pingHistoryQueue),
+                            statusDetail = "پینگ زنده تونل DNS ($protoTag): ${res.latencyMs}ms"
+                        )
+                    }
+                    appendLog("[Ping] پینگ تونل DNS تایید شد: ${res.latencyMs}ms (${res.statusDetail})")
+                } else {
+                    _telemetry.update {
+                        it.copy(
+                            pingMs = 0,
+                            statusDetail = "پاسخ از سرور DNS دریافت نشد (${res.statusDetail})"
+                        )
+                    }
+                    appendLog("[Ping] خطا در پینگ تونل DNS: ${res.statusDetail}")
+                }
+                return@launch
+            }
 
             if (_engineState.value == EngineState.CONNECTED && session != null) {
                 appendLog("[Ping] در حال تست پینگ واقعی End-to-End از طریق تونل فعال...")

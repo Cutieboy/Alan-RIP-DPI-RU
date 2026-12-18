@@ -38,8 +38,17 @@ data class HardwareHealthSnapshot(
 )
 
 object AlanHardwareProfiler {
-    private var prevCpuTicks: Long = -1L
-    private var prevWallMs: Long = -1L
+    private val WS_REGEX: Regex = Regex("\\s+")
+    private val OS_PAGE_SIZE_BYTES: Float by lazy {
+        try {
+            val sz = android.system.Os.sysconf(android.system.OsConstants._SC_PAGESIZE)
+            if (sz > 0L) sz.toFloat() else 4096f
+        } catch (_: Throwable) {
+            4096f
+        }
+    }
+    @Volatile private var prevCpuTicks: Long = -1L
+    @Volatile private var prevWallMs: Long = -1L
     @Volatile private var lastCpuPct: Float = 0f
 
     @Volatile private var peakHeapMb: Float = 0f
@@ -81,7 +90,7 @@ object AlanHardwareProfiler {
             val statText = File("/proc/self/stat").readText(Charsets.US_ASCII)
             val rparen = statText.lastIndexOf(')')
             if (rparen <= 0) return lastCpuPct
-            val fields = statText.substring(rparen + 2).trim().split(Regex("\\s+"))
+            val fields = statText.substring(rparen + 2).trim().split(WS_REGEX)
             if (fields.size < 14) return lastCpuPct
             val utime = fields[11].toLongOrNull() ?: 0L
             val stime = fields[12].toLongOrNull() ?: 0L
@@ -115,9 +124,9 @@ object AlanHardwareProfiler {
 
     private fun readLightweightRssMb(): Float {
         return try {
-            val parts = File("/proc/self/statm").readText(Charsets.US_ASCII).trim().split(Regex("\\s+"))
+            val parts = File("/proc/self/statm").readText(Charsets.US_ASCII).trim().split(WS_REGEX)
             val rssPages = parts.getOrNull(1)?.toLongOrNull() ?: return 0f
-            (rssPages * 4096f) / (1024f * 1024f)
+            (rssPages * OS_PAGE_SIZE_BYTES) / (1024f * 1024f)
         } catch (_: Throwable) {
             0f
         }

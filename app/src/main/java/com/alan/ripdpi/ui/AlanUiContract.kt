@@ -144,7 +144,7 @@ data class EngineSettings(
     val autoCleanIpForCf: Boolean = true,
     val preferredAutoCountry: String = "AUTO",
     val preferredAutoTransport: String = "ALL",
-    val autoRenameOnScan: Boolean = true,
+    val autoRenameOnScan: Boolean = false,
     val bridgePort: Int = 20809,
     val tunnelMode: String = "VPN",
     val activeDohUrl: String = "https://cloudflare-dns.com/dns-query",
@@ -170,7 +170,9 @@ data class EngineSettings(
     val methodLocked: Boolean = false,
     val warmPoolMode: String = "AUTO",
     val finalmaskEnabled: Boolean = false,
-    val finalmaskJson: String = """{"tcp":[{"type":"fragment","settings":{"packets":"tlshello","length":"10-20","delay":"5-15"}}]}"""
+    val finalmaskJson: String = """{"tcp":[{"type":"fragment","settings":{"packets":"tlshello","length":"10-20","delay":"5-15"}}]}""",
+    val proxyOnlyMode: Boolean = false,
+    val xrayDnsChainMode: Boolean = false
 )
 
 data class VectorSpec(
@@ -301,7 +303,9 @@ data class ScannerPrefs(
     val maxDownloadKb: Int = 256,
     val maxUploadKb: Int = 64,
     val dohTestDomain: String = "github.com",
-    val dnsChainAntiDpi: Boolean = false
+    val dnsChainAntiDpi: Boolean = false,
+    val dnsVerifyCert: Boolean = true,
+    val dnsPreferredPort: String = "AUTO"
 )
 
 data class CleanIpScanState(

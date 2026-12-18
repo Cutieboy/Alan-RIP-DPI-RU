@@ -341,7 +341,7 @@ class AlanVpnService : VpnService() {
                     val root = t.cause ?: t
                     lastEx = "${root.javaClass.simpleName}: ${root.message ?: "error"}"
                     teardownTunStackUnlocked()
-                    break
+                    continue
                 }
             }
 
@@ -393,9 +393,11 @@ class AlanVpnService : VpnService() {
                 TProxyService.TProxyStopService()
             } catch (_: Throwable) {
             }
-            try {
-                Thread.sleep(70L)
-            } catch (_: Throwable) {
+            if (android.os.Looper.myLooper() != android.os.Looper.getMainLooper()) {
+                try {
+                    Thread.sleep(70L)
+                } catch (_: Throwable) {
+                }
             }
         }
         try {

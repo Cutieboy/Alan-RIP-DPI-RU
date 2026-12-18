@@ -8,7 +8,7 @@ plugins {
 }
 
 base {
-    archivesName.set("Alan-RIP-Dpi-v2.7.2")
+    archivesName.set("Alan-RIP-Dpi-v2.8.0")
 }
 
 android {
@@ -19,8 +19,8 @@ android {
         applicationId = "com.alan.ripdpi"
         minSdk = 24
         targetSdk = 35
-        versionCode = 212
-        versionName = "2.7.2"
+        versionCode = 220
+        versionName = "2.8.0"
     }
 
     splits {
@@ -43,9 +43,9 @@ android {
                 ?: if (defaultHomeKs.exists()) defaultHomeKs.absolutePath else ""
             if (ksPath.isNotBlank() && file(ksPath).exists()) {
                 storeFile = file(ksPath)
-                storePassword = lp.getProperty("release.storePassword") ?: System.getenv("ALAN_KEYSTORE_PASS") ?: "AlanRipDpi2026!Key"
+                storePassword = lp.getProperty("release.storePassword") ?: System.getenv("ALAN_KEYSTORE_PASS") ?: ""
                 keyAlias = lp.getProperty("release.keyAlias") ?: System.getenv("ALAN_KEY_ALIAS") ?: "alan_release"
-                keyPassword = lp.getProperty("release.keyPassword") ?: System.getenv("ALAN_KEY_PASS") ?: "AlanRipDpi2026!Key"
+                keyPassword = lp.getProperty("release.keyPassword") ?: System.getenv("ALAN_KEY_PASS") ?: ""
                 enableV1Signing = true
                 enableV2Signing = true
                 enableV3Signing = true
@@ -108,7 +108,7 @@ androidComponents {
                 it.filterType == FilterConfiguration.FilterType.ABI
             }?.identifier
             val mult = abiVersionMultipliers[abiName] ?: 4
-            output.versionCode.set(mult * 10000 + 212)
+            output.versionCode.set(mult * 10000 + 220)
         }
     }
 }

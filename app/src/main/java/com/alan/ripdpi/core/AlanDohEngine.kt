@@ -27,11 +27,15 @@ import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
+import java.security.KeyStore
+import javax.net.ssl.TrustManagerFactory
 import java.security.SecureRandom
 import java.security.cert.X509Certificate
 import java.util.Collections
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.net.SocketFactory
@@ -124,6 +128,13 @@ object AlanDohEngine {
     private val customServers = Collections.synchronizedList(ArrayList<DohEndpointSpec>())
     private val verifiedResults = Collections.synchronizedList(ArrayList<DohProbeResult>())
     private val resolvedCache = ConcurrentHashMap<String, String>()
+    private val sharedRng = SecureRandom()
+    private val sharedBaseClient: OkHttpClient by lazy {
+        OkHttpClient.Builder()
+            .followRedirects(true)
+            .retryOnConnectionFailure(false)
+            .build()
+    }
 
     @Volatile
     private var persistenceFile: File? = null
@@ -133,6 +144,99 @@ object AlanDohEngine {
 
     @Volatile
     var activeBootstrapIp: String = "172.64.154.14"
+
+    @Volatile
+    var verifyCertAndSni: Boolean = true
+
+    @Volatile
+    var preferredScanPort: Int = 0 // 0 = Auto (443/853/53), or explicit port override
+
+    private val systemTrustManager: X509TrustManager? by lazy {
+        try {
+            val tmf = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm())
+            tmf.init(null as KeyStore?)
+            tmf.trustManagers.filterIsInstance<X509TrustManager>().firstOrNull()
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    private val strictSslContext: SSLContext by lazy {
+        val tm = systemTrustManager
+        if (tm != null) {
+            SSLContext.getInstance("TLS").apply { init(null, arrayOf<TrustManager>(tm), sharedRng) }
+        } else {
+            SSLContext.getDefault()
+        }
+    }
+
+    private fun matchWildcardDns(host: String, pattern: String): Boolean {
+        val h = host.trim().lowercase(Locale.US).trimEnd('.')
+        val p = pattern.trim().lowercase(Locale.US).trimEnd('.')
+        if (h == p) return true
+        if (!p.startsWith("*.")) return false
+        val suffix = p.substring(1) // ".example.com"
+        if (!h.endsWith(suffix)) return false
+        val prefix = h.substring(0, h.length - suffix.length)
+        return prefix.isNotEmpty() && !prefix.contains('.')
+    }
+
+    fun verifyCertificateMatchesHost(cert: X509Certificate, expectedHost: String): Boolean {
+        return try {
+            cert.checkValidity()
+            val target = expectedHost.trim().lowercase(Locale.US).removeSurrounding("[", "]")
+            if (target.isEmpty()) return false
+            val targetIsIp = isIpLiteral(target)
+            val targetAddr = if (targetIsIp) try { InetAddress.getByName(target) } catch (_: Throwable) { null } else null
+
+            val sans = cert.subjectAlternativeNames
+            if (sans != null && sans.isNotEmpty()) {
+                for (entry in sans) {
+                    val type = (entry.getOrNull(0) as? Number)?.toInt() ?: continue
+                    val value = entry.getOrNull(1)?.toString()?.trim() ?: continue
+                    if (targetIsIp && type == 7 && targetAddr != null) {
+                        val sanAddr = try { InetAddress.getByName(value) } catch (_: Throwable) { null }
+                        if (sanAddr != null && sanAddr == targetAddr) return true
+                    } else if (!targetIsIp && type == 2) {
+                        if (matchWildcardDns(target, value)) return true
+                    }
+                }
+                return false
+            }
+            // Fallback to CN only when SAN is absent
+            val dn = cert.subjectX500Principal?.name.orEmpty()
+            val cn = Regex("""(?:^|,\s*)CN=([^,]+)""", RegexOption.IGNORE_CASE).find(dn)?.groupValues?.getOrNull(1)?.trim().orEmpty()
+            if (cn.isEmpty()) return false
+            if (targetIsIp) cn.equals(target, ignoreCase = true) else matchWildcardDns(target, cn)
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
+    fun applyPortOverride(rawUrl: String, portOverride: Int): String {
+        if (portOverride !in 1..65535) return rawUrl
+        val parsed = parseDnsAddress(rawUrl) ?: return rawUrl
+        val scheme = when (parsed.protocol) {
+            "DoT" -> "tls"
+            "TCP" -> "tcp"
+            "UDP" -> "udp"
+            else -> "https"
+        }
+        val hostFmt = if (isValidIpv6(parsed.connectHost)) "[${parsed.connectHost}]" else parsed.connectHost
+        return when (parsed.protocol) {
+            "DoH" -> {
+                val sniPart = if (isIpLiteral(parsed.connectHost) && parsed.sniHost.isNotBlank() && parsed.sniHost != parsed.connectHost) {
+                    "/${parsed.sniHost}"
+                } else ""
+                "$scheme://$hostFmt:$portOverride$sniPart${parsed.dohPath}"
+            }
+            "DoT" -> {
+                val sniPart = if (parsed.sniHost.isNotBlank() && parsed.sniHost != parsed.connectHost) "/${parsed.sniHost}" else ""
+                "$scheme://$hostFmt:$portOverride$sniPart"
+            }
+            else -> "$scheme://$hostFmt:$portOverride"
+        }
+    }
 
     private val permissiveSslContext: SSLContext by lazy {
         val tm = arrayOf<TrustManager>(object : X509TrustManager {
@@ -402,7 +506,7 @@ object AlanDohEngine {
 
     fun buildDnsWireQuery(domain: String, qtype: Int = 1): ByteArray {
         val out = ByteArrayOutputStream(64)
-        val txId = SecureRandom().nextInt(65535)
+        val txId = sharedRng.nextInt(65535)
         out.write((txId shr 8) and 0xFF)
         out.write(txId and 0xFF)
         out.write(byteArrayOf(0x01, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00))
@@ -492,7 +596,8 @@ object AlanDohEngine {
             raw.soTimeout = timeoutMs
             raw.connect(InetSocketAddress(InetAddress.getByName(host), port), timeoutMs)
             val sniTarget = sni.ifBlank { host }
-            ssl = permissiveSslContext.socketFactory.createSocket(raw, sniTarget, port, true) as SSLSocket
+            val sslCtx = if (verifyCertAndSni) strictSslContext else permissiveSslContext
+            ssl = sslCtx.socketFactory.createSocket(raw, sniTarget, port, true) as SSLSocket
             ssl.soTimeout = timeoutMs
             if (sni.isNotBlank() && !isIpLiteral(sni)) {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
@@ -509,6 +614,12 @@ object AlanDohEngine {
                 }
             }
             ssl.startHandshake()
+            if (verifyCertAndSni) {
+                val peerCert = ssl.session?.peerCertificates?.firstOrNull() as? X509Certificate
+                if (peerCert == null || !verifyCertificateMatchesHost(peerCert, sniTarget)) {
+                    return ByteArray(0)
+                }
+            }
             val out = DataOutputStream(ssl.getOutputStream())
             out.writeShort(query.size)
             out.write(query)
@@ -580,7 +691,8 @@ object AlanDohEngine {
         val client = buildBootstrapClient(
             bootstrapIp = if (isIpLiteral(connectIp)) connectIp else "",
             timeoutMs = timeoutMs,
-            permissiveTls = isIpLiteral(parsed.connectHost)
+            permissiveTls = !verifyCertAndSni,
+            expectedVerifyHost = hostHeader
         )
 
         // Try RFC 8484 POST first (best compatibility with IP/legacy DoH), fallback to GET ?dns=
@@ -592,7 +704,7 @@ object AlanDohEngine {
                 .post(query.toRequestBody("application/dns-message".toMediaType()))
                 .build()
             client.newCall(postReq).execute().use { resp ->
-                if (resp.isSuccessful) {
+                if (resp.code == 200) {
                     val b = resp.body?.bytes() ?: ByteArray(0)
                     if (b.size >= 12) return b
                 }
@@ -610,7 +722,7 @@ object AlanDohEngine {
                 .get()
                 .build()
             client.newCall(getReq).execute().use { resp ->
-                if (resp.isSuccessful) {
+                if (resp.code == 200) {
                     val b = resp.body?.bytes() ?: ByteArray(0)
                     if (b.size >= 12) return b
                 }
@@ -620,8 +732,8 @@ object AlanDohEngine {
         return ByteArray(0)
     }
 
-    private fun buildBootstrapClient(bootstrapIp: String, timeoutMs: Int, permissiveTls: Boolean = false): OkHttpClient {
-        val builder = OkHttpClient.Builder()
+    private fun buildBootstrapClient(bootstrapIp: String, timeoutMs: Int, permissiveTls: Boolean = false, expectedVerifyHost: String = ""): OkHttpClient {
+        val builder = sharedBaseClient.newBuilder()
             .connectTimeout(timeoutMs.toLong(), TimeUnit.MILLISECONDS)
             .readTimeout(timeoutMs.toLong(), TimeUnit.MILLISECONDS)
             .callTimeout((timeoutMs + 700).toLong(), TimeUnit.MILLISECONDS)
@@ -647,6 +759,15 @@ object AlanDohEngine {
             }
             builder.sslSocketFactory(permissiveSslContext.socketFactory, tm)
             builder.hostnameVerifier { _, _ -> true }
+        } else {
+            systemTrustManager?.let { tm ->
+                builder.sslSocketFactory(strictSslContext.socketFactory, tm)
+            }
+            builder.hostnameVerifier { hostname, session ->
+                val peer = try { session?.peerCertificates?.firstOrNull() as? X509Certificate } catch (_: Throwable) { null }
+                val target = expectedVerifyHost.ifBlank { hostname }
+                peer != null && verifyCertificateMatchesHost(peer, target)
+            }
         }
 
         if (bootstrapIp.isNotBlank() && isIpLiteral(bootstrapIp)) {
@@ -669,8 +790,9 @@ object AlanDohEngine {
         domain: String = "github.com",
         timeoutMs: Int = 2200
     ): DohProbeResult {
-        val parsed = parseDnsAddress(endpoint.url)
-        val proto = parsed?.protocol ?: detectProtocolTag(endpoint.url)
+        val effectiveUrl = if (preferredScanPort in 1..65535) applyPortOverride(endpoint.url, preferredScanPort) else endpoint.url
+        val parsed = parseDnsAddress(effectiveUrl)
+        val proto = parsed?.protocol ?: detectProtocolTag(effectiveUrl)
         val effectiveBootstrap = if (
             endpoint.url.contains("cloudflare", true) ||
             endpoint.url.contains("rethinkdns", true)
@@ -688,7 +810,7 @@ object AlanDohEngine {
 
         val t0 = System.nanoTime()
         val wireResp = exchangeDnsWireBlocking(
-            rawUrl = endpoint.url,
+            rawUrl = effectiveUrl,
             wireQuery = buildDnsWireQuery(primaryDomain, 1),
             bootstrapIp = effectiveBootstrap,
             timeoutMs = timeoutMs
@@ -700,17 +822,19 @@ object AlanDohEngine {
         if (resolvedIp.isEmpty() && proto == "DoH") {
             val t1 = System.nanoTime()
             try {
-                val client = buildBootstrapClient(effectiveBootstrap, timeoutMs, isIpLiteral(parsed?.connectHost.orEmpty()))
-                val sep = if (endpoint.url.contains("?")) "&" else "?"
+                val verifyHost = parsed?.sniHost?.ifBlank { parsed.connectHost }.orEmpty()
+                val client = buildBootstrapClient(effectiveBootstrap, timeoutMs, !verifyCertAndSni, verifyHost)
+                val sep = if (effectiveUrl.contains("?")) "&" else "?"
                 val req = Request.Builder()
-                    .url("${endpoint.url}${sep}name=$primaryDomain&type=A")
+                    .url("${effectiveUrl}${sep}name=$primaryDomain&type=A")
                     .header("Accept", "application/dns-json")
                     .header("User-Agent", "Mozilla/5.0 Chrome/131.0.0.0")
                     .get()
                     .build()
                 client.newCall(req).execute().use { resp ->
-                    if (resp.isSuccessful) {
+                    if (resp.code == 200) {
                         val j = JSONObject(resp.body?.string().orEmpty())
+                        if (j.optInt("Status", 0) != 0) return@use
                         val ans = j.optJSONArray("Answer")
                         if (ans != null) {
                             for (i in 0 until ans.length()) {
@@ -741,7 +865,7 @@ object AlanDohEngine {
                 latencyMs = -1,
                 resolvedSampleIp = "",
                 isHealthy = false,
-                statusDetail = "$proto Timeout / Poisoned",
+                statusDetail = if (verifyCertAndSni && (proto == "DoH" || proto == "DoT")) "$proto Cert/200/Timeout Fail" else "$proto Timeout / Poisoned",
                 protocol = proto,
                 leakFree = false,
                 flowOk = false
@@ -751,7 +875,7 @@ object AlanDohEngine {
         // Stage 2: Canary Anti-Leak / Anti-Poison check on youtube.com
         val canaryDomain = if (primaryDomain.equals("youtube.com", true)) "x.com" else "youtube.com"
         val canaryResp = exchangeDnsWireBlocking(
-            rawUrl = endpoint.url,
+            rawUrl = effectiveUrl,
             wireQuery = buildDnsWireQuery(canaryDomain, 1),
             bootstrapIp = effectiveBootstrap,
             timeoutMs = minOf(timeoutMs, 1500)
@@ -774,7 +898,9 @@ object AlanDohEngine {
 
         val badges = buildString {
             append(proto)
-            if (leakFree) append(" • NoLeak✓") else append(" • Canary?")
+            if (proto == "DoH") append(" • 200✓")
+            if (verifyCertAndSni && (proto == "DoH" || proto == "DoT")) append(" • Cert✓")
+            if (leakFree) append(" • NoLeak✓")
             if (flowOk) append(" • Flow✓")
             append(" ($resolvedIp)")
         }
@@ -829,7 +955,13 @@ object AlanDohEngine {
         logger: (String) -> Unit = {},
         onProgress: (percent: Int, tested: Int, total: Int, hits: List<DohProbeResult>, summary: String) -> Unit
     ): List<DohProbeResult> = withContext(Dispatchers.IO) {
-        val endpoints = getAllConfiguredEndpoints()
+        val allConfigured = getAllConfiguredEndpoints()
+        val endpoints = when (preferredScanPort) {
+            443 -> allConfigured.filter { detectProtocolTag(it.url) == "DoH" }.ifEmpty { allConfigured }
+            853 -> allConfigured.filter { detectProtocolTag(it.url) == "DoT" }.ifEmpty { allConfigured }
+            53 -> allConfigured.filter { detectProtocolTag(it.url) in setOf("TCP", "UDP") }.ifEmpty { allConfigured }
+            else -> allConfigured
+        }
         val total = endpoints.size.coerceAtLeast(1)
         val sem = Semaphore(12)
         val working = Collections.synchronizedList(ArrayList<DohProbeResult>())
@@ -901,6 +1033,9 @@ class AlanLocalDnsForwarder(
 ) : AutoCloseable {
 
     private val running = AtomicBoolean(true)
+    private val dnsWorkerPool: ExecutorService = Executors.newFixedThreadPool(8) { r ->
+        Thread(r, "AlanDnsFwd-W").apply { isDaemon = true }
+    }
     private val udpServer = DatagramSocket(0, InetAddress.getByName("127.0.0.1"))
     val listenPort: Int = udpServer.localPort
     private val tcpServer: ServerSocket? = try {
@@ -919,15 +1054,17 @@ class AlanLocalDnsForwarder(
                     val query = buf.copyOf(pkt.length)
                     val srcAddr = pkt.address
                     val srcPort = pkt.port
-                    Thread({
-                        try {
-                            val resp = AlanDohEngine.exchangeDnsWireBlocking(upstreamUrl, query, bootstrapIp, 2600)
-                            if (resp.size >= 12) {
-                                udpServer.send(DatagramPacket(resp, resp.size, srcAddr, srcPort))
+                    if (!dnsWorkerPool.isShutdown) {
+                        dnsWorkerPool.execute {
+                            try {
+                                val resp = AlanDohEngine.exchangeDnsWireBlocking(upstreamUrl, query, bootstrapIp, 2600)
+                                if (resp.size >= 12 && running.get()) {
+                                    udpServer.send(DatagramPacket(resp, resp.size, srcAddr, srcPort))
+                                }
+                            } catch (_: Throwable) {
                             }
-                        } catch (_: Throwable) {
                         }
-                    }, "AlanDnsFwd-U").apply { isDaemon = true; start() }
+                    }
                 } catch (_: Throwable) {
                     if (!running.get()) break
                 }
@@ -939,27 +1076,31 @@ class AlanLocalDnsForwarder(
                 while (running.get()) {
                     try {
                         val client = srv.accept()
-                        Thread({
-                            try {
-                                client.soTimeout = 3000
-                                val inp = DataInputStream(client.getInputStream())
-                                val qLen = inp.readUnsignedShort()
-                                if (qLen in 12..65535) {
-                                    val query = ByteArray(qLen)
-                                    inp.readFully(query)
-                                    val resp = AlanDohEngine.exchangeDnsWireBlocking(upstreamUrl, query, bootstrapIp, 2600)
-                                    if (resp.size >= 12) {
-                                        val out = DataOutputStream(client.getOutputStream())
-                                        out.writeShort(resp.size)
-                                        out.write(resp)
-                                        out.flush()
+                        if (!dnsWorkerPool.isShutdown) {
+                            dnsWorkerPool.execute {
+                                try {
+                                    client.soTimeout = 3000
+                                    val inp = DataInputStream(client.getInputStream())
+                                    val qLen = inp.readUnsignedShort()
+                                    if (qLen in 12..65535) {
+                                        val query = ByteArray(qLen)
+                                        inp.readFully(query)
+                                        val resp = AlanDohEngine.exchangeDnsWireBlocking(upstreamUrl, query, bootstrapIp, 2600)
+                                        if (resp.size >= 12 && running.get()) {
+                                            val out = DataOutputStream(client.getOutputStream())
+                                            out.writeShort(resp.size)
+                                            out.write(resp)
+                                            out.flush()
+                                        }
                                     }
+                                } catch (_: Throwable) {
+                                } finally {
+                                    try { client.close() } catch (_: Throwable) {}
                                 }
-                            } catch (_: Throwable) {
-                            } finally {
-                                try { client.close() } catch (_: Throwable) {}
                             }
-                        }, "AlanDnsFwd-T").apply { isDaemon = true; start() }
+                        } else {
+                            try { client.close() } catch (_: Throwable) {}
+                        }
                     } catch (_: Throwable) {
                         if (!running.get()) break
                     }
@@ -969,9 +1110,9 @@ class AlanLocalDnsForwarder(
     }
 
     override fun close() {
-        if (running.compareAndSet(false, true)) return
-        running.set(false)
+        if (!running.compareAndSet(true, false)) return
         try { udpServer.close() } catch (_: Throwable) {}
         try { tcpServer?.close() } catch (_: Throwable) {}
+        try { dnsWorkerPool.shutdownNow() } catch (_: Throwable) {}
     }
 }

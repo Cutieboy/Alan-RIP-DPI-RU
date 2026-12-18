@@ -46,6 +46,11 @@ data class LaneGeoPingResult(
 )
 
 object TunnelStreamVerifier {
+    private val sharedBaseClient: OkHttpClient by lazy {
+        OkHttpClient.Builder()
+            .retryOnConnectionFailure(false)
+            .build()
+    }
 
     private const val URL_GSTATIC_204 = "https://www.gstatic.com/generate_204"
     private const val URL_YOUTUBE_204 = "https://www.youtube.com/generate_204"
@@ -101,7 +106,7 @@ object TunnelStreamVerifier {
         keepAliveConnections: Int = 2
     ): OkHttpClient {
         val proxy = Proxy(Proxy.Type.HTTP, InetSocketAddress("127.0.0.1", httpPort))
-        return OkHttpClient.Builder()
+        return sharedBaseClient.newBuilder()
             .proxy(proxy)
             .connectTimeout(timeoutMs, TimeUnit.MILLISECONDS)
             .readTimeout(timeoutMs, TimeUnit.MILLISECONDS)
@@ -145,7 +150,7 @@ object TunnelStreamVerifier {
 
 
     fun checkGeminiAccess(httpPort: Int, timeoutMs: Long = 4500L): Pair<Boolean, String> {
-        val client = okhttp3.OkHttpClient.Builder()
+        val client = sharedBaseClient.newBuilder()
             .proxy(java.net.Proxy(java.net.Proxy.Type.HTTP, java.net.InetSocketAddress("127.0.0.1", httpPort)))
             .connectTimeout(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS)
             .readTimeout(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS)
@@ -155,7 +160,7 @@ object TunnelStreamVerifier {
             .build()
         return try {
             val apiReq = okhttp3.Request.Builder()
-                .url("https://generativelanguage.googleapis.com/$\$discovery/rest?version=v1beta")
+                .url("https://generativelanguage.googleapis.com/\$discovery/rest?version=v1beta")
                 .header("User-Agent", "Mozilla/5.0 Chrome/131.0.0.0")
                 .get()
                 .build()
@@ -302,7 +307,7 @@ object TunnelStreamVerifier {
     }
 
     fun resolveEgressEndpoint(httpPort: Int): EgressGeoInfo {
-        val client = okhttp3.OkHttpClient.Builder()
+        val client = sharedBaseClient.newBuilder()
             .proxy(java.net.Proxy(java.net.Proxy.Type.HTTP, java.net.InetSocketAddress("127.0.0.1", httpPort)))
             .connectTimeout(4000L, java.util.concurrent.TimeUnit.MILLISECONDS)
             .readTimeout(4000L, java.util.concurrent.TimeUnit.MILLISECONDS)
@@ -470,7 +475,7 @@ object TunnelStreamVerifier {
     }
 
     fun quickUploadCheck(httpPort: Int, timeoutMs: Long = 1800L): Pair<Boolean, Double> {
-        val client = okhttp3.OkHttpClient.Builder()
+        val client = sharedBaseClient.newBuilder()
             .proxy(java.net.Proxy(java.net.Proxy.Type.HTTP, java.net.InetSocketAddress("127.0.0.1", httpPort)))
             .connectTimeout(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS)
             .readTimeout(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS)
@@ -499,7 +504,7 @@ object TunnelStreamVerifier {
     }
 
     fun probeTunnelAndGeo(httpPort: Int, timeoutMs: Long = 2400L, fetchGeo: Boolean = true): LaneGeoPingResult {
-        val client = okhttp3.OkHttpClient.Builder()
+        val client = sharedBaseClient.newBuilder()
             .proxy(java.net.Proxy(java.net.Proxy.Type.HTTP, java.net.InetSocketAddress("127.0.0.1", httpPort)))
             .connectTimeout(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS)
             .readTimeout(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS)
