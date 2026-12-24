@@ -1485,7 +1485,7 @@ fun ConfigEditorSheet(
     val isEnterprise = protocol.lowercase(Locale.US) in setOf("anyconnect", "openconnect", "ikev2", "l2tp")
 
     val vectorOptions = remember(vectors) {
-        listOf(SelectOptionItem("AUTO", "Автоматически (Auto)")) +
+        listOf(SelectOptionItem("AUTO", "Автоматически")) +
             vectors.map { SelectOptionItem(it.id, it.name) }
     }
 
