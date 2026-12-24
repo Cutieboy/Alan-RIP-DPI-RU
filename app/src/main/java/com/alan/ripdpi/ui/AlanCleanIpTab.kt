@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -265,7 +266,7 @@ fun CleanIpScannerScreen(
     )
 
     @Composable
-    fun DohScannerTabContent() {
+    fun ColumnScope.DohScannerTabContent() {
                 var dnsFeedback by remember { mutableStateOf("") }
                 val dnsFileLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
                     if (uri != null) {
@@ -718,7 +719,7 @@ fun CleanIpScannerScreen(
 
 
     @Composable
-    fun MtuScannerTabContent() {
+    fun ColumnScope.MtuScannerTabContent() {
                 val mtuScope = rememberCoroutineScope()
                 var mtuTarget by rememberSaveable { mutableStateOf("1.1.1.1") }
                 var mtuMinText by rememberSaveable { mutableStateOf("1280") }
@@ -925,7 +926,7 @@ fun CleanIpScannerScreen(
 
 
     @Composable
-    fun IpScannerSettingsTabContent() {
+    fun ColumnScope.IpScannerSettingsTabContent() {
                 val parsedPorts = remember(portsCsvText) { CleanIpScannerEngine.parsePortList(portsCsvText) }
                 val commonPorts = remember { listOf(443, 8443, 2053, 2083, 2087, 2096, 80, 8080, 8880, 2052, 2082, 2086, 2095) }
                 val fmValidation = remember(fragmentEnabled, finalmaskJsonText) {
@@ -1334,7 +1335,7 @@ fun CleanIpScannerScreen(
 
 
     @Composable
-    fun CleanIpResultsTabContent() {
+    fun ColumnScope.CleanIpResultsTabContent() {
                 // MINIMAL, LOW-MARGIN IP SCANNER TAB + EXPORT + DEEP IP INSPECTOR
                 val ipFileLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
                     if (uri != null) {
