@@ -8,7 +8,7 @@ plugins {
 }
 
 base {
-    archivesName.set("Alan-RIP-Dpi-v2.8.0")
+    archivesName.set("Alan-RIP-Dpi-v2.8.1")
 }
 
 android {
@@ -19,8 +19,8 @@ android {
         applicationId = "com.alan.ripdpi"
         minSdk = 24
         targetSdk = 35
-        versionCode = 5222
-        versionName = "2.8.0"
+        versionCode = 5224
+        versionName = "2.8.1"
     }
 
     splits {
@@ -108,7 +108,7 @@ androidComponents {
                 it.filterType == FilterConfiguration.FilterType.ABI
             }?.identifier
             val mult = abiVersionMultipliers[abiName] ?: 4
-            output.versionCode.set(5222 * 10 + mult)
+            output.versionCode.set(5224 * 10 + mult)
         }
     }
 }

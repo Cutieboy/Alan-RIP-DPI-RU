@@ -188,6 +188,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                     put("dnsChainAntiDpi", prefs.dnsChainAntiDpi)
                     put("dnsVerifyCert", prefs.dnsVerifyCert)
                     put("dnsPreferredPort", prefs.dnsPreferredPort)
+                    put("dnsDirectVectorId", prefs.dnsDirectVectorId)
                 }
                 scannerPrefsFile.writeText(j.toString(2), Charsets.UTF_8)
             } catch (_: Throwable) {
@@ -225,7 +226,8 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                     dohTestDomain = j.optString("dohTestDomain", "github.com"),
                     dnsChainAntiDpi = j.optBoolean("dnsChainAntiDpi", false),
                     dnsVerifyCert = j.optBoolean("dnsVerifyCert", true),
-                    dnsPreferredPort = j.optString("dnsPreferredPort", "AUTO")
+                    dnsPreferredPort = j.optString("dnsPreferredPort", "AUTO"),
+                    dnsDirectVectorId = j.optString("dnsDirectVectorId", "VEC-26")
                 )
             } catch (_: Throwable) {
             }
@@ -366,7 +368,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
         startSelfHealingWatchdog()
         startMemoryLeakGuard()
         triggerInstantGeoLocationProbes(_profiles.value.filter { it.countryCode == "UN" }, allowMicroTunnelForCdn = false)
-        scope.launch { delay(250L); appendLog("[Alan-RIP-Dpi v2.8.0] Core Ready (${xrayCoreManager.getXrayVersion()})") }
+        scope.launch { delay(250L); appendLog("[Alan-RIP-Dpi v2.8.1] Core Ready (${xrayCoreManager.getXrayVersion()})") }
     }
 
     fun bindVpnPermissionRequester(requester: ((() -> Unit) -> Unit)?) {
@@ -1539,6 +1541,10 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                 "tunnelMode" -> cur = cur.copy(tunnelMode = v.toString())
                 "proxyOnlyMode" -> cur = cur.copy(proxyOnlyMode = v as? Boolean ?: cur.proxyOnlyMode)
                 "xrayDnsChainMode" -> cur = cur.copy(xrayDnsChainMode = v as? Boolean ?: cur.xrayDnsChainMode)
+                    "preferredAutoUserGroup" -> cur = cur.copy(preferredAutoUserGroup = (v as? String)?.trim()?.ifBlank { "ALL" } ?: cur.preferredAutoUserGroup)
+                    "themePreset" -> cur = cur.copy(themePreset = (v as? String)?.trim()?.ifBlank { "GOLD_OBSIDIAN" } ?: cur.themePreset)
+                    "customAccentHex" -> cur = cur.copy(customAccentHex = (v as? String)?.trim() ?: cur.customAccentHex)
+                    "glassStyleLevel" -> cur = cur.copy(glassStyleLevel = ((v as? Number)?.toInt() ?: cur.glassStyleLevel).coerceIn(0, 2))
                 "activeDohUrl" -> cur = cur.copy(activeDohUrl = v.toString())
                 "autoConnectSource" -> cur = cur.copy(autoConnectSource = v.toString())
                 "splitTunnelMode" -> cur = cur.copy(splitTunnelMode = v.toString())
@@ -2837,6 +2843,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                                             initialCustomStride = cfg.forwardStrideBytes,
                                             initialJitterBytes = cfg.strideJitterBytes,
                                             initialRawPassthrough = vec.family == "DIRECT",
+                                            initialMethodLocked = true,
                                             initialPreserveSingleTlsRecord = isRealityProfile(prof),
                                             onLog = { m -> appendLog(m) }
                                         )
@@ -2862,14 +2869,14 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                                                 if (!geoRes.ok) return@async null
 
                                                 // Step 2: 160KB Sustained Download Check (defeats Karaj/provincial PMTU & 16KB stall false-positives!)
-                                                val dlRes = TunnelStreamVerifier.measureSustainedDownloadKbps(lane.httpPort, 4800L)
+                                                val dlRes = TunnelStreamVerifier.measureSustainedDownloadKbps(lane.httpPort, 5600L)
                                                 if (!dlRes.ok) {
                                                     appendLog("[DPI-Lab] ${vec.vectorId} رد شد (Ping=${geoRes.latencyMs}ms): ${dlRes.reason}")
                                                     return@async null
                                                 }
 
                                                 // Step 3: Real 192KB Upload Bandwidth Test
-                                                val ulRes = TunnelStreamVerifier.measureAccurateUploadKbps(lane.httpPort, 5200L)
+                                                val ulRes = TunnelStreamVerifier.measureAccurateUploadKbps(lane.httpPort, 5600L)
                                                 val ulKbps = if (ulRes.ok) ulRes.kbps else 0f
                                                 appendLog("[DPI-Lab] ${vec.vectorId} تایید شد | Ping=${geoRes.latencyMs}ms | ${dlRes.reason} | ${ulRes.reason}")
                                                 Triple(vec, geoRes, ulKbps to dlRes.kbps)
@@ -2884,8 +2891,14 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                                         }
                                         val cSpec = CountryPaletteRegistry.resolveByCode(detectedCountryOnNode)
                                         val finalRtt = geoRes.latencyMs.coerceAtLeast(1)
-                                        // Weighted ranking score from Windows v1.5.0: ping_ms - min(150, upload_kbps * 0.30) (lower = better)
-                                        val effectiveRankScore = (finalRtt - minOf(150.0, ulKbps * 0.30)).toFloat()
+                                        // Bidirectional quality rank (lower = better): vectors with BOTH high DL & UL + low real Ping always rank highest!
+                                        val dlVal = dlKbps.toDouble().coerceAtLeast(0.0)
+                                        val ulVal = ulKbps.toDouble().coerceAtLeast(0.0)
+                                        val oneWayPenalty = if (ulVal < 0.5) 2400.0 else 0.0
+                                        val dlBonus = minOf(800.0, dlVal * 1.35)
+                                        val ulBonus = minOf(900.0, ulVal * 2.10)
+                                        val balancedBonus = minOf(650.0, kotlin.math.sqrt(dlVal * ulVal) * 2.0)
+                                        val effectiveRankScore = (finalRtt.toDouble() + oneWayPenalty - dlBonus - ulBonus - balancedBonus).toFloat()
                                         val detailStr = "DL=${formatByteRate(dlKbps)} | UL=${formatByteRate(ulKbps)} | ${vec.codeName}"
                                         val rowTitle = if (targets.size == 1) {
                                             "${vec.vectorId} • ${vec.codeName}"
@@ -3235,6 +3248,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                             initialCustomStride = cfg.forwardStrideBytes,
                             initialJitterBytes = cfg.strideJitterBytes,
                             initialRawPassthrough = vec.family == "DIRECT",
+                            initialMethodLocked = true,
                             initialPreserveSingleTlsRecord = isRealityProfile(rawNode)
                         )
                         br.start()
@@ -4217,7 +4231,8 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
             it.copy(
                 autoPilot = false,
                 autoConnectSource = "USER_CONFIGS",
-                applyDpiOnUserAuto = applyDpiMethods
+                applyDpiOnUserAuto = applyDpiMethods,
+                preferredAutoUserGroup = groupFilter.trim().ifBlank { "ALL" }
             )
         }
         saveSettingsToDisk()
@@ -4341,12 +4356,12 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
         teardownActiveRuntime()
         val cfgSettings = _settings.value
         val prefs = _scannerPrefs.value
-        val activeDnsUrl = cfgSettings.activeDohUrl.trim().ifBlank { AlanDohEngine.activeDohUrl }
-        val protoTag = AlanDohEngine.detectProtocolTag(activeDnsUrl)
+        var activeDnsUrl = cfgSettings.activeDohUrl.trim().ifBlank { AlanDohEngine.activeDohUrl }
+        var protoTag = AlanDohEngine.detectProtocolTag(activeDnsUrl)
         val chainAntiDpi = prefs.dnsChainAntiDpi
         val epSpec = AlanDohEngine.getAllConfiguredEndpoints().firstOrNull { it.url.equals(activeDnsUrl, ignoreCase = true) }
-        val epName = epSpec?.name ?: "$protoTag Custom"
-        val bootIp = epSpec?.bootstrapIp.orEmpty()
+        var epName = epSpec?.name ?: "$protoTag Custom"
+        var bootIp = epSpec?.bootstrapIp.orEmpty()
 
         _engineState.value = EngineState.CONNECTING
         updateStageState(1, "ACTIVE", "آماده‌سازی تونل $protoTag ($epName)...", protoTag)
@@ -4358,24 +4373,60 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
             stageIndex = 1
         )
 
+        var resolvedDnsUrl = activeDnsUrl
+        var resolvedEpName = epName
+        var resolvedBootIp = bootIp
+        var resolvedProtoTag = protoTag
+
         val probeMs = withContext(Dispatchers.IO) {
             try {
                 val res = AlanDohEngine.querySingleDohBlocking(
                     endpoint = epSpec ?: DohEndpointSpec("active-dns", epName, activeDnsUrl, bootIp, protoTag),
                     domain = prefs.dohTestDomain.ifBlank { "github.com" },
-                    timeoutMs = 2000
+                    timeoutMs = 2200
                 )
-                if (res.isHealthy && res.latencyMs > 0) res.latencyMs else 0
+                if (res.isHealthy && res.latencyMs > 0) return@withContext res.latencyMs
             } catch (_: Throwable) {
-                0
             }
+            // Active DNS failed/blocked on this ISP -> auto-probe top healthy scanned or bootstrap-IP DNS servers!
+            val fallbacks = ArrayList<DohEndpointSpec>()
+            _dohServers.value.filter { it.isHealthy && !it.url.equals(activeDnsUrl, true) }.take(4).forEach { item ->
+                val spec = AlanDohEngine.getAllConfiguredEndpoints().firstOrNull { it.url.equals(item.url, true) }
+                    ?: DohEndpointSpec(item.id, item.name, item.url, "", AlanDohEngine.detectProtocolTag(item.url))
+                fallbacks.add(spec)
+            }
+            AlanDohEngine.getAllConfiguredEndpoints()
+                .filter { !it.url.equals(activeDnsUrl, true) && it.bootstrapIp.isNotBlank() }
+                .take(5)
+                .forEach { fb -> if (fallbacks.none { it.url.equals(fb.url, true) }) fallbacks.add(fb) }
+
+            for (fb in fallbacks) {
+                if (!isGenValid(gen)) break
+                try {
+                    val r2 = AlanDohEngine.querySingleDohBlocking(
+                        endpoint = fb,
+                        domain = prefs.dohTestDomain.ifBlank { "github.com" },
+                        timeoutMs = 1800
+                    )
+                    if (r2.isHealthy && r2.latencyMs > 0) {
+                        resolvedDnsUrl = fb.url
+                        resolvedEpName = fb.name
+                        resolvedBootIp = fb.bootstrapIp
+                        resolvedProtoTag = AlanDohEngine.detectProtocolTag(fb.url)
+                        appendLog("[DNS-Tunnel] سرور اصلی ($epName) پاسخ نداد؛ سوییچ خودکار روی سرور سالم: ${fb.name} (${r2.latencyMs}ms)")
+                        return@withContext r2.latencyMs
+                    }
+                } catch (_: Throwable) {
+                }
+            }
+            0
         }
         if (!isGenValid(gen)) return
-        updateStageState(1, "DONE", if (probeMs > 0) "پاسخ $protoTag: ${probeMs}ms" else "اتصال مستقیم $protoTag", protoTag)
+        updateStageState(1, "DONE", if (probeMs > 0) "پاسخ $resolvedProtoTag ($resolvedEpName): ${probeMs}ms" else "اتصال مستقیم $resolvedProtoTag", resolvedProtoTag)
 
         // 1. Start local wire-format DNS forwarder (Zero-ADB, VPN-protected upstream sockets)
         val dnsFwd = try {
-            AlanLocalDnsForwarder(upstreamUrl = activeDnsUrl, bootstrapIp = bootIp)
+            AlanLocalDnsForwarder(upstreamUrl = resolvedDnsUrl, bootstrapIp = resolvedBootIp)
         } catch (t: Throwable) {
             updateStageState(2, "FAILED", "خطا در فورواردر DNS: ${t.javaClass.simpleName}", "DNS")
             _engineState.value = EngineState.ERROR
@@ -4406,9 +4457,10 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                 percent = 54,
                 stageIndex = 3
             )
+            val directVecKey = prefs.dnsDirectVectorId.trim().ifBlank { "VEC-26" }
             val chosenVec = VectorCatalog.VECTOR_REGISTRY.firstOrNull {
-                it.vectorId.equals(cfgSettings.manualVectorId, ignoreCase = true)
-            } ?: VectorCatalog.VECTOR_REGISTRY.first()
+                it.vectorId.equals(directVecKey, ignoreCase = true)
+            } ?: VectorCatalog.findVector("VEC-26")
 
             chainBridgePort = try {
                 java.net.ServerSocket(0, 1, java.net.InetAddress.getByName("127.0.0.1")).use { it.localPort }
@@ -4422,6 +4474,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                 initialCustomStride = cfgSettings.forwardStrideBytes,
                 initialJitterBytes = cfgSettings.strideJitterBytes,
                 initialRawPassthrough = false,
+                initialMethodLocked = true,
                 socks5DynamicMode = true,
                 initialWarmPoolMode = "OFF",
                 initialFinalmaskEnabled = cfgSettings.finalmaskEnabled,
@@ -4489,6 +4542,12 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                     put("settings", JSONObject().put("redirect", "127.0.0.1:$dnsFwdPort"))
                 }
             )
+            put(
+                JSONObject().apply {
+                    put("tag", "block")
+                    put("protocol", "blackhole")
+                }
+            )
         }
 
         val rulesArr = JSONArray().apply {
@@ -4499,6 +4558,14 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                     .put("outboundTag", "dns-fwd")
             )
             if (chainAntiDpi && chainBridgePort > 0) {
+                // Block QUIC (UDP 443) so Facebook, Instagram, YouTube & browsers fall back to TCP 443 through the Anti-DPI bridge!
+                put(
+                    JSONObject()
+                        .put("type", "field")
+                        .put("network", "udp")
+                        .put("port", "443")
+                        .put("outboundTag", "block")
+                )
                 put(
                     JSONObject()
                         .put("type", "field")
@@ -4644,7 +4711,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                 currentStageIndex = 7
             )
         }
-        appendLog("[DNS-Tunnel] Connected | Proto=$protoTag | Upstream=$activeDnsUrl | ChainAntiDPI=$chainAntiDpi | LocalDnsPort=$dnsFwdPort | Ping=${probeMs}ms")
+        appendLog("[DNS-Tunnel] Connected | Proto=$resolvedProtoTag | Upstream=$resolvedDnsUrl | ChainAntiDPI=$chainAntiDpi ($activeVecLabel, QUIC-Block=$chainAntiDpi) | LocalDnsPort=$dnsFwdPort | Ping=${probeMs}ms")
     }
 
     private suspend fun executeSmartConnectPipeline(gen: Long) {
@@ -6777,6 +6844,10 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                     tunnelMode = j.optString("tunnelMode", "VPN").let { if (it.equals("PROXY", true)) "VPN" else it },
                     proxyOnlyMode = j.optBoolean("proxyOnlyMode", j.optString("tunnelMode", "VPN").equals("PROXY", true)),
                     xrayDnsChainMode = j.optBoolean("xrayDnsChainMode", false),
+                    preferredAutoUserGroup = j.optString("preferredAutoUserGroup", "ALL").ifBlank { "ALL" },
+                    themePreset = j.optString("themePreset", "GOLD_OBSIDIAN").ifBlank { "GOLD_OBSIDIAN" },
+                    customAccentHex = j.optString("customAccentHex", ""),
+                    glassStyleLevel = j.optInt("glassStyleLevel", 1).coerceIn(0, 2),
                     activeDohUrl = j.optString("activeDohUrl", "https://cloudflare-dns.com/dns-query"),
                     autoConnectSource = j.optString("autoConnectSource", "CLOUD_REPO"),
                     applyDpiOnUserAuto = j.optBoolean("applyDpiOnUserAuto", appContext.getSharedPreferences("alan_rip_dpi_prefs", Context.MODE_PRIVATE).getBoolean("applyDpiOnUserAuto", true)),
@@ -6970,6 +7041,10 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                     put("tunnelMode", s.tunnelMode)
                     put("proxyOnlyMode", s.proxyOnlyMode)
                     put("xrayDnsChainMode", s.xrayDnsChainMode)
+                put("preferredAutoUserGroup", s.preferredAutoUserGroup)
+                put("themePreset", s.themePreset)
+                put("customAccentHex", s.customAccentHex)
+                put("glassStyleLevel", s.glassStyleLevel)
                     put("activeDohUrl", s.activeDohUrl)
                     put("autoConnectSource", s.autoConnectSource)
                     put("applyDpiOnUserAuto", s.applyDpiOnUserAuto)

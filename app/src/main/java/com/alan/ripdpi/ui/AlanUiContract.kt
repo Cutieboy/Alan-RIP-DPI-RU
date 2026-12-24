@@ -172,7 +172,11 @@ data class EngineSettings(
     val finalmaskEnabled: Boolean = false,
     val finalmaskJson: String = """{"tcp":[{"type":"fragment","settings":{"packets":"tlshello","length":"10-20","delay":"5-15"}}]}""",
     val proxyOnlyMode: Boolean = false,
-    val xrayDnsChainMode: Boolean = false
+    val xrayDnsChainMode: Boolean = false,
+    val preferredAutoUserGroup: String = "ALL",
+    val themePreset: String = "GOLD_OBSIDIAN",
+    val customAccentHex: String = "",
+    val glassStyleLevel: Int = 1
 )
 
 data class VectorSpec(
@@ -305,7 +309,8 @@ data class ScannerPrefs(
     val dohTestDomain: String = "github.com",
     val dnsChainAntiDpi: Boolean = false,
     val dnsVerifyCert: Boolean = true,
-    val dnsPreferredPort: String = "AUTO"
+    val dnsPreferredPort: String = "AUTO",
+    val dnsDirectVectorId: String = "VEC-26"
 )
 
 data class CleanIpScanState(

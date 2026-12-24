@@ -38,6 +38,7 @@ import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.LightMode
+import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Radar
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Speed
@@ -118,6 +119,7 @@ fun AlanMainScreen(
     var forcedScannerTarget by remember { mutableStateOf<Int?>(null) }
     var forcedScannerTargets by remember { mutableStateOf<List<Int>>(emptyList()) }
     var showSplitTunnelDialog by remember { mutableStateOf(false) }
+    var showFloatingThemeStudio by remember { mutableStateOf(false) }
 
     // Secret 5-tap trigger on ALAN-RIP-DPI pill for Hardware & 20-Min Memory Guard Panel
     var secretTapCount by remember { mutableIntStateOf(0) }
@@ -181,7 +183,12 @@ fun AlanMainScreen(
         selectTab(0)
     }
 
-    AlanCyberTheme(darkTheme = darkTheme) {
+    AlanCyberTheme(
+        darkTheme = darkTheme,
+        themePreset = settings.themePreset,
+        customAccentHex = settings.customAccentHex,
+        glassStyleLevel = settings.glassStyleLevel
+    ) {
         val p = LocalAlanPalette.current
         val isRtl = AlanI18n.lang != "en"
 
@@ -404,6 +411,13 @@ fun AlanMainScreen(
                             }
 
                             AlanNeuIconButton(
+                                icon = Icons.Outlined.Palette,
+                                tint = p.accentGold,
+                                size = 40.dp,
+                                onClick = { showFloatingThemeStudio = !showFloatingThemeStudio }
+                            )
+
+                            AlanNeuIconButton(
                                 icon = if (darkTheme) Icons.Outlined.LightMode else Icons.Outlined.DarkMode,
                                 tint = p.accentGold,
                                 size = 40.dp,
@@ -435,7 +449,7 @@ fun AlanMainScreen(
                                     controller.activateAutoModeAndConnect(connectNow)
                                 },
                                 onConnectBestUserConfig = { applyDpi ->
-                                    controller.connectBestUserConfig(applyDpi, "ALL")
+                                    controller.connectBestUserConfig(applyDpi, settings.preferredAutoUserGroup.ifBlank { "ALL" })
                                 },
                                 onToggleApplyDpiOnUserAuto = { enabled ->
                                     controller.updateSettings(mapOf("applyDpiOnUserAuto" to enabled))
@@ -462,7 +476,13 @@ fun AlanMainScreen(
                                 scannerPrefs = scannerPrefs,
                                 onToggleDnsChainAntiDpi = { en -> controller.saveScannerPrefs(scannerPrefs.copy(dnsChainAntiDpi = en)) },
                                 onToggleXrayDnsChainMode = { en -> controller.updateSettings(mapOf("xrayDnsChainMode" to en)) },
-                                onConnectBestUserConfigInGroup = { applyDpi, grp -> controller.connectBestUserConfig(applyDpi, grp) }
+                                onConnectBestUserConfigInGroup = { applyDpi, grp -> controller.connectBestUserConfig(applyDpi, grp) },
+                                onSelectDirectDnsVector = { vid ->
+                                    controller.saveScannerPrefs(scannerPrefs.copy(dnsDirectVectorId = vid, dnsChainAntiDpi = true))
+                                },
+                                onSetPreferredAutoUserGroup = { grp ->
+                                    controller.updateSettings(mapOf("preferredAutoUserGroup" to grp))
+                                }
                             )
                             1 -> ProfilesTabScreen(
                                 profiles = profiles,
@@ -615,8 +635,9 @@ fun AlanMainScreen(
                                 onPatchSettings = { controller.updateSettings(it) },
                                 onOpenSplitTunnelDialog = { showSplitTunnelDialog = true },
                                 onExportFullBackup = { controller.exportFullBackupJson() },
-                                onImportFullBackup = { raw -> controller.importFullBackupJson(raw) }
-                            )
+                                onImportFullBackup = { raw -> controller.importFullBackupJson(raw) },
+                                onOpenThemeStudio = { showFloatingThemeStudio = true }
+)
                             5 -> XraySettingsScreen(
                                 settings = settings,
                                 onPatchSettings = { controller.updateSettings(it) },
@@ -775,13 +796,15 @@ fun AlanMainScreen(
                         val topBarBottomPx = headerSlotY + orbSizePx + topBarVPadPx
                         val topBarBottomDp = with(density) { topBarBottomPx.toDp() }
                         val drawerWidthDp = (rootWidthDp * 0.70f).coerceIn(228.dp, 276.dp)
-                        val drawerBgBrush = if (darkTheme) {
-                            Brush.verticalGradient(listOf(Color(0xFF141821), Color(0xFF10141C), Color(0xFF0E1219)))
-                        } else {
-                            Brush.verticalGradient(listOf(Color(0xFFEAF0F8), Color(0xFFE4ECF6), Color(0xFFDCE5F2)))
-                        }
-                        val drawerHairline = if (darkTheme) Color(0xFF262E3D) else p.cardBorder
-                        val drawerItemIconBg = if (darkTheme) Color(0xFF1A202D) else p.subtleBg
+                        val drawerBgBrush = Brush.verticalGradient(
+                            listOf(
+                                p.surfaceBg,
+                                p.rootBg,
+                                p.cardBg
+                            )
+                        )
+                        val drawerHairline = p.cardBorder
+                        val drawerItemIconBg = p.subtleBg
 
                         if (glassDockExpanded && isOrbDockedInHeader) {
                             Box(
@@ -822,13 +845,14 @@ fun AlanMainScreen(
                             ) + fadeOut(tween(120)),
                             modifier = Modifier
                                 .align(if (isRtl) Alignment.TopEnd else Alignment.TopStart)
-                                .padding(top = topBarBottomDp)
+                                .padding(
+                                    top = topBarBottomDp + 6.dp,
+                                    bottom = 12.dp,
+                                    start = 10.dp,
+                                    end = 10.dp
+                                )
                         ) {
-                            val drawerShape = if (isRtl) {
-                                RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 18.dp, bottomEnd = 0.dp)
-                            } else {
-                                RoundedCornerShape(topStart = 0.dp, topEnd = 0.dp, bottomStart = 0.dp, bottomEnd = 18.dp)
-                            }
+                            val drawerShape = RoundedCornerShape(22.dp)
                             CompositionLocalProvider(
                                 LocalLayoutDirection provides if (isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
                             ) {
@@ -836,35 +860,24 @@ fun AlanMainScreen(
                                     modifier = Modifier
                                         .width(drawerWidthDp)
                                         .fillMaxHeight()
-                                        .shadow(elevation = 20.dp, shape = drawerShape, clip = false)
+                                        .shadow(elevation = 16.dp, shape = drawerShape, clip = false)
                                         .clip(drawerShape)
                                         .background(drawerBgBrush)
+                                        .border(
+                                            width = 1.dp,
+                                            color = drawerHairline.copy(alpha = if (darkTheme) 0.78f else 0.92f),
+                                            shape = drawerShape
+                                        )
                                         .clickable(
                                             interactionSource = remember { MutableInteractionSource() },
                                             indication = null
                                         ) { /* consume clicks inside drawer */ }
                                 ) {
-                                    // Crisp subtle hairline along top edge and inner edge only (no harsh full yellow box!)
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(1.dp)
-                                            .align(Alignment.TopCenter)
-                                            .background(drawerHairline.copy(alpha = 0.75f))
-                                    )
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxHeight()
-                                            .width(1.dp)
-                                            .align(Alignment.CenterEnd)
-                                            .background(drawerHairline.copy(alpha = 0.85f))
-                                    )
-
                                     Column(
                                         verticalArrangement = Arrangement.spacedBy(4.dp),
                                         modifier = Modifier
                                             .fillMaxSize()
-                                            .padding(horizontal = 12.dp, vertical = 14.dp)
+                                            .padding(start = 13.dp, end = 13.dp, top = 14.dp, bottom = 14.dp)
                                     ) {
                                         // Clean Drawer Header (no duplicate X button!)
                                         Row(
@@ -1029,7 +1042,7 @@ fun AlanMainScreen(
                                             textAlign = TextAlign.Center,
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .padding(bottom = 2.dp)
+                                                .padding(top = 2.dp, bottom = 6.dp)
                                         )
                                     }
                                 }
@@ -1219,6 +1232,13 @@ fun AlanMainScreen(
                         }
                     }
                 }
+
+                AlanFloatingThemeOverlay(
+                    visible = showFloatingThemeStudio,
+                    settings = settings,
+                    onDismiss = { showFloatingThemeStudio = false },
+                    onPatchSettings = { patch -> controller.updateSettings(patch) }
+                )
 
                 if (showSplitTunnelDialog) {
                     PerAppProxySplitTunnelDialog(

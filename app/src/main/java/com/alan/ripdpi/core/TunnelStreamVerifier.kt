@@ -2,6 +2,8 @@ package com.alan.ripdpi.core
 
 import kotlinx.coroutines.delay
 import okhttp3.ConnectionPool
+import okhttp3.Dispatcher
+import okhttp3.Protocol
 import okhttp3.OkHttpClient
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
@@ -47,7 +49,12 @@ data class LaneGeoPingResult(
 
 object TunnelStreamVerifier {
     private val sharedBaseClient: OkHttpClient by lazy {
+        val disp = Dispatcher().apply {
+            maxRequests = 128
+            maxRequestsPerHost = 64
+        }
         OkHttpClient.Builder()
+            .dispatcher(disp)
             .retryOnConnectionFailure(false)
             .build()
     }
@@ -103,27 +110,30 @@ object TunnelStreamVerifier {
     private fun buildIsolatedProxyClient(
         httpPort: Int,
         timeoutMs: Long,
-        keepAliveConnections: Int = 2
+        keepAliveConnections: Int = 2,
+        forceHttp1: Boolean = false
     ): OkHttpClient {
         val proxy = Proxy(Proxy.Type.HTTP, InetSocketAddress("127.0.0.1", httpPort))
-        return sharedBaseClient.newBuilder()
+        val b = sharedBaseClient.newBuilder()
             .proxy(proxy)
             .connectTimeout(timeoutMs, TimeUnit.MILLISECONDS)
             .readTimeout(timeoutMs, TimeUnit.MILLISECONDS)
             .writeTimeout(timeoutMs, TimeUnit.MILLISECONDS)
-            .callTimeout(timeoutMs + 600L, TimeUnit.MILLISECONDS)
+            .callTimeout(timeoutMs + 1200L, TimeUnit.MILLISECONDS)
             .retryOnConnectionFailure(false)
             .followRedirects(false)
             .followSslRedirects(false)
             .connectionPool(ConnectionPool(keepAliveConnections, 15, TimeUnit.SECONDS))
-            .build()
+        if (forceHttp1) {
+            b.protocols(listOf(Protocol.HTTP_1_1))
+        }
+        return b.build()
     }
 
     private fun shutdownClient(client: OkHttpClient) {
         try {
-            client.dispatcher.cancelAll()
+            // ONLY evict this isolated client's dedicated ConnectionPool; NEVER cancel or shutdown the shared Dispatcher!
             client.connectionPool.evictAll()
-            client.dispatcher.executorService.shutdown()
         } catch (_: Throwable) {
         }
     }
@@ -503,88 +513,123 @@ object TunnelStreamVerifier {
         }
     }
 
-    fun probeTunnelAndGeo(httpPort: Int, timeoutMs: Long = 2400L, fetchGeo: Boolean = true): LaneGeoPingResult {
-        val client = sharedBaseClient.newBuilder()
-            .proxy(java.net.Proxy(java.net.Proxy.Type.HTTP, java.net.InetSocketAddress("127.0.0.1", httpPort)))
-            .connectTimeout(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS)
-            .readTimeout(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS)
-            .callTimeout(timeoutMs + 900L, java.util.concurrent.TimeUnit.MILLISECONDS)
-            .followRedirects(false)
-            .followSslRedirects(false)
-            .retryOnConnectionFailure(false)
-            .build()
+    fun probeTunnelAndGeo(httpPort: Int, timeoutMs: Long = 2600L, fetchGeo: Boolean = true): LaneGeoPingResult {
+        val client = buildIsolatedProxyClient(httpPort, timeoutMs, keepAliveConnections = 2, forceHttp1 = true)
+        val probeUrls = listOf(
+            URL_GSTATIC_204,
+            "http://connectivitycheck.gstatic.com/generate_204",
+            URL_CF_HTTP_204,
+            URL_YOUTUBE_204
+        )
+        var firstRtt = -1
+        var warmedRtt = -1
+        var hitUrl = ""
+        var lastErr = "Timeout"
+        try {
+            for (u in probeUrls) {
+                val t0 = System.nanoTime()
+                try {
+                    val req = Request.Builder()
+                        .url(u)
+                        .header("User-Agent", "Mozilla/5.0 Chrome/131.0.0.0")
+                        .header("Cache-Control", "no-cache")
+                        .get()
+                        .build()
+                    client.newCall(req).execute().use { resp ->
+                        val ms = ((System.nanoTime() - t0) / 1_000_000L).toInt().coerceAtLeast(1)
+                        if (resp.code == 204 || resp.code == 200) {
+                            firstRtt = ms
+                            hitUrl = u
+                        } else {
+                            lastErr = "HTTP ${resp.code}"
+                        }
+                    }
+                    if (firstRtt > 0) break
+                } catch (t: Throwable) {
+                    lastErr = t.javaClass.simpleName
+                }
+            }
+            if (firstRtt <= 0) {
+                return LaneGeoPingResult(ok = false, latencyMs = 0, detail = lastErr)
+            }
 
-        var pingMs = -1
-        for (url in listOf("https://www.gstatic.com/generate_204", "http://connectivitycheck.gstatic.com/generate_204")) {
-            val t0 = System.nanoTime()
             try {
-                val req = okhttp3.Request.Builder()
-                    .url(url)
+                val confirmUrl = if (hitUrl.startsWith("http://")) URL_GSTATIC_204 else hitUrl
+                val t1 = System.nanoTime()
+                val req2 = Request.Builder()
+                    .url(confirmUrl)
                     .header("User-Agent", "Mozilla/5.0 Chrome/131.0.0.0")
+                    .header("Cache-Control", "no-cache")
                     .get()
                     .build()
-                client.newCall(req).execute().use { resp ->
-                    if (resp.code == 200 || resp.code == 204) {
-                        pingMs = ((System.nanoTime() - t0) / 1_000_000L).toInt().coerceAtLeast(1)
+                client.newCall(req2).execute().use { resp ->
+                    val ms2 = ((System.nanoTime() - t1) / 1_000_000L).toInt().coerceAtLeast(1)
+                    if (resp.code == 204 || resp.code == 200) {
+                        warmedRtt = ms2
                     }
                 }
-                if (pingMs > 0) break
             } catch (_: Throwable) {
             }
-        }
 
-        if (pingMs <= 0) {
-            return LaneGeoPingResult(ok = false, latencyMs = -1, detail = "Timeout")
-        }
-        if (!fetchGeo) {
-            return LaneGeoPingResult(ok = true, latencyMs = pingMs, detail = "OK")
-        }
+            val realisticPing = if (warmedRtt > 0) {
+                ((warmedRtt * 0.65) + (firstRtt * 0.35)).toInt().coerceAtLeast(warmedRtt.coerceAtLeast(1))
+            } else {
+                firstRtt
+            }
 
-        // Reuse warm proxy connection to grab exit IP & ISO-2 country code rapidly!
-        try {
-            val traceReq = okhttp3.Request.Builder()
-                .url("https://www.cloudflare.com/cdn-cgi/trace")
-                .header("User-Agent", "Mozilla/5.0 Chrome/131.0.0.0")
-                .get()
-                .build()
-            client.newCall(traceReq).execute().use { resp ->
-                if (resp.isSuccessful) {
-                    var ipVal = ""
-                    var locVal = ""
-                    resp.body?.string().orEmpty().lineSequence().forEach { ln ->
-                        if (ln.startsWith("ip=")) ipVal = ln.substringAfter("=").trim()
-                        else if (ln.startsWith("loc=")) locVal = ln.substringAfter("=").trim().uppercase(java.util.Locale.US)
+            var egressIp = ""
+            var cc = "UN"
+            if (fetchGeo) {
+                try {
+                    val traceReq = Request.Builder()
+                        .url(URL_CF_TRACE)
+                        .header("User-Agent", "Mozilla/5.0")
+                        .get()
+                        .build()
+                    client.newCall(traceReq).execute().use { resp ->
+                        if (resp.isSuccessful) {
+                            val txt = resp.body?.string().orEmpty()
+                            for (ln in txt.lineSequence()) {
+                                val k = ln.substringBefore("=").trim()
+                                val v = ln.substringAfter("=").trim()
+                                if (k == "ip" && v.isNotEmpty()) egressIp = v
+                                if (k == "loc" && v.length == 2) cc = v.uppercase(java.util.Locale.US)
+                            }
+                        }
                     }
-                    if (locVal == "UK") locVal = "GB"
-                    if (locVal.length == 2 && locVal != "XX") {
-                        return LaneGeoPingResult(ok = true, latencyMs = pingMs, egressIp = ipVal, countryCode = locVal, detail = "OK")
+                } catch (_: Throwable) {
+                }
+                if (cc == "UN" || cc.isBlank()) {
+                    try {
+                        val geoReq = Request.Builder()
+                            .url("https://api.country.is/")
+                            .header("User-Agent", "Mozilla/5.0")
+                            .get()
+                            .build()
+                        client.newCall(geoReq).execute().use { resp ->
+                            if (resp.isSuccessful) {
+                                val j = JSONObject(resp.body?.string().orEmpty())
+                                val ipVal = j.optString("ip", "").trim()
+                                val cVal = j.optString("country", "").trim()
+                                if (ipVal.isNotEmpty()) egressIp = ipVal
+                                if (cVal.length == 2) cc = cVal.uppercase(java.util.Locale.US)
+                            }
+                        }
+                    } catch (_: Throwable) {
                     }
                 }
             }
-        } catch (_: Throwable) {
-        }
 
-        try {
-            val geoReq = okhttp3.Request.Builder()
-                .url("https://api.country.is/")
-                .header("User-Agent", "Mozilla/5.0 Chrome/131.0.0.0")
-                .get()
-                .build()
-            client.newCall(geoReq).execute().use { resp ->
-                if (resp.isSuccessful) {
-                    val j = org.json.JSONObject(resp.body?.string().orEmpty())
-                    val ipVal = j.optString("ip", "").trim()
-                    var cc = j.optString("country", "").trim().uppercase(java.util.Locale.US)
-                    if (cc == "UK") cc = "GB"
-                    if (cc.length == 2) {
-                        return LaneGeoPingResult(ok = true, latencyMs = pingMs, egressIp = ipVal, countryCode = cc, detail = "OK")
-                    }
-                }
-            }
-        } catch (_: Throwable) {
+            return LaneGeoPingResult(
+                ok = true,
+                latencyMs = realisticPing,
+                egressIp = egressIp,
+                countryCode = cc,
+                detail = if (warmedRtt > 0) "OK (${warmedRtt}ms/${firstRtt}ms)" else "OK (${firstRtt}ms)"
+            )
+        } finally {
+            shutdownClient(client)
         }
-
-        return LaneGeoPingResult(ok = true, latencyMs = pingMs, detail = "OK")
     }
 
     data class DownloadCheckResult(
@@ -601,92 +646,105 @@ object TunnelStreamVerifier {
         val reason: String
     )
 
-    fun measureSustainedDownloadKbps(httpPort: Int, timeoutMs: Long = 3800L): DownloadCheckResult {
+    fun measureSustainedDownloadKbps(httpPort: Int, timeoutMs: Long = 5200L): DownloadCheckResult {
         val urls = listOf(
+            "https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js",
+            "https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css",
             "https://speed.cloudflare.com/__down?bytes=163840",
-            "https://www.gstatic.com/webp/gallery/4.webp"
+            "https://www.gstatic.com/webp/gallery/1.jpg"
         )
-        val client = buildIsolatedProxyClient(httpPort, timeoutMs, keepAliveConnections = 1)
+        val client = buildIsolatedProxyClient(httpPort, timeoutMs, keepAliveConnections = 1, forceHttp1 = true)
+        var lastErr = "Download Stalled"
         try {
-            var lastReason = "Download Stalled (PMTU/16KB Drop)"
             for (u in urls) {
-                var hit: DownloadCheckResult? = null
                 try {
                     val req = Request.Builder()
                         .url(u)
-                        .header("User-Agent", "Mozilla/5.0 (Linux; Android 14)")
-                        .header("Cache-Control", "no-cache")
+                        .header("User-Agent", "Mozilla/5.0 Chrome/131.0.0.0")
+                        .header("Accept-Encoding", "identity")
+                        .header("Connection", "close")
                         .get()
                         .build()
                     val t0 = System.nanoTime()
+                    var total = 0
+                    val targetBytes = 163840
                     client.newCall(req).execute().use { resp ->
-                        if (!resp.isSuccessful) {
-                            lastReason = "HTTP ${resp.code}"
+                        if (resp.code !in 200..299) {
+                            lastErr = "HTTP ${resp.code}"
                             return@use
                         }
                         val bodyStream = resp.body?.byteStream() ?: return@use
                         val buf = ByteArray(16384)
-                        var total = 0
-                        while (total < 163840) {
+                        while (total < targetBytes) {
                             val n = bodyStream.read(buf)
                             if (n <= 0) break
                             total += n
                         }
-                        val elapsedSec = ((System.nanoTime() - t0) / 1_000_000_000.0).coerceAtLeast(0.05)
+                    }
+                    if (total >= 24576) {
+                        val elapsedSec = ((System.nanoTime() - t0) / 1_000_000_000.0).coerceAtLeast(0.04)
                         val kbps = ((total / 1024.0) / elapsedSec).toFloat()
-                        if (total >= 65536) {
-                            hit = DownloadCheckResult(true, total, kbps, "DL ${total / 1024}KB @ ${"%.1f".format(kbps)}KB/s")
-                        } else {
-                            lastReason = "Download Stalled (PMTU/16KB Drop: ${total / 1024}KB)"
-                        }
+                        val kbRead = total / 1024
+                        return DownloadCheckResult(
+                            ok = true,
+                            bytesRead = total,
+                            kbps = kbps,
+                            reason = "DL ${kbRead}KB @ ${String.format(java.util.Locale.US, "%.1f", kbps)}KB/s"
+                        )
+                    } else if (total > 0) {
+                        lastErr = "Stalled at ${total / 1024}KB"
                     }
                 } catch (t: Throwable) {
-                    lastReason = "Download Stalled (${t.javaClass.simpleName})"
+                    lastErr = "Download Stalled (${t.javaClass.simpleName})"
                 }
-                if (hit != null) return hit!!
             }
-            return DownloadCheckResult(false, 0, 0f, lastReason)
+            return DownloadCheckResult(false, 0, 0f, lastErr)
         } finally {
             shutdownClient(client)
         }
     }
 
-    fun measureAccurateUploadKbps(httpPort: Int, timeoutMs: Long = 4000L): UploadCheckResult {
-        val urls = listOf(
-            "https://speed.cloudflare.com/__up",
-            "https://postman-echo.com/post"
+    fun measureAccurateUploadKbps(httpPort: Int, timeoutMs: Long = 5200L): UploadCheckResult {
+        val targets = listOf(
+            "https://speed.cloudflare.com/__up" to 131072,
+            "https://postman-echo.com/post" to 65536,
+            "https://httpbin.org/post" to 65536,
+            "https://www.gstatic.com/generate_204" to 32768
         )
-        val payload = ByteArray(196608)
-        Random.nextBytes(payload)
         val mediaType = "application/octet-stream".toMediaType()
-        val client = buildIsolatedProxyClient(httpPort, timeoutMs, keepAliveConnections = 1)
+        val client = buildIsolatedProxyClient(httpPort, timeoutMs, keepAliveConnections = 1, forceHttp1 = true)
+        var lastErr = "Upload failed"
         try {
-            var lastReason = "Upload timeout"
-            for (u in urls) {
-                var hit: UploadCheckResult? = null
+            for ((u, sz) in targets) {
                 try {
+                    val payload = ByteArray(sz).also { Random.nextBytes(it) }
                     val reqBody = payload.toRequestBody(mediaType)
                     val req = Request.Builder()
                         .url(u)
-                        .header("User-Agent", "Mozilla/5.0 (Linux; Android 14)")
+                        .header("User-Agent", "Mozilla/5.0 Chrome/131.0.0.0")
+                        .header("Connection", "close")
                         .post(reqBody)
                         .build()
                     val t0 = System.nanoTime()
                     client.newCall(req).execute().use { resp ->
-                        if (resp.code in 200..399) {
-                            val elapsedSec = ((System.nanoTime() - t0) / 1_000_000_000.0).coerceAtLeast(0.05)
+                        if (resp.code in 200..299 || resp.code == 405) {
+                            val elapsedSec = ((System.nanoTime() - t0) / 1_000_000_000.0).coerceAtLeast(0.04)
                             val kbps = ((payload.size / 1024.0) / elapsedSec).toFloat()
-                            hit = UploadCheckResult(true, payload.size, kbps, "UL 192KB @ ${"%.1f".format(kbps)}KB/s")
+                            return UploadCheckResult(
+                                ok = true,
+                                bytesSent = payload.size,
+                                kbps = kbps,
+                                reason = "UL ${payload.size / 1024}KB @ ${String.format(java.util.Locale.US, "%.1f", kbps)}KB/s"
+                            )
                         } else {
-                            lastReason = "Upload HTTP ${resp.code}"
+                            lastErr = "Upload HTTP ${resp.code}"
                         }
                     }
                 } catch (t: Throwable) {
-                    lastReason = "Upload failed (${t.javaClass.simpleName})"
+                    lastErr = "Upload failed (${t.javaClass.simpleName})"
                 }
-                if (hit != null) return hit!!
             }
-            return UploadCheckResult(false, 0, 0f, lastReason)
+            return UploadCheckResult(false, 0, 0f, lastErr)
         } finally {
             shutdownClient(client)
         }

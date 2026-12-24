@@ -173,6 +173,249 @@ private val LightAlanPalette = AlanPalette(
 
 val LocalAlanPalette = staticCompositionLocalOf { DarkAlanPalette }
 
+data class AlanThemePresetSpec(
+    val id: String,
+    val titleFa: String,
+    val previewBgDark: Color,
+    val previewBgLight: Color,
+    val previewAccent: Color
+)
+
+val LocalAlanGlassLevel = staticCompositionLocalOf { 1 }
+
+object AlanThemeRegistry {
+    val PRESETS: List<AlanThemePresetSpec> = listOf(
+        AlanThemePresetSpec("GOLD_OBSIDIAN", "طلایی مشکی", Color(0xFF1E232E), Color(0xFFE6ECF5), Color(0xFFF5C451)),
+        AlanThemePresetSpec("EMERALD_CYBER", "زمرد سایبری", Color(0xFF10201C), Color(0xFFE3F3EE), Color(0xFF10B981)),
+        AlanThemePresetSpec("OCEAN_GLASS", "آبی اقیانوسی", Color(0xFF111C2D), Color(0xFFE2EEFA), Color(0xFF38BDF8)),
+        AlanThemePresetSpec("ROYAL_AMETHYST", "بنفش شیشه‌ای", Color(0xFF1B152B), Color(0xFFEDE8F9), Color(0xFFA78BFA)),
+        AlanThemePresetSpec("CRIMSON_FORGE", "یاقوتی تیره", Color(0xFF24141A), Color(0xFFF8E7EC), Color(0xFFFB7185)),
+        AlanThemePresetSpec("FROST_SILVER", "نقره یخی", Color(0xFF181C22), Color(0xFFEAEFF5), Color(0xFFCBD5E1))
+    )
+
+    val ACCENT_SWATCHES: List<Pair<String, Color>> = listOf(
+        "" to Color(0xFFF5C451),
+        "#F5C451" to Color(0xFFF5C451),
+        "#10B981" to Color(0xFF10B981),
+        "#38BDF8" to Color(0xFF38BDF8),
+        "#A78BFA" to Color(0xFFA78BFA),
+        "#FB7185" to Color(0xFFFB7185),
+        "#F97316" to Color(0xFFF97316),
+        "#E2E8F0" to Color(0xFFE2E8F0)
+    )
+
+    private fun parseHexColorOrNull(hex: String): Color? {
+        val clean = hex.trim().removePrefix("#")
+        if (clean.length != 6 && clean.length != 8) return null
+        return try {
+            val v = clean.toLong(16)
+            if (clean.length == 6) Color((0xFF000000L or v).toInt()) else Color(v.toInt())
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    private fun shiftLuminance(c: Color, factor: Float): Color {
+        return Color(
+            red = (c.red * factor).coerceIn(0f, 1f),
+            green = (c.green * factor).coerceIn(0f, 1f),
+            blue = (c.blue * factor).coerceIn(0f, 1f),
+            alpha = c.alpha
+        )
+    }
+
+    fun resolvePalette(
+        darkTheme: Boolean,
+        presetId: String,
+        customAccentHex: String,
+        glassStyleLevel: Int
+    ): AlanPalette {
+        val base = when (presetId.trim().uppercase(java.util.Locale.US)) {
+            "EMERALD_CYBER" -> if (darkTheme) {
+                DarkAlanPalette.copy(
+                    rootBg = Color(0xFF111D1B),
+                    surfaceBg = Color(0xFF162623),
+                    cardBg = Color(0xFF142320),
+                    subtleBg = Color(0xFF0D1715),
+                    cardBorder = Color(0xFF233C36),
+                    glowBorder = Color(0x9910B981),
+                    accentGold = Color(0xFF2DD4BF),
+                    accentAmber = Color(0xFF10B981),
+                    accentSoftBg = Color(0x262DD4BF),
+                    onAccent = Color(0xFF081412),
+                    emerald = Color(0xFF34D399),
+                    cyan = Color(0xFF38BDF8)
+                )
+            } else {
+                LightAlanPalette.copy(
+                    rootBg = Color(0xFFE3F2EE),
+                    surfaceBg = Color(0xFFECF7F4),
+                    cardBg = Color(0xFFE3F2EE),
+                    subtleBg = Color(0xFFD0E7E0),
+                    cardBorder = Color(0xFFA9CFC4),
+                    glowBorder = Color(0x99047857),
+                    accentGold = Color(0xFF047857),
+                    accentAmber = Color(0xFF065F46),
+                    accentSoftBg = Color(0x22047857),
+                    onAccent = Color.White
+                )
+            }
+
+            "OCEAN_GLASS" -> if (darkTheme) {
+                DarkAlanPalette.copy(
+                    rootBg = Color(0xFF111A2B),
+                    surfaceBg = Color(0xFF172338),
+                    cardBg = Color(0xFF141F33),
+                    subtleBg = Color(0xFF0D1422),
+                    cardBorder = Color(0xFF243554),
+                    glowBorder = Color(0x9938BDF8),
+                    accentGold = Color(0xFF38BDF8),
+                    accentAmber = Color(0xFF0EA5E9),
+                    accentSoftBg = Color(0x2638BDF8),
+                    onAccent = Color(0xFF08131F),
+                    emerald = Color(0xFF22C55E),
+                    cyan = Color(0xFF7DD3FC)
+                )
+            } else {
+                LightAlanPalette.copy(
+                    rootBg = Color(0xFFE2EDF9),
+                    surfaceBg = Color(0xFFECF4FC),
+                    cardBg = Color(0xFFE2EDF9),
+                    subtleBg = Color(0xFFCFE0F4),
+                    cardBorder = Color(0xFFAEC7E6),
+                    glowBorder = Color(0x990284C7),
+                    accentGold = Color(0xFF0284C7),
+                    accentAmber = Color(0xFF0369A1),
+                    accentSoftBg = Color(0x220284C7),
+                    onAccent = Color.White
+                )
+            }
+
+            "ROYAL_AMETHYST" -> if (darkTheme) {
+                DarkAlanPalette.copy(
+                    rootBg = Color(0xFF1A1629),
+                    surfaceBg = Color(0xFF231D36),
+                    cardBg = Color(0xFF1F1A30),
+                    subtleBg = Color(0xFF13101F),
+                    cardBorder = Color(0xFF342B4F),
+                    glowBorder = Color(0x99A78BFA),
+                    accentGold = Color(0xFFA78BFA),
+                    accentAmber = Color(0xFF8B5CF6),
+                    accentSoftBg = Color(0x26A78BFA),
+                    onAccent = Color(0xFF130E22),
+                    emerald = Color(0xFF10B981),
+                    cyan = Color(0xFF67E8F9)
+                )
+            } else {
+                LightAlanPalette.copy(
+                    rootBg = Color(0xFFECE8F8),
+                    surfaceBg = Color(0xFFF3F0FC),
+                    cardBg = Color(0xFFECE8F8),
+                    subtleBg = Color(0xFFDDD5F3),
+                    cardBorder = Color(0xFFC1B4E6),
+                    glowBorder = Color(0x997C3AED),
+                    accentGold = Color(0xFF7C3AED),
+                    accentAmber = Color(0xFF6D28D9),
+                    accentSoftBg = Color(0x227C3AED),
+                    onAccent = Color.White
+                )
+            }
+
+            "CRIMSON_FORGE" -> if (darkTheme) {
+                DarkAlanPalette.copy(
+                    rootBg = Color(0xFF21151B),
+                    surfaceBg = Color(0xFF2B1B23),
+                    cardBg = Color(0xFF26181F),
+                    subtleBg = Color(0xFF170F13),
+                    cardBorder = Color(0xFF422935),
+                    glowBorder = Color(0x99FB7185),
+                    accentGold = Color(0xFFFB7185),
+                    accentAmber = Color(0xFFF43F5E),
+                    accentSoftBg = Color(0x26FB7185),
+                    onAccent = Color(0xFF1E0B10),
+                    emerald = Color(0xFF10B981),
+                    cyan = Color(0xFF38BDF8)
+                )
+            } else {
+                LightAlanPalette.copy(
+                    rootBg = Color(0xFFF7E8EC),
+                    surfaceBg = Color(0xFFFBF0F3),
+                    cardBg = Color(0xFFF7E8EC),
+                    subtleBg = Color(0xFFECD5DC),
+                    cardBorder = Color(0xFFDAB6C1),
+                    glowBorder = Color(0x99E11D48),
+                    accentGold = Color(0xFFBE123C),
+                    accentAmber = Color(0xFF9F1239),
+                    accentSoftBg = Color(0x22BE123C),
+                    onAccent = Color.White
+                )
+            }
+
+            "FROST_SILVER" -> if (darkTheme) {
+                DarkAlanPalette.copy(
+                    rootBg = Color(0xFF171A20),
+                    surfaceBg = Color(0xFF20242C),
+                    cardBg = Color(0xFF1B1F26),
+                    subtleBg = Color(0xFF111419),
+                    cardBorder = Color(0xFF303744),
+                    glowBorder = Color(0x99CBD5E1),
+                    accentGold = Color(0xFFE2E8F0),
+                    accentAmber = Color(0xFF94A3B8),
+                    accentSoftBg = Color(0x24E2E8F0),
+                    onAccent = Color(0xFF0F172A),
+                    emerald = Color(0xFF10B981),
+                    cyan = Color(0xFF38BDF8)
+                )
+            } else {
+                LightAlanPalette.copy(
+                    rootBg = Color(0xFFE9EEF4),
+                    surfaceBg = Color(0xFFF1F5F9),
+                    cardBg = Color(0xFFE9EEF4),
+                    subtleBg = Color(0xFFD9E1EC),
+                    cardBorder = Color(0xFFBAC6D6),
+                    glowBorder = Color(0x99334155),
+                    accentGold = Color(0xFF334155),
+                    accentAmber = Color(0xFF1E293B),
+                    accentSoftBg = Color(0x20334155),
+                    onAccent = Color.White
+                )
+            }
+
+            else -> if (darkTheme) DarkAlanPalette else LightAlanPalette
+        }
+
+        val customAccent = parseHexColorOrNull(customAccentHex)
+        val withAccent = if (customAccent != null) {
+            val accentLuma = 0.299f * customAccent.red + 0.587f * customAccent.green + 0.114f * customAccent.blue
+            val adjustedAccent = if (!darkTheme && accentLuma > 0.72f) shiftLuminance(customAccent, 0.58f) else customAccent
+            val onAcc = if (accentLuma > 0.56f && darkTheme) Color(0xFF0F172A) else if (!darkTheme) Color.White else Color(0xFFF8FAFC)
+            base.copy(
+                accentGold = adjustedAccent,
+                accentAmber = shiftLuminance(adjustedAccent, 0.84f),
+                accentSoftBg = adjustedAccent.copy(alpha = if (darkTheme) 0.16f else 0.14f),
+                glowBorder = adjustedAccent.copy(alpha = 0.62f),
+                onAccent = onAcc
+            )
+        } else {
+            base
+        }
+
+        return when (glassStyleLevel.coerceIn(0, 2)) {
+            0 -> withAccent.copy(
+                cardBg = if (darkTheme) shiftLuminance(withAccent.cardBg, 0.88f) else shiftLuminance(withAccent.cardBg, 0.98f),
+                cardBorder = withAccent.cardBorder.copy(alpha = 1f)
+            )
+            2 -> withAccent.copy(
+                cardBg = withAccent.surfaceBg.copy(alpha = if (darkTheme) 0.86f else 0.88f),
+                cardBorder = withAccent.accentGold.copy(alpha = if (darkTheme) 0.26f else 0.28f),
+                glowBorder = withAccent.accentGold.copy(alpha = 0.78f)
+            )
+            else -> withAccent
+        }
+    }
+}
+
+
 object AlanI18n {
     var lang by mutableStateOf("fa")
 
@@ -591,9 +834,17 @@ val AlanVazirmatnTypography = Typography(
 @Composable
 fun AlanCyberTheme(
     darkTheme: Boolean = true,
+    themePreset: String = "GOLD_OBSIDIAN",
+    customAccentHex: String = "",
+    glassStyleLevel: Int = 1,
     content: @Composable () -> Unit
 ) {
-    val palette = if (darkTheme) DarkAlanPalette else LightAlanPalette
+    val palette = AlanThemeRegistry.resolvePalette(
+        darkTheme = darkTheme,
+        presetId = themePreset,
+        customAccentHex = customAccentHex,
+        glassStyleLevel = glassStyleLevel
+    )
     val materialScheme = if (darkTheme) {
         darkColorScheme(
             primary = palette.accentGold,
@@ -618,7 +869,7 @@ fun AlanCyberTheme(
         )
     }
 
-    CompositionLocalProvider(LocalAlanPalette provides palette) {
+    CompositionLocalProvider(LocalAlanPalette provides palette, LocalAlanGlassLevel provides glassStyleLevel) {
         MaterialTheme(
             colorScheme = materialScheme,
             typography = AlanVazirmatnTypography

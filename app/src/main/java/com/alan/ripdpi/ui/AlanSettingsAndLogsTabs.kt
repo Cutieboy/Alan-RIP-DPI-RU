@@ -24,6 +24,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.AutoFixHigh
+import androidx.compose.material.icons.outlined.Hub
+import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.ContentCopy
@@ -74,7 +76,8 @@ fun GeneralSettingsScreen(
     onPatchSettings: (Map<String, Any>) -> Unit,
     onOpenSplitTunnelDialog: () -> Unit = {},
     onExportFullBackup: () -> String = { "" },
-    onImportFullBackup: (String) -> Pair<Boolean, String> = { false to "" }
+    onImportFullBackup: (String) -> Pair<Boolean, String> = { false to "" },
+    onOpenThemeStudio: () -> Unit = {}
 ) {
     val p = LocalAlanPalette.current
 
@@ -249,13 +252,154 @@ fun GeneralSettingsScreen(
             )
         }
 
-        SimpleSectionCard("ظاهر برنامه") {
+        // Prominent Highlighted Proxy-Only Card (Easy to Spot & Toggle Globally)
+        Column(
+            verticalArrangement = Arrangement.spacedBy(9.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .alanLiquidGlass(
+                    highlighted = true,
+                    cornerRadius = 20.dp,
+                    accentBorderColor = if (settings.proxyOnlyMode) p.emerald else p.accentGold
+                )
+                .clickable { onPatchSettings(mapOf("proxyOnlyMode" to !settings.proxyOnlyMode)) }
+                .padding(horizontal = 14.dp, vertical = 13.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(9.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(36.dp)
+                            .alanNeuInset(cornerRadius = 11.dp, accented = settings.proxyOnlyMode)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Hub,
+                            contentDescription = null,
+                            tint = if (settings.proxyOnlyMode) p.emerald else p.accentGold,
+                            modifier = Modifier.size(19.dp)
+                        )
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = "حالت پروکسی محلی (Proxy-Only)",
+                            color = p.textPrimary,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 13.sp
+                        )
+                        Text(
+                            text = if (settings.proxyOnlyMode) "فعال • خروجی SOCKS5/HTTP بدون ساخت VPN (برای VPN و DNS دایرکت)"
+                            else "خاموش • تونل کامل دستگاه (برای پروکسی‌دادن بدون VPN روشن کنید)",
+                            color = if (settings.proxyOnlyMode) p.emerald else p.textSecondary,
+                            fontSize = 10.sp,
+                            lineHeight = 14.sp
+                        )
+                    }
+                }
+                AlanPillSwitch(
+                    checked = settings.proxyOnlyMode,
+                    onCheckedChange = { onPatchSettings(mapOf("proxyOnlyMode" to it)) }
+                )
+            }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .weight(1f)
+                        .alanNeuInset(cornerRadius = 9.dp, accented = settings.proxyOnlyMode)
+                        .padding(vertical = 5.dp)
+                ) {
+                    LtrContent {
+                        Text(
+                            text = "SOCKS5 • 127.0.0.1:${settings.socksPort}",
+                            color = if (settings.proxyOnlyMode) p.emerald else p.textSecondary,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 10.sp
+                        )
+                    }
+                }
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .weight(1f)
+                        .alanNeuInset(cornerRadius = 9.dp, accented = settings.proxyOnlyMode)
+                        .padding(vertical = 5.dp)
+                ) {
+                    LtrContent {
+                        Text(
+                            text = "HTTP • 127.0.0.1:${settings.httpPort}",
+                            color = if (settings.proxyOnlyMode) p.accentGold else p.textSecondary,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 10.sp
+                        )
+                    }
+                }
+            }
+        }
+
+        SimpleSectionCard("ظاهر برنامه و تم رنگی") {
             CleanSwitchItem(
                 title = "تم تیره نئومورفیک (حالت شب)",
                 subtitle = "با خاموش کردن این گزینه، تم روشن نئومورفیک فعال می‌شود",
                 checked = settings.darkTheme,
                 onChecked = { onPatchSettings(mapOf("darkTheme" to it)) }
             )
+            val activePresetTitle = AlanThemeRegistry.PRESETS.firstOrNull {
+                it.id.equals(settings.themePreset, ignoreCase = true)
+            }?.titleFa ?: "طلایی مشکی"
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .alanLiquidGlass(highlighted = true, cornerRadius = 14.dp, accentBorderColor = p.accentGold)
+                    .clickable { onOpenThemeStudio() }
+                    .padding(horizontal = 12.dp, vertical = 10.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(9.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(32.dp)
+                            .alanNeuInset(cornerRadius = 10.dp, accented = true)
+                    ) {
+                        Icon(Icons.Outlined.Palette, null, tint = p.accentGold, modifier = Modifier.size(17.dp))
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = "شخصی‌سازی زنده تم (۶ تم رنگی)",
+                            color = p.textPrimary,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 12.sp
+                        )
+                        Text(
+                            text = "تم فعال: $activePresetTitle • باز کردن باکس‌های شناور",
+                            color = p.accentGold,
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+                Text(
+                    text = "انتخاب",
+                    color = p.accentGold,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 11.sp
+                )
+            }
         }
 
         SimpleSectionCard("اتصال هوشمند و مخزن") {
@@ -277,12 +421,7 @@ fun GeneralSettingsScreen(
                 checked = settings.autoPilot,
                 onChecked = { onPatchSettings(mapOf("autoPilot" to it)) }
             )
-            CleanSwitchItem(
-                title = "حالت خروجی پروکسی محلی (Proxy-Only بدون VPN)",
-                subtitle = "سراسری برای هر دو حالت وی‌پی‌ان و تونل DNS دایرکت (خروجی SOCKS5 / HTTP بدون TUN)",
-                checked = settings.proxyOnlyMode,
-                onChecked = { onPatchSettings(mapOf("proxyOnlyMode" to it)) }
-            )
+
             CleanSwitchItem(
                 title = "حالت زنجیره جدید Xray (تونل DNS + ضد-DPI)",
                 subtitle = "عبور Xray خالص از داخل فورواردر DNS تاییدشده + موتور ضد-DPI جدید (خاموش = روش استاندارد قبلی)",

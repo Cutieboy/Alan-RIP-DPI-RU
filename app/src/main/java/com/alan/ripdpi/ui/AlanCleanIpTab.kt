@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -657,12 +658,13 @@ fun CleanIpScannerScreen(
                     )
                 }
 
-                LazyColumn(
+                SmoothScrollFadeBox(modifier = Modifier.fillMaxWidth().weight(1f)) {
+            LazyColumn(
                     verticalArrangement = Arrangement.spacedBy(6.dp),
-                    contentPadding = PaddingValues(bottom = 78.dp),
+                    contentPadding = PaddingValues(top = 10.dp, bottom = 78.dp),
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
+                        
+                        .fillMaxSize()
                 ) {
                     itemsIndexed(filteredDns, key = { idx, item -> "$idx-${item.url}" }) { _, item ->
                         val protoTag = AlanDohEngine.detectProtocolTag(item.url)
@@ -754,6 +756,8 @@ fun CleanIpScannerScreen(
                         }
                     }
                 }
+
+        }
             }
             "MTU" -> {
                 val mtuScope = rememberCoroutineScope()
@@ -921,12 +925,13 @@ fun CleanIpScannerScreen(
                 }
 
                 // Live MTU Probe Steps Log
-                LazyColumn(
+                SmoothScrollFadeBox(modifier = Modifier.fillMaxWidth().weight(1f)) {
+            LazyColumn(
                     verticalArrangement = Arrangement.spacedBy(4.dp),
-                    contentPadding = PaddingValues(bottom = 78.dp),
+                    contentPadding = PaddingValues(top = 10.dp, bottom = 78.dp),
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
+                        
+                        .fillMaxSize()
                         .alanNeuInset(cornerRadius = 14.dp)
                         .padding(10.dp)
                 ) {
@@ -954,6 +959,8 @@ fun CleanIpScannerScreen(
                         }
                     }
                 }
+
+        }
             }
 
             "IP_SETTINGS" -> {
@@ -1728,12 +1735,13 @@ fun CleanIpScannerScreen(
                 }
 
                 // Full-Height Results List with Richer Metadata + Deep Details Trigger
-                LazyColumn(
+                SmoothScrollFadeBox(modifier = Modifier.fillMaxWidth().weight(1f)) {
+            LazyColumn(
                     verticalArrangement = Arrangement.spacedBy(6.dp),
-                    contentPadding = PaddingValues(bottom = 78.dp),
+                    contentPadding = PaddingValues(top = 10.dp, bottom = 78.dp),
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
+                        
+                        .fillMaxSize()
                 ) {
                     itemsIndexed(cleanIpHits, key = { idx, hit -> "$idx-${hit.ip}-${hit.port}" }) { idx, hit ->
                         val isPicked = hit.ip in checkedIps
@@ -1894,6 +1902,8 @@ fun CleanIpScannerScreen(
                         }
                     }
                 }
+
+        }
 
                 // Export IPs Modal (Inline, Comma-Separated, File .txt / .csv)
                 if (showExportModal) {
@@ -2783,3 +2793,40 @@ private fun copyCleanIpTextToClipboard(context: android.content.Context, label: 
     } catch (_: Throwable) {
     }
 }
+
+
+@Composable
+internal fun SmoothScrollFadeBox(
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.() -> Unit
+) {
+    val p = LocalAlanPalette.current
+    Box(
+        modifier = modifier.clip(RoundedCornerShape(18.dp))
+    ) {
+        content()
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(16.dp)
+                .align(Alignment.TopCenter)
+                .background(
+                    Brush.verticalGradient(
+                        listOf(p.rootBg, p.rootBg.copy(alpha = 0.62f), Color.Transparent)
+                    )
+                )
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(20.dp)
+                .align(Alignment.BottomCenter)
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color.Transparent, p.rootBg.copy(alpha = 0.62f), p.rootBg)
+                    )
+                )
+        )
+    }
+}
+

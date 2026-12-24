@@ -60,6 +60,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
@@ -124,12 +127,16 @@ fun HomeTabScreen(
     scannerPrefs: ScannerPrefs = ScannerPrefs(),
     onToggleDnsChainAntiDpi: (Boolean) -> Unit = {},
     onToggleXrayDnsChainMode: (Boolean) -> Unit = {},
-    onConnectBestUserConfigInGroup: (applyDpi: Boolean, groupName: String) -> Unit = { d, _ -> onConnectBestUserConfig(d) }
+    onConnectBestUserConfigInGroup: (applyDpi: Boolean, groupName: String) -> Unit = { d, _ -> onConnectBestUserConfig(d) },
+    onSelectDirectDnsVector: (String) -> Unit = {},
+    onSetPreferredAutoUserGroup: (String) -> Unit = {}
 ) {
     val p = LocalAlanPalette.current
     var showAutoLocationSheet by remember { mutableStateOf(false) }
     var showManualServerPicker by remember { mutableStateOf(false) }
     var showLiveRouteModal by remember { mutableStateOf(false) }
+    var showDirectDnsMethodSheet by remember { mutableStateOf(false) }
+    var showHomeSubAutoPicker by remember { mutableStateOf(false) }
 
     val isPureAutoMode = settings.autoPilot || telemetry.activeProfileUid == "__SMART_AUTO__"
     val preferredAutoCode = settings.preferredAutoCountry.uppercase(Locale.US)
@@ -463,11 +470,11 @@ fun HomeTabScreen(
                     // DIRECT DNS TUNNEL MODE: Server Location card removed; replaced by Active DNS Server + Direct Anti-DPI Method
                     val activeDnsUrl = settings.activeDohUrl.ifBlank { dohScanState.activeDohUrl }
                     val activeDnsProto = AlanDohEngine.detectProtocolTag(activeDnsUrl)
+                    val activeDirectVec = scannerPrefs.dnsDirectVectorId.trim().ifBlank { "VEC-26" }
                     val directMethodLabel = when {
                         !scannerPrefs.dnsChainAntiDpi -> "فقط تونل DNS (خالص)"
                         settings.finalmaskEnabled -> "FinalMask JSON"
-                        settings.manualVectorId.isNotBlank() && !settings.manualVectorId.equals("AUTO", true) -> settings.manualVectorId
-                        else -> "VEC ضد-DPI فعال"
+                        else -> "$activeDirectVec (ضد-DPI)"
                     }
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -523,7 +530,7 @@ fun HomeTabScreen(
                             modifier = Modifier
                                 .weight(1f)
                                 .alanGlassCard(cornerRadius = 20.dp)
-                                .clickable { onToggleDnsChainAntiDpi(!scannerPrefs.dnsChainAntiDpi) }
+                                .clickable { showDirectDnsMethodSheet = true }
                                 .padding(horizontal = 13.dp, vertical = if (compact) 9.dp else 11.dp)
                         ) {
                             Row(
@@ -537,6 +544,7 @@ fun HomeTabScreen(
                                     modifier = Modifier
                                         .height(24.dp)
                                         .alanNeuInset(cornerRadius = 7.dp, accented = scannerPrefs.dnsChainAntiDpi)
+                                        .clickable { onToggleDnsChainAntiDpi(!scannerPrefs.dnsChainAntiDpi) }
                                         .padding(horizontal = 6.dp)
                                 ) {
                                     Text(
@@ -556,7 +564,7 @@ fun HomeTabScreen(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = if (scannerPrefs.dnsChainAntiDpi) "زنجیره بدون سرور روی TCP" else "لمس برای فعال‌سازی ضد-DPI",
+                                text = if (scannerPrefs.dnsChainAntiDpi) "تغییر متد دایرکت • بلاک QUIC" else "لمس برای انتخاب متد دایرکت",
                                 color = if (scannerPrefs.dnsChainAntiDpi) p.emerald else p.textSecondary,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 9.2.sp,
@@ -653,14 +661,47 @@ fun HomeTabScreen(
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
-                            LtrContent {
-                                Text(
-                                    text = "${activeProfile?.protocol?.uppercase(Locale.US) ?: "VLESS"} • $activeVecLabel",
-                                    color = p.emerald,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 9.5.sp,
-                                    maxLines = 1
-                                )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                LtrContent {
+                                    Text(
+                                        text = "${activeProfile?.protocol?.uppercase(Locale.US) ?: "VLESS"} • $activeVecLabel",
+                                        color = p.emerald,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 9.2.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f, fill = false)
+                                    )
+                                }
+                                val subBadgeLabel = if (settings.preferredAutoUserGroup.equals("ALL", true) || settings.preferredAutoUserGroup.isBlank()) {
+                                    "ساب: همه"
+                                } else {
+                                    "ساب: ${settings.preferredAutoUserGroup}"
+                                }
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .padding(start = 4.dp)
+                                        .alanNeuInset(
+                                            cornerRadius = 6.dp,
+                                            accented = !settings.preferredAutoUserGroup.equals("ALL", true) && settings.preferredAutoUserGroup.isNotBlank()
+                                        )
+                                        .clickable { showHomeSubAutoPicker = true }
+                                        .padding(horizontal = 5.dp, vertical = 2.dp)
+                                ) {
+                                    Text(
+                                        text = subBadgeLabel,
+                                        color = if (!settings.preferredAutoUserGroup.equals("ALL", true) && settings.preferredAutoUserGroup.isNotBlank()) p.accentGold else p.textSecondary,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 8.2.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
                             }
                         }
                     }
@@ -819,6 +860,38 @@ fun HomeTabScreen(
             stages = connectionStages,
             probes = liveVectorProbes,
             onDismiss = { showLiveRouteModal = false }
+        )
+    }
+
+    if (showDirectDnsMethodSheet) {
+        DirectDnsMethodPickerDialog(
+            chainEnabled = scannerPrefs.dnsChainAntiDpi,
+            selectedVectorId = scannerPrefs.dnsDirectVectorId.ifBlank { "VEC-26" },
+            onDismiss = { showDirectDnsMethodSheet = false },
+            onToggleChain = { en -> onToggleDnsChainAntiDpi(en) },
+            onSelectVector = { vid ->
+                onSelectDirectDnsVector(vid)
+                showDirectDnsMethodSheet = false
+            }
+        )
+    }
+
+    if (showHomeSubAutoPicker) {
+        HomeSubAutoPickerDialog(
+            profiles = profiles,
+            subscriptions = subscriptions,
+            selectedGroup = settings.preferredAutoUserGroup.ifBlank { "ALL" },
+            applyDpi = settings.applyDpiOnUserAuto,
+            onDismiss = { showHomeSubAutoPicker = false },
+            onSelectGroupOnly = { grp ->
+                onSetPreferredAutoUserGroup(grp)
+                showHomeSubAutoPicker = false
+            },
+            onConnectAutoInGroup = { grp ->
+                onSetPreferredAutoUserGroup(grp)
+                showHomeSubAutoPicker = false
+                onConnectBestUserConfigInGroup(settings.applyDpiOnUserAuto, grp)
+            }
         )
     }
 }
@@ -2045,12 +2118,18 @@ fun ScannerTabScreen(
         }
 
         // Results List: Rank-1 / Connected in Liquid Glass, others in clean Neumorphism
-        LazyColumn(
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            contentPadding = PaddingValues(bottom = 76.dp),
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
+                .clip(RoundedCornerShape(18.dp))
+        ) {
+            LazyColumn(
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(top = 10.dp, bottom = 76.dp),
+            modifier = Modifier
+                
+                .fillMaxSize()
         ) {
             itemsIndexed(items = scanRows, key = { idx, row -> "$idx-${row.targetIndex}-${row.itemId}" }) { _, row ->
                 val targetProf = profiles.getOrNull(row.targetIndex)
@@ -2220,7 +2299,7 @@ fun ScannerTabScreen(
                             Text("↑ آپلود", color = p.accentGold, fontWeight = FontWeight.Bold, fontSize = 9.8.sp)
                             LtrContent {
                                 Text(
-                                    text = if (ulKbpsVal > 0.0) String.format(Locale.US, "%.1f KB/s", ulKbpsVal) else "تاییدشده",
+                                    text = if (ulKbpsVal > 0.0) String.format(Locale.US, "%.1f KB/s", ulKbpsVal) else "—",
                                     color = p.textPrimary,
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 10.sp
@@ -2286,6 +2365,29 @@ fun ScannerTabScreen(
                     }
                 }
             }
+        }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(16.dp)
+                    .align(Alignment.TopCenter)
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(p.rootBg, p.rootBg.copy(alpha = 0.62f), Color.Transparent)
+                        )
+                    )
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(20.dp)
+                    .align(Alignment.BottomCenter)
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color.Transparent, p.rootBg.copy(alpha = 0.62f), p.rootBg)
+                        )
+                    )
+            )
         }
     }
 
@@ -2757,3 +2859,268 @@ private fun ScannerCustomConfigsImportDialog(
         }
     }
 }
+
+
+@Composable
+private fun DirectDnsMethodPickerDialog(
+    chainEnabled: Boolean,
+    selectedVectorId: String,
+    onDismiss: () -> Unit,
+    onToggleChain: (Boolean) -> Unit,
+    onSelectVector: (String) -> Unit
+) {
+    val p = LocalAlanPalette.current
+    val directCandidates = remember {
+        listOf(
+            "VEC-26" to "Fast-Path Offload (پیشنهادی برای فیسبوک و سایت‌های فیلتر)",
+            "VEC-11" to "Micro-Fragment 5-16B (عبور همه‌کاره روی خطوط سخت)",
+            "VEC-27" to "RFC 4-Record + PMTU Guard (بدون OOB)",
+            "VEC-24" to "CWND Pacer 4-Record (پایدار روی موبایل)",
+            "VEC-17" to "DotSplit 3-Record (سازگار با CDN و Meta)",
+            "VEC-23" to "Chameleon Interleave (بدون OOB)",
+            "VEC-13" to "Rapid Fragment 12-28B (سریع و سبک)",
+            "VEC-20" to "Dot-Fibonacci 7-Record",
+            "VEC-19" to "Mid-SNI 2-Record"
+        )
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = p.surfaceBg,
+        shape = RoundedCornerShape(22.dp),
+        title = {
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(
+                    text = "متد مستقل تونل DNS دایرکت",
+                    color = p.textPrimary,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 15.sp
+                )
+                Text(
+                    text = "کاملاً جدا از متد VPN • همراه با بلاک خودکار QUIC (UDP 443) برای عبور فیسبوک و مرورگر",
+                    color = p.textMuted,
+                    fontSize = 10.5.sp,
+                    lineHeight = 16.sp
+                )
+            }
+        },
+        text = {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .alanNeuInset(cornerRadius = 12.dp, accented = chainEnabled)
+                        .clickable { onToggleChain(!chainEnabled) }
+                        .padding(horizontal = 11.dp, vertical = 9.dp)
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "زنجیره ضد-DPI بدون سرور (TCP)",
+                            color = if (chainEnabled) p.emerald else p.textPrimary,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 11.5.sp
+                        )
+                        Text(
+                            text = if (chainEnabled) "فعال — ترافیک TCP فیلترشکن بدون سرور + مسدودسازی QUIC" else "خاموش — فقط تغییر DNS (برای سایت‌های غیرفیلتر)",
+                            color = p.textMuted,
+                            fontSize = 9.5.sp
+                        )
+                    }
+                    AlanPillSwitch(checked = chainEnabled, onCheckedChange = { onToggleChain(it) })
+                }
+
+                directCandidates.forEach { (vid, desc) ->
+                    val active = selectedVectorId.equals(vid, ignoreCase = true)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .then(
+                                if (active) Modifier.alanLiquidGlass(highlighted = true, cornerRadius = 12.dp, accentBorderColor = p.accentGold)
+                                else Modifier.alanGlassCard(cornerRadius = 12.dp)
+                            )
+                            .clickable { onSelectVector(vid) }
+                            .padding(horizontal = 11.dp, vertical = 9.dp)
+                    ) {
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            LtrContent {
+                                Text(
+                                    text = vid,
+                                    color = if (active) p.accentGold else p.textPrimary,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 12.sp
+                                )
+                            }
+                            Text(
+                                text = desc,
+                                color = p.textSecondary,
+                                fontSize = 9.8.sp,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        if (active) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .alanNeuInset(cornerRadius = 7.dp, accented = true)
+                                    .padding(horizontal = 7.dp, vertical = 3.dp)
+                            ) {
+                                Text("فعال", color = p.emerald, fontWeight = FontWeight.ExtraBold, fontSize = 9.5.sp)
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text("بستن", color = p.accentGold, fontWeight = FontWeight.Bold)
+            }
+        }
+    )
+}
+
+@Composable
+private fun HomeSubAutoPickerDialog(
+    profiles: List<ProfileItem>,
+    subscriptions: List<SubscriptionItem>,
+    selectedGroup: String,
+    applyDpi: Boolean,
+    onDismiss: () -> Unit,
+    onSelectGroupOnly: (String) -> Unit,
+    onConnectAutoInGroup: (String) -> Unit
+) {
+    val p = LocalAlanPalette.current
+    val groupCounts = remember(profiles, subscriptions) {
+        val map = LinkedHashMap<String, Int>()
+        subscriptions.forEach { s ->
+            val n = s.title.trim()
+            if (n.isNotEmpty()) map[n] = 0
+        }
+        profiles.forEach { pr ->
+            val g = pr.groupName.trim().let { if (it.isEmpty() || it.equals("Manual", true)) "دستی" else it }
+            map[g] = (map[g] ?: 0) + 1
+        }
+        map.entries.filter { it.value > 0 }.map { it.key to it.value }
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = p.surfaceBg,
+        shape = RoundedCornerShape(22.dp),
+        title = {
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(
+                    text = "اتصال خودکار بر اساس اشتراک (Sub)",
+                    color = p.textPrimary,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 14.5.sp
+                )
+                Text(
+                    text = "اشتراک پیش‌فرض برای دکمه «بهترین کانفیگ من» و اتصال خودکار روی مخزن شخصی را انتخاب کنید",
+                    color = p.textMuted,
+                    fontSize = 10.5.sp
+                )
+            }
+        },
+        text = {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(7.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+            ) {
+                val allOptions = listOf("ALL" to profiles.size) + groupCounts
+                allOptions.forEach { (grpKey, cnt) ->
+                    val isSel = selectedGroup.equals(grpKey, ignoreCase = true) ||
+                        (grpKey == "ALL" && selectedGroup.isBlank())
+                    val label = if (grpKey == "ALL") "کل مخزن شخصی (همه اشتراک‌ها)" else grpKey
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .then(
+                                if (isSel) Modifier.alanLiquidGlass(highlighted = true, cornerRadius = 13.dp, accentBorderColor = p.accentGold)
+                                else Modifier.alanGlassCard(cornerRadius = 13.dp)
+                            )
+                            .clickable { onSelectGroupOnly(grpKey) }
+                            .padding(horizontal = 11.dp, vertical = 9.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = label,
+                                color = if (isSel) p.accentGold else p.textPrimary,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 12.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Text(
+                                text = "$cnt کانفیگ",
+                                color = p.textMuted,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.fillMaxWidth()) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(32.dp)
+                                    .alanNeuInset(cornerRadius = 9.dp, accented = isSel)
+                                    .clickable { onSelectGroupOnly(grpKey) }
+                            ) {
+                                Text(
+                                    text = if (isSel) "انتخاب‌شده" else "تنظیم پیش‌فرض",
+                                    color = if (isSel) p.accentGold else p.textPrimary,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 10.2.sp
+                                )
+                            }
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .weight(1.25f)
+                                    .height(32.dp)
+                                    .clip(RoundedCornerShape(9.dp))
+                                    .background(p.emerald)
+                                    .clickable { onConnectAutoInGroup(grpKey) }
+                            ) {
+                                Text(
+                                    text = if (applyDpi) "اتصال خودکار + ضد-DPI" else "اتصال خودکار خالص",
+                                    color = Color.White,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 10.2.sp
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text("بستن", color = p.accentGold, fontWeight = FontWeight.Bold)
+            }
+        }
+    )
+}
+
