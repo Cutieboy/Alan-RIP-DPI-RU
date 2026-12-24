@@ -1664,7 +1664,7 @@ fun CleanIpScannerScreen(
                                     }
                             ) {
                                 Text(
-                                    text = if (checkedIps.isEmpty()) "اعمال (${cleanIpHits.size})" else "اعمال (${checkedIps.size})",
+                                    text = if (checkedIps.isEmpty()) "Применить (${cleanIpHits.size})" else "Применить (${checkedIps.size})",
                                     color = p.emerald,
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 10.5.sp,
@@ -2391,7 +2391,7 @@ private fun ApplyCleanIpToRepoDialog(
                                 .clickable { showMultiPicker = true }
                         ) {
                             Text(
-                                text = if (multiIndices.isEmpty()) "Выбрать профили из списка..." else "${multiIndices.size} کانفیگ انتخاب شد",
+                                text = if (multiIndices.isEmpty()) "Выбрать профили из списка..." else "Выбрано профилей: ${multiIndices.size}",
                                 color = p.accentGold,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 12.sp
