@@ -90,15 +90,15 @@ fun GeneralSettingsScreen(
     var savedMsg by remember { mutableStateOf("") }
 
     val methodOptions = remember(vectors) {
-        listOf(SelectOptionItem("AUTO", "خودکار (هوشمند + یادگیری اپراتور)")) +
+        listOf(SelectOptionItem("AUTO", "Автоматически (адаптация и обучение параметрам оператора)")) +
             vectors.map { SelectOptionItem(it.id, it.name) }
     }
 
     val modeOptions = remember {
         listOf(
-            SelectOptionItem("auto_hybrid", "ترکیبی هوشمند (پیشنهادی)", "استفاده هم‌زمان از تمام متدها"),
-            SelectOptionItem("proprietary_only", "فقط متدهای تزریق پکت", "مخصوص عبور از فیلترینگ شدید SNI"),
-            SelectOptionItem("fragment_only", "فقط متدهای فرگمنت", "مناسب سرورهای کلادفلر و CDN")
+            SelectOptionItem("auto_hybrid", "Интеллектуальный комбинированный режим (рекомендуется)", "Последовательная проверка всех методов"),
+            SelectOptionItem("proprietary_only", "Только методы внедрения данных", "Для сетей с жёсткой фильтрацией по SNI"),
+            SelectOptionItem("fragment_only", "Только методы фрагментации", "Для серверов Cloudflare и CDN")
         )
     }
 
@@ -123,7 +123,7 @@ fun GeneralSettingsScreen(
                     .alanGlassCard(cornerRadius = 11.dp)
                     .clickable {
                         onReplaceSettings(EngineSettings(darkTheme = settings.darkTheme))
-                        savedMsg = "تنظیمات به حالت پیش‌فرض برگشت."
+                        savedMsg = "Настройки сброшены к значениям по умолчанию."
                     }
                     .padding(horizontal = 13.dp)
             ) {
@@ -135,12 +135,12 @@ fun GeneralSettingsScreen(
             Text(savedMsg, color = p.emerald, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
         }
 
-        SimpleSectionCard("تفکیک هوشمند برنامه‌ها (Per-App Proxy / Split Tunnel)") {
+        SimpleSectionCard("Раздельная маршрутизация приложений (Per-App Proxy / Split Tunnel)") {
             val selectedCount = settings.splitTunnelPackagesCsv.split(",").count { it.isNotBlank() }
             val modeSummary = when (settings.splitTunnelMode.uppercase(Locale.US)) {
-                "INCLUDE" -> "عبور فقط برنامه‌های انتخابی از تونل ($selectedCount برنامه)"
-                "EXCLUDE" -> "عبور مستقیم برنامه‌های انتخابی بدون VPN ($selectedCount برنامه)"
-                else -> "عبور تمام برنامه‌های دستگاه از تونل"
+                "INCLUDE" -> "Через туннель идут только выбранные приложения ($selectedCount)"
+                "EXCLUDE" -> "Выбранные приложения работают напрямую, без VPN ($selectedCount)"
+                else -> "Все приложения устройства направляются через туннель"
             }
             Text(modeSummary, color = p.textSecondary, fontSize = 11.5.sp)
 
@@ -155,7 +155,7 @@ fun GeneralSettingsScreen(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                     Icon(Icons.Outlined.Apps, null, tint = p.accentGold, modifier = Modifier.size(17.dp))
                     Text(
-                        text = "مدیریت و انتخاب برنامه‌ها (Per-App Proxy)",
+                        text = "Выбор приложений (Per-App Proxy)",
                         color = p.accentGold,
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 12.sp
@@ -164,7 +164,7 @@ fun GeneralSettingsScreen(
             }
         }
 
-        SimpleSectionCard("متد عبور از فیلتر و قفل متد") {
+        SimpleSectionCard("Метод обхода фильтрации и закрепление метода") {
             val isLockedNow = (settings.methodLocked || settings.engineMode.equals("manual_lock", true) || settings.engineMode.equals("manual", true)) &&
                 settings.manualVectorId.isNotBlank() &&
                 !settings.manualVectorId.equals("AUTO", ignoreCase = true)
@@ -186,9 +186,9 @@ fun GeneralSettingsScreen(
             ) {
                 Text(
                     text = if (isLockedNow) {
-                        "🔒 متد روی ${settings.manualVectorId} قفل است (تغییر خودکار غیرفعال)"
+                        "🔒 Метод ${settings.manualVectorId} закреплён (автоматическая смена отключена)"
                     } else {
-                        "🔓 حالت خودکار (استخر گرم + Racing + یادگیری اپراتور)"
+                        "🔓 Автоматический режим (предварительные соединения, гонка маршрутов и адаптация к оператору)"
                     },
                     color = if (isLockedNow) p.accentGold else p.emerald,
                     fontWeight = FontWeight.Bold,
@@ -228,7 +228,7 @@ fun GeneralSettingsScreen(
                     )
                     Spacer(Modifier.width(7.dp))
                     Text(
-                        text = if (isFindingBestMethod) "توقف جستجوی متد" else "پیدا کردن خودکار بهترین متد",
+                        text = if (isFindingBestMethod) "Остановить поиск метода" else "Автоматически найти лучший метод",
                         color = if (isFindingBestMethod) Color.White else p.onAccent,
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 12.5.sp
@@ -291,14 +291,14 @@ fun GeneralSettingsScreen(
                     }
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
-                            text = "حالت پروکسی محلی (Proxy-Only)",
+                            text = "Режим локального прокси (Proxy-Only)",
                             color = p.textPrimary,
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 13.sp
                         )
                         Text(
-                            text = if (settings.proxyOnlyMode) "فعال • خروجی SOCKS5/HTTP بدون ساخت VPN (برای VPN و DNS دایرکت)"
-                            else "خاموش • تونل کامل دستگاه (برای پروکسی‌دادن بدون VPN روشن کنید)",
+                            text = if (settings.proxyOnlyMode) "Включён • SOCKS5/HTTP без создания VPN-туннеля (для прокси и прямого DNS)"
+                            else "Выключен • туннель охватывает всё устройство (включите, чтобы использовать прокси без системного VPN)",
                             color = if (settings.proxyOnlyMode) p.emerald else p.textSecondary,
                             fontSize = 10.sp,
                             lineHeight = 14.sp
@@ -347,7 +347,7 @@ fun GeneralSettingsScreen(
             }
         }
 
-        SimpleSectionCard("ظاهر برنامه و تم رنگی") {
+        SimpleSectionCard("Внешний вид и цветовая тема") {
             CleanSwitchItem(
                 title = "Тёмная тема (ночной режим)",
                 subtitle = "При отключении будет включена светлая тема",
@@ -356,7 +356,7 @@ fun GeneralSettingsScreen(
             )
             val activePresetTitle = AlanThemeRegistry.PRESETS.firstOrNull {
                 it.id.equals(settings.themePreset, ignoreCase = true)
-            }?.titleFa ?: "طلایی مشکی"
+            }?.titleFa ?: "Чёрно-золотая"
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -381,13 +381,13 @@ fun GeneralSettingsScreen(
                     }
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
-                            text = "شخصی‌سازی زنده تم (۶ تم رنگی)",
+                            text = "Настройка темы в реальном времени (6 цветовых схем)",
                             color = p.textPrimary,
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 12.sp
                         )
                         Text(
-                            text = "تم فعال: $activePresetTitle • باز کردن باکس‌های شناور",
+                            text = "Активная тема: $activePresetTitle • открыть плавающие настройки",
                             color = p.accentGold,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.SemiBold
@@ -395,7 +395,7 @@ fun GeneralSettingsScreen(
                     }
                 }
                 Text(
-                    text = "انتخاب",
+                    text = "Выбрать",
                     color = p.accentGold,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 11.sp
@@ -403,7 +403,7 @@ fun GeneralSettingsScreen(
             }
         }
 
-        SimpleSectionCard("اتصال هوشمند و مخزن") {
+        SimpleSectionCard("Интеллектуальное подключение и набор серверов") {
             CleanSwitchItem(
                 title = "Автоматически подставлять рабочий IP Cloudflare",
                 subtitle = "Автоматическая замена IP в профилях Cloudflare и CDN",
@@ -437,7 +437,7 @@ fun GeneralSettingsScreen(
             )
         }
 
-        SimpleSectionCard("شبکه و پورت‌ها") {
+        SimpleSectionCard("Сеть и порты") {
             Row(horizontalArrangement = Arrangement.spacedBy(9.dp), modifier = Modifier.fillMaxWidth()) {
                 AlanSheetTextField(
                     label = "MTU туннеля",
@@ -497,14 +497,14 @@ fun GeneralSettingsScreen(
                                 "subnetsRepoUrl" to subnetsUrlText.trim()
                             )
                         )
-                        savedMsg = "تنظیمات شبکه ذخیره شد."
+                        savedMsg = "Сетевые настройки сохранены."
                     }
             ) {
                 Text("Сохранить сетевые настройки", color = p.onAccent, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
             }
         }
 
-        SimpleSectionCard("پشتیبان‌گیری و بازیابی کامل (Backup / Restore)") {
+        SimpleSectionCard("Полное резервное копирование и восстановление") {
             val backupCtx = LocalContext.current
             var backupStatus by remember { mutableStateOf("") }
 
@@ -515,15 +515,15 @@ fun GeneralSettingsScreen(
                     try {
                         val json = onExportFullBackup()
                         if (json.isBlank()) {
-                            backupStatus = "خطا در تولید داده بکاپ."
+                            backupStatus = "Не удалось сформировать резервную копию."
                         } else {
                             backupCtx.contentResolver.openOutputStream(uri)?.use { out ->
                                 out.write(json.toByteArray(Charsets.UTF_8))
                             }
-                            backupStatus = "بکاپ کامل (کانفیگ‌ها، تنظیمات و یادگیری اپراتور) ذخیره شد."
+                            backupStatus = "Резервная копия профилей, настроек и данных обучения сохранена."
                         }
                     } catch (t: Throwable) {
-                        backupStatus = "خطا در ذخیره فایل: ${t.javaClass.simpleName}"
+                        backupStatus = "Ошибка сохранения файла: ${t.javaClass.simpleName}"
                     }
                 }
             }
@@ -537,13 +537,13 @@ fun GeneralSettingsScreen(
                         val (ok, msg) = onImportFullBackup(raw)
                         backupStatus = if (ok) "$msg" else "⚠️ $msg"
                     } catch (t: Throwable) {
-                        backupStatus = "خطا در خواندن فایل بکاپ: ${t.javaClass.simpleName}"
+                        backupStatus = "Ошибка чтения резервной копии: ${t.javaClass.simpleName}"
                     }
                 }
             }
 
             Text(
-                text = "ذخیره و بازیابی یکپارچه تمام کانفیگ‌ها، سابسکریپشن‌ها، تنظیمات DNS/Xray، قفل متد و حافظه یادگیری اپراتور در یک فایل JSON.",
+                text = "Единый файл JSON для резервного копирования и восстановления профилей, подписок, настроек DNS/Xray, закреплённого метода и данных адаптации к оператору.",
                 color = p.textSecondary,
                 fontSize = 10.5.sp
             )
@@ -585,7 +585,7 @@ fun GeneralSettingsScreen(
                             val json = onExportFullBackup()
                             if (json.isNotBlank()) {
                                 copyPlainTextToClipboard(backupCtx, "AlanBackup", json)
-                                backupStatus = "📋 بکاپ کامل در کلیپ‌بورد کپی شد."
+                                backupStatus = "📋 Резервная копия скопирована в буфер обмена."
                             }
                         }
                 ) {
@@ -601,7 +601,7 @@ fun GeneralSettingsScreen(
                             val cm = backupCtx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
                             val clipTxt = cm?.primaryClip?.getItemAt(0)?.coerceToText(backupCtx)?.toString().orEmpty()
                             if (clipTxt.isBlank()) {
-                                backupStatus = "کلیپ‌بورد خالی است."
+                                backupStatus = "Буфер обмена пуст."
                             } else {
                                 val (ok, msg) = onImportFullBackup(clipTxt)
                                 backupStatus = if (ok) "$msg" else "⚠️ $msg"
@@ -654,7 +654,7 @@ fun XraySettingsScreen(
             Text(savedMsg, color = p.emerald, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
         }
 
-        SimpleSectionCard("تنظیمات TLS و مرورگر") {
+        SimpleSectionCard("Настройки TLS и браузера") {
             AlanCustomSelectBox(
                 label = "Отпечаток браузера (Fingerprint)",
                 selectedValue = settings.fingerprint,
@@ -678,7 +678,7 @@ fun XraySettingsScreen(
             )
         }
 
-        SimpleSectionCard("فرگمنت و برش پکت") {
+        SimpleSectionCard("Фрагментация и разделение пакетов") {
             Row(horizontalArrangement = Arrangement.spacedBy(9.dp), modifier = Modifier.fillMaxWidth()) {
                 AlanSheetTextField(
                     label = "Размер шага разделения (байты)",
@@ -707,8 +707,8 @@ fun XraySettingsScreen(
 
             if (settings.fragmentEnabled) {
                 Row(horizontalArrangement = Arrangement.spacedBy(9.dp), modifier = Modifier.fillMaxWidth()) {
-                    AlanSheetTextField("طول تکه (Length)", fragLenText, { fragLenText = it }, ltr = true, modifier = Modifier.weight(1f))
-                    AlanSheetTextField("وقفه (ms)", fragIntText, { fragIntText = it }, ltr = true, modifier = Modifier.weight(1f))
+                    AlanSheetTextField("Размер фрагмента (Length)", fragLenText, { fragLenText = it }, ltr = true, modifier = Modifier.weight(1f))
+                    AlanSheetTextField("Задержка (мс)", fragIntText, { fragIntText = it }, ltr = true, modifier = Modifier.weight(1f))
                 }
             }
 
@@ -720,7 +720,7 @@ fun XraySettingsScreen(
             )
 
             if (settings.muxEnabled) {
-                AlanSheetTextField("تعداد هم‌زمانی Mux", muxText, { muxText = it.filter(Char::isDigit) }, ltr = true, numeric = true)
+                AlanSheetTextField("Количество параллельных соединений Mux", muxText, { muxText = it.filter(Char::isDigit) }, ltr = true, numeric = true)
             }
 
             // Global FinalMask Fragment Engine for Main Tunnel
@@ -735,7 +735,7 @@ fun XraySettingsScreen(
                     mutableStateOf(settings.finalmaskJson.ifBlank { FinalMaskFragmentEngine.PRESET_TLS_HELLO_BALANCED })
                 }
                 val fmCheck = remember(settings.finalmaskEnabled, finalmaskJsonDraft) {
-                    if (!settings.finalmaskEnabled) true to "غیرفعال — ترافیک از موتور VEC استاندارد عبور می‌کند"
+                    if (!settings.finalmaskEnabled) true to "Выключено: трафик проходит через стандартный механизм VEC"
                     else FinalMaskFragmentEngine.validateFinalmask(finalmaskJsonDraft)
                 }
 
@@ -757,9 +757,9 @@ fun XraySettingsScreen(
                             .horizontalScroll(rememberScrollState())
                     ) {
                         listOf(
-                            "TLS Hello متعادل" to FinalMaskFragmentEngine.PRESET_TLS_HELLO_BALANCED,
-                            "TLS Hello چندمرحله‌ای" to FinalMaskFragmentEngine.PRESET_TLS_HELLO_STRICT,
-                            "TCP بسته‌های 1-3" to FinalMaskFragmentEngine.PRESET_TCP_1_3_MERGED
+                            "Сбалансированная фрагментация TLS Hello" to FinalMaskFragmentEngine.PRESET_TLS_HELLO_BALANCED,
+                            "Многоэтапная фрагментация TLS Hello" to FinalMaskFragmentEngine.PRESET_TLS_HELLO_STRICT,
+                            "TCP: объединение пакетов 1–3" to FinalMaskFragmentEngine.PRESET_TCP_1_3_MERGED
                         ).forEach { (lbl, preset) ->
                             Box(
                                 contentAlignment = Alignment.Center,
@@ -805,7 +805,7 @@ fun XraySettingsScreen(
                                 .alanInteractiveLiquidGlass(highlighted = fmCheck.first, cornerRadius = 9.dp, accentBorderColor = p.emerald) {
                                     if (fmCheck.first) {
                                         onPatchSettings(mapOf("finalmaskJson" to finalmaskJsonDraft.trim()))
-                                        savedMsg = "قالب FinalMask ذخیره و فعال شد."
+                                        savedMsg = "Шаблон FinalMask сохранён и включён."
                                     }
                                 }
                                 .padding(horizontal = 12.dp)
@@ -825,7 +825,7 @@ fun XraySettingsScreen(
             ) {
                 val curWarm = settings.warmPoolMode.uppercase(Locale.US).ifBlank { "AUTO" }
                 Text(
-                    text = "آمادگی اتصال (Connection Pre-Warm)",
+                    text = "Предварительная подготовка соединения (Connection Pre-Warm)",
                     color = p.accentGold,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 12.sp
@@ -835,8 +835,8 @@ fun XraySettingsScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     listOf(
-                        "AUTO" to "خودکار",
-                        "FAST" to "سریع",
+                        "AUTO" to "Автоматически",
+                        "FAST" to "Быстро",
                         "OFF" to "Выключено"
                     ).forEach { (wKey, wLabel) ->
                         val isSel = curWarm == wKey
@@ -869,9 +869,9 @@ fun XraySettingsScreen(
                     }
                 }
                 val warmHint = when (curWarm) {
-                    "FAST" -> "همیشه فعال هنگام روشن بودن صفحه — اتصال سریع‌تر، مصرف باتری بیشتر"
-                    "OFF" -> "کاملاً غیرفعال — اولویت حداکثری با صرفه‌جویی در باتری"
-                    else -> "پیشنهادی: تنظیم هوشمند بر اساس شارژ، وای‌فای، ذخیره باتری و خاموشی خودکار هنگام قفل صفحه"
+                    "FAST" -> "Всегда активно при включённом экране: подключение быстрее, расход батареи выше"
+                    "OFF" -> "Полностью отключено: максимальная экономия батареи"
+                    else -> "Рекомендуется: автоматическая настройка по уровню заряда, Wi-Fi и режиму энергосбережения; отключение при блокировке экрана"
                 }
                 Text(
                     text = warmHint,
@@ -905,7 +905,7 @@ fun XraySettingsScreen(
                                 "muxConcurrency" to (muxText.toIntOrNull()?.coerceIn(1, 64) ?: settings.muxConcurrency)
                             )
                         )
-                        savedMsg = "تنظیمات Xray ذخیره شد."
+                        savedMsg = "Настройки Xray сохранены."
                     }
             ) {
                 Text("Сохранить настройки Xray", color = p.onAccent, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
@@ -982,9 +982,9 @@ fun RoutingAndDnsSettingsSection(
             try {
                 val rawText = context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
                 val added = onImportBypassFile(activeImportTarget, rawText, false)
-                routingFeedback = if (added > 0) "$added دامنه/آی‌پی از فایل با موفقیت اضافه شد." else "دامنه یا آی‌پی معتبری در فایل پیدا نشد."
+                routingFeedback = if (added > 0) "Добавлено доменов/IP-адресов из файла: $added." else "В файле не найдено допустимых доменов или IP-адресов."
             } catch (t: Throwable) {
-                routingFeedback = "خطا در خواندن فایل: ${t.javaClass.simpleName}"
+                routingFeedback = "Ошибка чтения файла: ${t.javaClass.simpleName}"
             }
         }
     }
@@ -1003,7 +1003,7 @@ fun RoutingAndDnsSettingsSection(
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             AlanSheetTextField("Remote DNS", remoteDns, { remoteDns = it }, ltr = true, modifier = Modifier.weight(1f))
-            AlanSheetTextField("DNS داخلی ایران", domesticDns, { domesticDns = it }, ltr = true, modifier = Modifier.weight(1f))
+            AlanSheetTextField("Внутренний DNS", domesticDns, { domesticDns = it }, ltr = true, modifier = Modifier.weight(1f))
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
@@ -1012,8 +1012,8 @@ fun RoutingAndDnsSettingsSection(
                 label = "Стратегия IP",
                 selectedValue = settings.dnsQueryStrategy,
                 options = listOf(
-                    SelectOptionItem("UseIPv4", "UseIPv4 (پایدار)"),
-                    SelectOptionItem("UseIP", "UseIP (دوگانه)"),
+                    SelectOptionItem("UseIPv4", "UseIPv4 (стабильный режим)"),
+                    SelectOptionItem("UseIP", "UseIP (двойной режим)"),
                     SelectOptionItem("UseIPv6", "UseIPv6")
                 ),
                 onSelect = { onPatchSettings(mapOf("dnsQueryStrategy" to it)) },
@@ -1025,11 +1025,11 @@ fun RoutingAndDnsSettingsSection(
             label = "Интервал лёгкой очистки кэша и неактивных сокетов",
             selectedValue = settings.memoryAuditIntervalMin.toString(),
             options = listOf(
-                SelectOptionItem("10", "هر ۱۰ دقیقه"),
-                SelectOptionItem("15", "هر ۱۵ دقیقه"),
-                SelectOptionItem("20", "هر ۲۰ دقیقه (پیشنهادی)"),
-                SelectOptionItem("30", "هر ۳۰ دقیقه"),
-                SelectOptionItem("60", "هر ۶۰ دقیقه")
+                SelectOptionItem("10", "Каждые 10 минут"),
+                SelectOptionItem("15", "Каждые 15 минут"),
+                SelectOptionItem("20", "Каждые 20 минут (рекомендуется)"),
+                SelectOptionItem("30", "Каждые 30 минут"),
+                SelectOptionItem("60", "Каждые 60 минут")
             ),
             onSelect = { onPatchSettings(mapOf("memoryAuditIntervalMin" to (it.toIntOrNull() ?: 20))) }
         )
@@ -1061,10 +1061,10 @@ fun RoutingAndDnsSettingsSection(
                                 "fallbackDns" to fallbackDns.trim().ifBlank { "8.8.8.8" }
                             )
                         )
-                        routingFeedback = "تنظیمات DNS ذخیره شد."
+                        routingFeedback = "Настройки DNS сохранены."
                     }
             ) {
-                Text("ذخیره سرورهای DNS", color = p.emerald, fontWeight = FontWeight.ExtraBold, fontSize = 11.5.sp)
+                Text("Сохранить DNS-серверы", color = p.emerald, fontWeight = FontWeight.ExtraBold, fontSize = 11.5.sp)
             }
             Box(
                 contentAlignment = Alignment.Center,
@@ -1074,10 +1074,10 @@ fun RoutingAndDnsSettingsSection(
                     .alanGlassCard(cornerRadius = 11.dp)
                     .alanSpringClickable {
                         val cleared = onClearDnsCache()
-                        routingFeedback = "🧹 کش DNS پاکسازی شد ($cleared مورد)."
+                        routingFeedback = "🧹 Кэш DNS очищен. Удалено записей: $cleared."
                     }
             ) {
-                Text("پاکسازی کش DNS", color = p.accentGold, fontWeight = FontWeight.ExtraBold, fontSize = 11.sp)
+                Text("Очистить кэш DNS", color = p.accentGold, fontWeight = FontWeight.ExtraBold, fontSize = 11.sp)
             }
         }
     }
@@ -1091,27 +1091,27 @@ fun RoutingAndDnsSettingsSection(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             Icon(Icons.Outlined.Route, null, tint = p.accentGold, modifier = Modifier.size(18.dp))
-            Text("مسیریابی (Routing) و بایپس دامنه/IP", color = p.textPrimary, fontWeight = FontWeight.ExtraBold, fontSize = 13.5.sp)
+            Text("Маршрутизация и правила Direct / Proxy / Block", color = p.textPrimary, fontWeight = FontWeight.ExtraBold, fontSize = 13.5.sp)
         }
 
         AlanCustomSelectBox(
-            label = "حالت مسیریابی ترافیک",
+            label = "Режим маршрутизации трафика",
             selectedValue = settings.routingMode,
             options = listOf(
-                SelectOptionItem("bypass_ir", "دور زدن سایت‌های ایرانی و شبکه محلی (پیشنهادی)"),
-                SelectOptionItem("bypass_lan", "فقط دور زدن شبکه محلی (LAN)"),
-                SelectOptionItem("global", "سراسری (عبور تمام ترافیک از پروکسی)")
+                SelectOptionItem("bypass_ir", "Направлять российские сайты и локальную сеть напрямую (рекомендуется)"),
+                SelectOptionItem("bypass_lan", "Направлять напрямую только локальную сеть (LAN)"),
+                SelectOptionItem("global", "Глобальный режим (весь трафик через прокси)")
             ),
             onSelect = { onPatchSettings(mapOf("routingMode" to it)) }
         )
 
         AlanCustomSelectBox(
-            label = "استراتژی تطبیق دامنه (DomainStrategy)",
+            label = "Стратегия сопоставления доменов (DomainStrategy)",
             selectedValue = settings.domainStrategy,
             options = listOf(
-                SelectOptionItem("IPIfNonMatch", "IPIfNonMatch (دقیق و متعادل)"),
-                SelectOptionItem("AsIs", "AsIs (سریع‌ترین / کم‌مصرف)"),
-                SelectOptionItem("IPOnDemand", "IPOnDemand (حل IP در لحظه)")
+                SelectOptionItem("IPIfNonMatch", "IPIfNonMatch (точный и сбалансированный)"),
+                SelectOptionItem("AsIs", "AsIs (самый быстрый и экономичный)"),
+                SelectOptionItem("IPOnDemand", "IPOnDemand (разрешать IP по необходимости)")
             ),
             onSelect = { onPatchSettings(mapOf("domainStrategy" to it)) }
         )
@@ -1125,7 +1125,7 @@ fun RoutingAndDnsSettingsSection(
                 .clickable { onPatchSettings(mapOf("blockAds" to !settings.blockAds)) }
                 .padding(horizontal = 12.dp, vertical = 9.dp)
         ) {
-            Text("مسدودسازی تبلیغات و ردیاب‌ها (AdBlock)", color = p.textPrimary, fontWeight = FontWeight.Bold, fontSize = 11.5.sp)
+            Text("Блокировать рекламу и трекеры (AdBlock)", color = p.textPrimary, fontWeight = FontWeight.Bold, fontSize = 11.5.sp)
             AlanPillSwitch(checked = settings.blockAds, onCheckedChange = { onPatchSettings(mapOf("blockAds" to it)) })
         }
 
@@ -1138,7 +1138,7 @@ fun RoutingAndDnsSettingsSection(
                 .clickable { onPatchSettings(mapOf("blockQuic" to !settings.blockQuic)) }
                 .padding(horizontal = 12.dp, vertical = 9.dp)
         ) {
-            Text("مسدودسازی QUIC (UDP 443) برای پایداری Anti-DPI", color = p.textPrimary, fontWeight = FontWeight.Bold, fontSize = 11.5.sp)
+            Text("Блокировать QUIC (UDP 443) для повышения стабильности обхода DPI", color = p.textPrimary, fontWeight = FontWeight.Bold, fontSize = 11.5.sp)
             AlanPillSwitch(checked = settings.blockQuic, onCheckedChange = { onPatchSettings(mapOf("blockQuic" to it)) })
         }
 
@@ -1151,7 +1151,7 @@ fun RoutingAndDnsSettingsSection(
                 .clickable { onPatchSettings(mapOf("enableSniffing" to !settings.enableSniffing)) }
                 .padding(horizontal = 12.dp, vertical = 9.dp)
         ) {
-            Text("تشخیص خودکار دامنه از ترافیک (Sniffing)", color = p.textPrimary, fontWeight = FontWeight.Bold, fontSize = 11.5.sp)
+            Text("Автоматически определять домен по трафику (Sniffing)", color = p.textPrimary, fontWeight = FontWeight.Bold, fontSize = 11.5.sp)
             AlanPillSwitch(checked = settings.enableSniffing, onCheckedChange = { onPatchSettings(mapOf("enableSniffing" to it)) })
         }
 
@@ -1164,12 +1164,12 @@ fun RoutingAndDnsSettingsSection(
                 .clickable { onPatchSettings(mapOf("deepLogEnabled" to !settings.deepLogEnabled)) }
                 .padding(horizontal = 12.dp, vertical = 9.dp)
         ) {
-            Text("لاگ عمیق دیباگ Xray (خاموش = کم‌مصرف‌ترین CPU)", color = p.textPrimary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+            Text("Подробный журнал Xray (выключено = минимальная нагрузка на процессор)", color = p.textPrimary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
             AlanPillSwitch(checked = settings.deepLogEnabled, onCheckedChange = { onPatchSettings(mapOf("deepLogEnabled" to it)) })
         }
 
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-            Text("سایت‌ها و IPهای بایپس مستقیم (Direct)", color = p.emerald, fontWeight = FontWeight.Bold, fontSize = 11.5.sp)
+            Text("Сайты и IP-адреса для прямого подключения (Direct)", color = p.emerald, fontWeight = FontWeight.Bold, fontSize = 11.5.sp)
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -1182,13 +1182,13 @@ fun RoutingAndDnsSettingsSection(
                     .padding(horizontal = 9.dp, vertical = 5.dp)
             ) {
                 Icon(Icons.Outlined.UploadFile, null, tint = p.accentGold, modifier = Modifier.size(14.dp))
-                Text("ورود از فایل", color = p.accentGold, fontWeight = FontWeight.ExtraBold, fontSize = 10.sp)
+                Text("Импорт из файла", color = p.accentGold, fontWeight = FontWeight.ExtraBold, fontSize = 10.sp)
             }
         }
-        AlanSheetTextField("هر خط یک دامنه یا IP (مثلاً digikala.com یا 185.143.232.0/22)", directDomains, { directDomains = it }, ltr = true, singleLine = false)
+        AlanSheetTextField("Один домен или IP в каждой строке (например, example.com или 185.143.232.0/22)", directDomains, { directDomains = it }, ltr = true, singleLine = false)
 
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-            Text("دامنه‌های اجباری از پروکسی (Proxy)", color = p.accentGold, fontWeight = FontWeight.Bold, fontSize = 11.5.sp)
+            Text("Домены, которые всегда направляются через прокси (Proxy)", color = p.accentGold, fontWeight = FontWeight.Bold, fontSize = 11.5.sp)
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -1201,13 +1201,13 @@ fun RoutingAndDnsSettingsSection(
                     .padding(horizontal = 9.dp, vertical = 5.dp)
             ) {
                 Icon(Icons.Outlined.UploadFile, null, tint = p.accentGold, modifier = Modifier.size(14.dp))
-                Text("ورود از فایل", color = p.accentGold, fontWeight = FontWeight.ExtraBold, fontSize = 10.sp)
+                Text("Импорт из файла", color = p.accentGold, fontWeight = FontWeight.ExtraBold, fontSize = 10.sp)
             }
         }
-        AlanSheetTextField("دامنه‌ها یا IPهای عبور اجباری از تونل", proxyDomains, { proxyDomains = it }, ltr = true, singleLine = false)
+        AlanSheetTextField("Домены или IP-адреса для обязательного прохождения через туннель", proxyDomains, { proxyDomains = it }, ltr = true, singleLine = false)
 
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-            Text("دامنه‌ها و IPهای مسدود (Block)", color = p.danger, fontWeight = FontWeight.Bold, fontSize = 11.5.sp)
+            Text("Заблокированные домены и IP-адреса (Block)", color = p.danger, fontWeight = FontWeight.Bold, fontSize = 11.5.sp)
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -1220,10 +1220,10 @@ fun RoutingAndDnsSettingsSection(
                     .padding(horizontal = 9.dp, vertical = 5.dp)
             ) {
                 Icon(Icons.Outlined.UploadFile, null, tint = p.accentGold, modifier = Modifier.size(14.dp))
-                Text("ورود از فایل", color = p.accentGold, fontWeight = FontWeight.ExtraBold, fontSize = 10.sp)
+                Text("Импорт из файла", color = p.accentGold, fontWeight = FontWeight.ExtraBold, fontSize = 10.sp)
             }
         }
-        AlanSheetTextField("دامنه‌ها یا IPهای مسدودشده", blockedDomains, { blockedDomains = it }, ltr = true, singleLine = false)
+        AlanSheetTextField("Домены или IP-адреса для блокировки", blockedDomains, { blockedDomains = it }, ltr = true, singleLine = false)
 
         if (routingFeedback.isNotBlank()) {
             Text(routingFeedback, color = p.emerald, fontWeight = FontWeight.Bold, fontSize = 11.sp)
@@ -1243,10 +1243,10 @@ fun RoutingAndDnsSettingsSection(
                             "customBlockedDomains" to blockedDomains.trim()
                         )
                     )
-                    routingFeedback = "قوانین مسیریابی و لیست‌های بایپس ذخیره شدند."
+                    routingFeedback = "Правила маршрутизации и списки исключений сохранены."
                 }
         ) {
-            Text("ذخیره قوانین مسیریابی و بایپس", color = p.accentGold, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
+            Text("Сохранить правила маршрутизации", color = p.accentGold, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
         }
     }
 }
@@ -1271,9 +1271,9 @@ fun LogsTabScreen(
                     os.write(fullText.toByteArray(Charsets.UTF_8))
                     os.flush()
                 }
-                feedback = "فایل لاگ ذخیره شد (${fullText.lines().size} خط)."
+                feedback = "Журнал сохранён (${fullText.lines().size} строк)."
             } catch (t: Throwable) {
-                feedback = "خطا در ذخیره فایل: ${t.javaClass.simpleName}"
+                feedback = "Ошибка сохранения файла: ${t.javaClass.simpleName}"
             }
         }
     }
@@ -1309,9 +1309,9 @@ fun LogsTabScreen(
                 .padding(horizontal = 12.dp, vertical = 10.dp)
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text("کنسول لاگ عمیق مهندسی", color = p.textPrimary, fontWeight = FontWeight.ExtraBold, fontSize = 13.5.sp)
+                Text("Подробный технический журнал", color = p.textPrimary, fontWeight = FontWeight.ExtraBold, fontSize = 13.5.sp)
                 Text(
-                    text = feedback.ifBlank { "${filtered.size} از ${logs.size} رویداد ثبت‌شده" },
+                    text = feedback.ifBlank { "Показано событий: ${filtered.size} из ${logs.size}" },
                     color = if (feedback.isNotBlank()) p.emerald else p.textMuted,
                     fontSize = 10.5.sp,
                     maxLines = 1,
@@ -1328,11 +1328,11 @@ fun LogsTabScreen(
                 }
                 AlanNeuIconButton(Icons.Outlined.ContentCopy, p.textPrimary, 36.dp) {
                     copyPlainTextToClipboard(context, "AlanLogs", onExportFullLogs())
-                    feedback = "کل لاگ‌ها کپی شد."
+                    feedback = "Весь журнал скопирован."
                 }
                 AlanNeuIconButton(Icons.Outlined.DeleteOutline, p.danger, 36.dp) {
                     onClearLogs()
-                    feedback = "لاگ‌ها پاک شدند."
+                    feedback = "Журнал очищен."
                 }
             }
         }
@@ -1343,7 +1343,7 @@ fun LogsTabScreen(
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState())
         ) {
-            listOf("ALL" to "همه", "NET" to "شبکه/سوکت", "XRAY" to "Xray", "DNS" to "DNS/حافظه", "LAB" to "متد/تست", "ERR" to "خطاها").forEach { (key, title) ->
+            listOf("ALL" to "Все", "NET" to "Сеть / сокеты", "XRAY" to "Xray", "DNS" to "DNS / память", "LAB" to "Методы / проверки", "ERR" to "Ошибки").forEach { (key, title) ->
                 val sel = activeFilter == key
                 Box(
                     contentAlignment = Alignment.Center,
@@ -1358,7 +1358,7 @@ fun LogsTabScreen(
             }
         }
 
-        AlanSheetTextField("جستجو در لاگ‌ها (IP، پورت، VEC، Xray، MemGuard...)", searchQuery, { searchQuery = it }, ltr = false)
+        AlanSheetTextField("Поиск в журнале (IP, порт, VEC, Xray, MemGuard...)", searchQuery, { searchQuery = it }, ltr = false)
 
         LazyColumn(
             verticalArrangement = Arrangement.spacedBy(5.dp),
@@ -1371,7 +1371,7 @@ fun LogsTabScreen(
         ) {
             if (filtered.isEmpty()) {
                 item {
-                    Text("لاگی در این دسته وجود ندارد.", color = p.textMuted, fontSize = 11.5.sp, modifier = Modifier.padding(12.dp))
+                    Text("В этой категории пока нет записей.", color = p.textMuted, fontSize = 11.5.sp, modifier = Modifier.padding(12.dp))
                 }
             } else {
                 itemsIndexed(filtered, key = { idx, _ -> idx }) { _, line ->
@@ -1448,13 +1448,13 @@ fun PerAppProxySplitTunnelDialog(
                     ) {
                         Column {
                             Text(
-                                text = "تفکیک برنامه‌ها (Per-App Proxy)",
+                                text = "Раздельная маршрутизация приложений (Per-App Proxy)",
                                 color = p.accentGold,
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 14.sp
                             )
                             Text(
-                                text = "${selectedSet.size} برنامه انتخاب شده",
+                                text = "Выбрано приложений: ${selectedSet.size}",
                                 color = p.textMuted,
                                 fontSize = 10.5.sp
                             )
@@ -1470,9 +1470,9 @@ fun PerAppProxySplitTunnelDialog(
                             .padding(4.dp)
                     ) {
                         listOf(
-                            "ALL" to "همه برنامه‌ها",
-                            "INCLUDE" to "فقط انتخابی‌ها",
-                            "EXCLUDE" to "عبور مستقیم"
+                            "ALL" to "Все приложения",
+                            "INCLUDE" to "Только выбранные",
+                            "EXCLUDE" to "Напрямую"
                         ).forEach { (mKey, mTitle) ->
                             val sel = mode == mKey
                             Box(
@@ -1509,7 +1509,7 @@ fun PerAppProxySplitTunnelDialog(
                             .padding(horizontal = 11.dp, vertical = 7.dp)
                     ) {
                         Text(
-                            text = "نمایش برنامه‌های سیستمی اندروید",
+                            text = "Показывать системные приложения Android",
                             color = p.textPrimary,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 11.sp
@@ -1537,7 +1537,7 @@ fun PerAppProxySplitTunnelDialog(
                                         .filter { it.isNotEmpty() }
                                         .toList()
                                     if (lines.isEmpty()) {
-                                        v2rayPasteFeedback = "کلیپ‌بورد خالی است."
+                                        v2rayPasteFeedback = "Буфер обмена пуст."
                                     } else {
                                         var startIdx = 0
                                         val firstLow = lines[0].lowercase(Locale.US)
@@ -1553,18 +1553,18 @@ fun PerAppProxySplitTunnelDialog(
                                             .filter { it.contains(".") && !it.contains("://") }
                                             .toSet()
                                         if (parsedPkgs.isEmpty()) {
-                                            v2rayPasteFeedback = "پکیج معتبری در متن کلیپ‌بورد پیدا نشد."
+                                            v2rayPasteFeedback = "В буфере обмена не найден корректный идентификатор пакета."
                                         } else {
                                             selectedSet = parsedPkgs
                                             val installedNames = installedApps.map { it.packageName }.toSet()
                                             val matchedCount = parsedPkgs.count { it in installedNames }
-                                            val modeFa = if (mode == "EXCLUDE") "عبور مستقیم" else "فقط انتخابی‌ها"
-                                            v2rayPasteFeedback = "${parsedPkgs.size} پکیج وارد شد ($matchedCount نصب‌شده روی گوشی) • حالت: $modeFa"
+                                            val modeFa = if (mode == "EXCLUDE") "Напрямую" else "Только выбранные"
+                                            v2rayPasteFeedback = "Импортировано пакетов: ${parsedPkgs.size} (${matchedCount} установлено на устройстве) • режим: $modeFa"
                                         }
                                     }
                                 }
                         ) {
-                            Text("پیست v2rayNG", color = p.emerald, fontWeight = FontWeight.ExtraBold, fontSize = 10.5.sp)
+                            Text("Импортировать список v2rayNG", color = p.emerald, fontWeight = FontWeight.ExtraBold, fontSize = 10.5.sp)
                         }
 
                         Box(
@@ -1582,10 +1582,10 @@ fun PerAppProxySplitTunnelDialog(
                                         }
                                     }
                                     copyPlainTextToClipboard(clipCtx, "PerAppProxy", payload)
-                                    v2rayPasteFeedback = "📋 لیست ${selectedSet.size} برنامه با فرمت v2rayNG کپی شد."
+                                    v2rayPasteFeedback = "📋 Список из ${selectedSet.size} приложений скопирован в формате v2rayNG."
                                 }
                         ) {
-                            Text("کپی لیست", color = p.accentGold, fontWeight = FontWeight.ExtraBold, fontSize = 10.5.sp)
+                            Text("Копировать список", color = p.accentGold, fontWeight = FontWeight.ExtraBold, fontSize = 10.5.sp)
                         }
 
                         Box(
@@ -1599,7 +1599,7 @@ fun PerAppProxySplitTunnelDialog(
                                     v2rayPasteFeedback = "انتخاب‌ها پاک شد."
                                 }
                         ) {
-                            Text("پاکسازی", color = p.danger, fontWeight = FontWeight.Bold, fontSize = 10.2.sp)
+                            Text("Очистить", color = p.danger, fontWeight = FontWeight.Bold, fontSize = 10.2.sp)
                         }
                     }
 
@@ -1613,7 +1613,7 @@ fun PerAppProxySplitTunnelDialog(
                     }
 
                     AlanSheetTextField(
-                        label = "جستجوی نام برنامه یا پکیج...",
+                        label = "Поиск по названию приложения или пакета...",
                         value = searchQuery,
                         onValueChange = { searchQuery = it },
                         ltr = false
@@ -1701,7 +1701,7 @@ fun PerAppProxySplitTunnelDialog(
                                 .alanNeuInset(cornerRadius = 11.dp)
                                 .clickable { onDismiss() }
                         ) {
-                            Text("انصراف", color = p.textSecondary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            Text("Отмена", color = p.textSecondary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                         }
                         Box(
                             contentAlignment = Alignment.Center,
@@ -1713,7 +1713,7 @@ fun PerAppProxySplitTunnelDialog(
                                 .clickable { onSave(mode, selectedSet) }
                         ) {
                             Text(
-                                text = "ذخیره و اعمال (${selectedSet.size})",
+                                text = "Сохранить и применить (${selectedSet.size})",
                                 color = Color(0xFF07130E),
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 12.sp
