@@ -164,16 +164,16 @@ object FinalMaskFragmentEngine {
     }
 
     fun validateFinalmask(text: String): Pair<Boolean, String> {
-        if (text.trim().isEmpty()) return true to "خالی (پیش‌فرض TLS Hello)"
+        if (text.trim().isEmpty()) return true to "Пусто (шаблон TLS Hello по умолчанию)"
         return try {
             val masks = parseFinalmask(text)
             if (masks.isEmpty()) {
-                false to "هیچ ماسک fragment در آرایه tcp یافت نشد."
+                false to "В массиве tcp не найден шаблон фрагментации."
             } else {
-                true to "معتبر (${masks.size} لایه fragment فعال)"
+                true to "Корректно (активных уровней фрагментации: ${masks.size})"
             }
         } catch (t: Throwable) {
-            false to (t.message ?: "خطا در فرمت finalmask")
+            false to (t.message ?: "Ошибка формата FinalMask")
         }
     }
 
