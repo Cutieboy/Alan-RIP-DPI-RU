@@ -121,7 +121,7 @@ class MainActivity : ComponentActivity() {
                                 modifier = Modifier.padding(16.dp)
                             ) {
                                 Text(
-                                    text = "گزارش خطای اجرای قبلی",
+                                    text = "Отчёт о предыдущей ошибке запуска",
                                     color = Color(0xFFF5C451),
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 14.sp
@@ -155,7 +155,7 @@ class MainActivity : ComponentActivity() {
                                         modifier = Modifier.weight(1f)
                                     ) {
                                         Text(
-                                            text = "کپی متن خطا",
+                                            text = "Скопировать текст ошибки",
                                             color = Color(0xFF090C12),
                                             fontWeight = FontWeight.ExtraBold,
                                             fontSize = 12.sp,
@@ -172,7 +172,7 @@ class MainActivity : ComponentActivity() {
                                         modifier = Modifier.weight(1f)
                                     ) {
                                         Text(
-                                            text = "بستن",
+                                            text = "Закрыть",
                                             color = Color.White,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 12.sp,
