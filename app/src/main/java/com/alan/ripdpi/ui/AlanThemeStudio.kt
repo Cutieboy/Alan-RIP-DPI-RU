@@ -131,14 +131,14 @@ fun AlanFloatingThemeOverlay(
                                 }
                                 Column {
                                     Text(
-                                        text = "استودیوی زنده تم",
+                                        text = "Редактор темы в реальном времени",
                                         color = p.textPrimary,
                                         fontFamily = VazirmatnFontFamily,
                                         fontWeight = FontWeight.ExtraBold,
                                         fontSize = 12.6.sp
                                     )
                                     Text(
-                                        text = "نئو ${(settings.themeNeuDepth * 100).roundToInt()}% • گلس ${(settings.themeGlassAmount * 100).roundToInt()}% • حاشیه ${(settings.themeBorderIntensity * 100).roundToInt()}%",
+                                        text = "Неоморфизм ${(settings.themeNeuDepth * 100).roundToInt()}% • стекло ${(settings.themeGlassAmount * 100).roundToInt()}% • границы ${(settings.themeBorderIntensity * 100).roundToInt()}%",
                                         color = p.textMuted,
                                         fontFamily = VazirmatnFontFamily,
                                         fontSize = 9.2.sp
@@ -193,7 +193,7 @@ fun AlanFloatingThemeOverlay(
                                     .padding(3.dp)
                             ) {
                                 ModeMiniChip(
-                                    label = "شب",
+                                    label = "Ночь",
                                     icon = Icons.Outlined.DarkMode,
                                     selected = settings.darkTheme,
                                     p = p,
@@ -201,7 +201,7 @@ fun AlanFloatingThemeOverlay(
                                     onClick = { onPatchSettings(mapOf("darkTheme" to true)) }
                                 )
                                 ModeMiniChip(
-                                    label = "روز",
+                                    label = "День",
                                     icon = Icons.Outlined.LightMode,
                                     selected = !settings.darkTheme,
                                     p = p,
@@ -219,7 +219,7 @@ fun AlanFloatingThemeOverlay(
                                     .padding(3.dp)
                             ) {
                                 ModeMiniChip(
-                                    label = "پالت و رنگ",
+                                    label = "Палитра и цвет",
                                     icon = Icons.Outlined.Palette,
                                     selected = studioTab == 0,
                                     p = p,
@@ -227,7 +227,7 @@ fun AlanFloatingThemeOverlay(
                                     onClick = { studioTab = 0 }
                                 )
                                 ModeMiniChip(
-                                    label = "نوارهای تنظیم",
+                                    label = "Ползунки настройки",
                                     icon = Icons.Outlined.Tune,
                                     selected = studioTab == 1,
                                     p = p,
@@ -370,14 +370,14 @@ fun AlanFloatingThemeOverlay(
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = "هماهنگی رنگ اتصال با تم",
+                                        text = "Согласовать цвет подключения с темой",
                                         color = p.textPrimary,
                                         fontFamily = VazirmatnFontFamily,
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 10.8.sp
                                     )
                                     Text(
-                                        text = "دکمه اتصال، پینگ و وضعیت با رنگ تم هماهنگ می‌شوند",
+                                        text = "Кнопка подключения, задержка и статусы будут окрашены в цвет темы",
                                         color = p.textMuted,
                                         fontFamily = VazirmatnFontFamily,
                                         fontSize = 9.sp
@@ -394,25 +394,25 @@ fun AlanFloatingThemeOverlay(
                         FloatingThemePodCard(p = p) {
                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 ThemePrecisionSliderRow(
-                                    title = if (settings.darkTheme) "کدری و عمق تم شب" else "شدت و کدری تم روز",
+                                    title = if (settings.darkTheme) "Непрозрачность и глубина ночной темы" else "Интенсивность и непрозрачность дневной темы",
                                     value = settings.themeToneIntensity,
                                     p = p,
                                     onValueChange = { onPatchSettings(mapOf("themeToneIntensity" to it)) }
                                 )
                                 ThemePrecisionSliderRow(
-                                    title = "پررنگی حاشیه کارت‌ها",
+                                    title = "Выраженность границ карточек",
                                     value = settings.themeBorderIntensity,
                                     p = p,
                                     onValueChange = { onPatchSettings(mapOf("themeBorderIntensity" to it)) }
                                 )
                                 ThemePrecisionSliderRow(
-                                    title = "عمق نئومورفیسم (پیشنهادی ۸۰٪)",
+                                    title = "Глубина неоморфизма (рекомендуется 80%)",
                                     value = settings.themeNeuDepth,
                                     p = p,
                                     onValueChange = { onPatchSettings(mapOf("themeNeuDepth" to it)) }
                                 )
                                 ThemePrecisionSliderRow(
-                                    title = "درخشش شیشه‌ای گلس (پیشنهادی ۲۰٪)",
+                                    title = "Стеклянное свечение (рекомендуется 20%)",
                                     value = settings.themeGlassAmount,
                                     p = p,
                                     onValueChange = { onPatchSettings(mapOf("themeGlassAmount" to it)) }
