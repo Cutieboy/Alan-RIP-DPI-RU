@@ -270,7 +270,7 @@ fun CleanIpScannerScreen(
             .fillMaxSize()
             .padding(horizontal = 8.dp, vertical = 5.dp)
     ) {
-        // Dual Engine Switch: رادار IP تمیز کلادفلر | اسکنر و تنظیم DoH (DNSveil)
+        // Dual Engine Switch: Радар рабочих IP Cloudflare | сканер и настройка DoH (DNSveil)
         Row(
             horizontalArrangement = Arrangement.spacedBy(7.dp),
             modifier = Modifier
@@ -371,7 +371,7 @@ fun CleanIpScannerScreen(
                         Column(modifier = Modifier.weight(1f)) {
                             val activeProto = AlanDohEngine.detectProtocolTag(dohScanState.activeDohUrl)
                             Text(
-                                text = "DNS فعال [$activeProto]: ${dohScanState.activeDohName}",
+                                text = "DNS активен [$activeProto]: ${dohScanState.activeDohName}",
                                 color = p.textPrimary,
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 11.8.sp,
