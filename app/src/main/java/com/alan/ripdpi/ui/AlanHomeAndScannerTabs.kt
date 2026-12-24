@@ -748,7 +748,7 @@ fun HomeTabScreen(
                                     .padding(horizontal = 6.dp)
                             ) {
                                 Text(
-                                    text = if (settings.xrayDnsChainMode) "Цепочка DNS + обход DPI" else "DNS استاندارد",
+                                    text = if (settings.xrayDnsChainMode) "Цепочка DNS + обход DPI" else "Стандартный DNS",
                                     color = if (settings.xrayDnsChainMode) p.emerald else p.accentGold,
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 8.5.sp
@@ -1380,7 +1380,7 @@ private fun ManualServerPickerDialog(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            text = "کانفیگ‌های من و اتصال هوشمند",
+                            text = "Мои профили и интеллектуальное подключение",
                             color = p.accentGold,
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 14.sp
@@ -1879,7 +1879,7 @@ fun ScannerTabScreen(
                             Icon(Icons.Outlined.PlaylistAdd, null, tint = p.accentGold, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(5.dp))
                             Text(
-                                text = if (selectedMultiIndices.isEmpty()) "انتخاب از مخزن (${profiles.size})" else "ویرایش انتخاب (${selectedMultiIndices.size})",
+                                text = if (selectedMultiIndices.isEmpty()) "Выбрать из набора (${profiles.size})" else "Изменить выбор (${selectedMultiIndices.size})",
                                 color = p.textPrimary,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 10.5.sp,
@@ -2074,7 +2074,7 @@ fun ScannerTabScreen(
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
-                            text = if (scanState.isRunning) "توقف اسکن" else "Начать проверку",
+                            text = if (scanState.isRunning) "Остановить проверку" else "Начать проверку",
                             color = if (scanState.isRunning) p.danger else p.accentGold,
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 12.sp
@@ -2596,7 +2596,7 @@ private fun ScannerMultiConfigPickerSheet(
                     AlanNeuIconButton(Icons.Outlined.Close, p.textSecondary, 34.dp, onClick = onDismiss)
                 }
 
-                AlanSheetTextField("جستجو در نام، آدرس یا پروتکل...", search, { search = it }, ltr = false)
+                AlanSheetTextField("Поиск по названию, адресу или протоколу...", search, { search = it }, ltr = false)
 
                 // Quick Batch Controls
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
