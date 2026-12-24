@@ -894,7 +894,7 @@ fun AlanMainScreen(
                                         ) {
                                             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                                 Text(
-                                                    text = "منوی بخش‌ها",
+                                                    text = "Меню разделов",
                                                     color = p.textPrimary,
                                                     fontFamily = VazirmatnFontFamily,
                                                     fontWeight = FontWeight.ExtraBold,
@@ -918,9 +918,9 @@ fun AlanMainScreen(
                                                     )
                                                     Text(
                                                         text = if (telemetry.isConnected) {
-                                                            "متصل • ${telemetry.activeVectorId.ifBlank { "فعال" }}"
+                                                            "Подключено • ${telemetry.activeVectorId.ifBlank { "Активен" }}"
                                                         } else {
-                                                            "آماده اتصال"
+                                                            "Готово к подключению"
                                                         },
                                                         color = if (telemetry.isConnected) p.emerald else p.textMuted,
                                                         fontFamily = VazirmatnFontFamily,
@@ -1039,7 +1039,7 @@ fun AlanMainScreen(
                                                 .background(drawerHairline.copy(alpha = 0.45f))
                                         )
                                         Text(
-                                            text = "برای حالت نوار شیشه‌ای شناور، دکمه منو را بکشید",
+                                            text = "Чтобы переместить плавающую стеклянную панель, перетащите кнопку меню.",
                                             color = p.textMuted.copy(alpha = 0.85f),
                                             fontFamily = VazirmatnFontFamily,
                                             fontWeight = FontWeight.Normal,
