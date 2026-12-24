@@ -315,7 +315,7 @@ object EnterpriseProtocolEngine {
         }
     }
 
-    fun parseEnterpriseUriToProfileItem(rawUri: String, groupName: String = "دستی"): ProfileItem? {
+    fun parseEnterpriseUriToProfileItem(rawUri: String, groupName: String = "Вручную"): ProfileItem? {
         val f = parseEnterpriseFullConfig(rawUri) ?: return null
         val spec = CountryPaletteRegistry.detectCountry(f.name, f.address, f.sni, "")
         val cleanName = if (f.name.length <= 4 && !f.name.any { it.isLetterOrDigit() }) {
@@ -341,7 +341,7 @@ object EnterpriseProtocolEngine {
             flagStripeColors = spec.stripeColors,
             accentPrimaryColor = spec.accentPrimary,
             accentSecondaryColor = spec.accentSecondary,
-            groupName = groupName.ifBlank { "دستی" }
+            groupName = groupName.ifBlank { "Вручную" }
         )
     }
 
