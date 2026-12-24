@@ -248,7 +248,7 @@ class AlanVpnService : VpnService() {
 
             val jniErr = TProxyService.ensureLoaded()
             if (jniErr != null) {
-                return@withLock "خطای بارگذاری درایور بومی TUN ($jniErr)"
+                return@withLock "Ошибка загрузки нативного драйвера TUN ($jniErr)"
             }
 
             val consentCheck = try {
@@ -257,7 +257,7 @@ class AlanVpnService : VpnService() {
                 null
             }
             if (consentCheck != null) {
-                return@withLock "مجوز VPN فعال نیست؛ اگر فیلترشکن دیگری روشن است آن را خاموش کنید."
+                return@withLock "Разрешение VPN не выдано. Если включено другое VPN-приложение, отключите его."
             }
 
             val candidateSubnets = listOf(
@@ -345,7 +345,7 @@ class AlanVpnService : VpnService() {
                 }
             }
 
-            "خطای راه‌اندازی TUN ($lastEx)"
+            "Ошибка запуска TUN ($lastEx)"
         }
     }
 
@@ -415,7 +415,7 @@ class AlanVpnService : VpnService() {
                 "$APP_NAME VPN",
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
-                description = "وضعیت اتصال امن"
+                description = "Состояние защищённого соединения"
                 setShowBadge(false)
             }
             nm.createNotificationChannel(channel)
@@ -474,9 +474,9 @@ class AlanVpnService : VpnService() {
             .setOnlyAlertOnce(true)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setContentIntent(openPending)
-            .addAction(android.R.drawable.ic_menu_close_clear_cancel, "قطع اتصال", stopPending)
-            .addAction(android.R.drawable.ic_popup_sync, "اتصال مجدد", reconnectPending)
-            .addAction(android.R.drawable.ic_menu_compass, "بهترین سرور", bestPending)
+            .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Отключить", stopPending)
+            .addAction(android.R.drawable.ic_popup_sync, "Переподключить", reconnectPending)
+            .addAction(android.R.drawable.ic_menu_compass, "Лучший сервер", bestPending)
             .build()
     }
 }
