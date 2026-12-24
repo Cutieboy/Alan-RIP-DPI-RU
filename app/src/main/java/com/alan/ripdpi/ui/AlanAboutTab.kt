@@ -66,7 +66,7 @@ fun AboutTabScreen() {
 
     var checkingUpdate by remember { mutableStateOf(false) }
     var updateStatus by remember { mutableStateOf("") }
-    var latestReleaseUrl by remember { mutableStateOf("https://github.com/DrAlanK/Alan-RIP-Dpi-Android/releases") }
+    var latestReleaseUrl by remember { mutableStateOf("https://github.com/Cutieboy/Alan-RIP-DPI-RU/releases") }
     var updateAvailable by remember { mutableStateOf(false) }
     var releaseNotes by remember { mutableStateOf("") }
 
@@ -93,7 +93,7 @@ fun AboutTabScreen() {
     fun checkLatestVersion() {
         if (checkingUpdate) return
         checkingUpdate = true
-        updateStatus = "در حال بررسی آخرین نسخه اندروید از گیت‌هاب..."
+        updateStatus = "Проверяем последнюю версию на GitHub..."
         updateAvailable = false
         releaseNotes = ""
         scope.launch {
@@ -104,18 +104,18 @@ fun AboutTabScreen() {
                         .readTimeout(8, TimeUnit.SECONDS)
                         .build()
                     val req = Request.Builder()
-                        .url("https://api.github.com/repos/DrAlanK/Alan-RIP-Dpi-Android/releases")
+                        .url("https://api.github.com/repos/Cutieboy/Alan-RIP-DPI-RU/releases")
                         .header("Accept", "application/vnd.github+json")
                         .header("User-Agent", "$APP_NAME/$APP_VERSION")
                         .get()
                         .build()
                     client.newCall(req).execute().use { resp ->
                         if (!resp.isSuccessful) {
-                            return@withContext Triple(false, "خطا در ارتباط با گیت‌هاب (HTTP ${resp.code})", "")
+                            return@withContext Triple(false, "Ошибка связи с GitHub (HTTP ${resp.code})", "")
                         }
                         val arr = JSONArray(resp.body?.string().orEmpty())
                         if (arr.length() == 0) {
-                            return@withContext Triple(false, "نسخه‌ای ثبت نشده است.", "")
+                            return@withContext Triple(false, "Опубликованных версий пока нет.", "")
                         }
                         val latest = arr.getJSONObject(0)
                         val tag = latest.optString("tag_name", "").trim()
@@ -123,13 +123,13 @@ fun AboutTabScreen() {
                         val body = latest.optString("body", "").trim()
                         latestReleaseUrl = htmlUrl
                         if (isRemoteVersionNewer(tag, APP_VERSION)) {
-                            Triple(true, "نسخه جدید $tag در دسترس است!", body.take(360))
+                            Triple(true, "Доступна новая версия $tag!", body.take(360))
                         } else {
-                            Triple(false, "شما روی جدیدترین نسخه (v$APP_VERSION • آخرین ریلیز: $tag) هستید.", body.take(220))
+                            Triple(false, "Установлена последняя версия (v$APP_VERSION • последний релиз: $tag).", body.take(220))
                         }
                     }
                 } catch (t: Throwable) {
-                    Triple(false, "بررسی ناموفق بود؛ اتصال اینترنت را چک کنید (${t.javaClass.simpleName}).", "")
+                    Triple(false, "Не удалось проверить обновление. Проверьте подключение к интернету (${t.javaClass.simpleName}).", "")
                 }
             }
             updateAvailable = result.first
@@ -184,7 +184,7 @@ fun AboutTabScreen() {
                         .padding(horizontal = 12.dp, vertical = 4.dp)
                 ) {
                     Text(
-                        text = "v$APP_VERSION • 29 Anti-DPI Vectors + Xray-core",
+                        text = "v$APP_VERSION • 29 методов обхода DPI + Xray-core",
                         color = p.accentGold,
                         fontWeight = FontWeight.Bold,
                         fontSize = 11.sp
@@ -192,7 +192,7 @@ fun AboutTabScreen() {
                 }
             }
             Text(
-                text = "توسعه‌یافته توسط Doctor Alan (@DrAlanK)",
+                text = "Русифицированный форк Cutieboy на основе проекта DrAlanK",
                 color = p.textSecondary,
                 fontSize = 11.5.sp
             )
@@ -212,7 +212,7 @@ fun AboutTabScreen() {
             ) {
                 Icon(Icons.Outlined.SystemUpdate, null, tint = p.emerald, modifier = Modifier.size(20.dp))
                 Text(
-                    text = "بروزرسانی نسخه اندروید",
+                    text = "Обновление приложения для Android",
                     color = p.textPrimary,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 13.5.sp
@@ -255,7 +255,7 @@ fun AboutTabScreen() {
                         .clickable { checkLatestVersion() }
                 ) {
                     Text(
-                        text = if (checkingUpdate) "در حال بررسی..." else "بررسی بروزرسانی جدید",
+                        text = if (checkingUpdate) "Проверка..." else "Проверить обновления",
                         color = p.onAccent,
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 12.sp
@@ -272,7 +272,7 @@ fun AboutTabScreen() {
                             .clickable { openExternalUrl(latestReleaseUrl) }
                     ) {
                         Text(
-                            text = "دانلود نسخه جدید",
+                            text = "Скачать новую версию",
                             color = Color(0xFF07130E),
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 12.sp
@@ -285,28 +285,28 @@ fun AboutTabScreen() {
         // 3. Official Channel & Repositories
         AboutLinkRowCard(
             icon = Icons.Outlined.Send,
-            title = "کانال تلگرام (@LabAlan)",
+            title = "Канал Telegram автора",
             subtitle = "t.me/LabAlan",
             tint = p.cyan,
             onClick = { openExternalUrl("https://t.me/LabAlan") }
         )
         AboutLinkRowCard(
             icon = Icons.Outlined.PhoneAndroid,
-            title = "ریپازیتوری اندروید (GitHub)",
+            title = "Исходный проект Android (GitHub)",
             subtitle = "github.com/DrAlanK/Alan-RIP-Dpi-Android",
             tint = p.emerald,
             onClick = { openExternalUrl("https://github.com/DrAlanK/Alan-RIP-Dpi-Android") }
         )
         AboutLinkRowCard(
             icon = Icons.Outlined.DesktopWindows,
-            title = "ریپازیتوری ویندوز (GitHub)",
+            title = "Проект для Windows (GitHub)",
             subtitle = "github.com/DrAlanK/Alan-RIP-Dpi-Windows",
             tint = p.accentGold,
             onClick = { openExternalUrl("https://github.com/DrAlanK/Alan-RIP-Dpi-Windows") }
         )
         AboutLinkRowCard(
             icon = Icons.Outlined.Download,
-            title = "دانلود آخرین نسخه ویندوز",
+            title = "Последняя версия для Windows",
             subtitle = "github.com/DrAlanK/Alan-RIP-Dpi-Windows/releases/latest",
             tint = p.emerald,
             onClick = { openExternalUrl("https://github.com/DrAlanK/Alan-RIP-Dpi-Windows/releases/latest") }
@@ -337,13 +337,13 @@ fun AboutTabScreen() {
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "قدردانی ویژه از Floxu1",
+                        text = "Благодарность Floxu1",
                         color = p.accentGold,
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 12.5.sp
                     )
                     Text(
-                        text = "تشکر ویژه بابت ایده و متد ضد فیلترینگ OOB",
+                        text = "За вклад в разработку метода обхода DPI с TCP urgent data (OOB)",
                         color = p.textPrimary,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 11.sp
