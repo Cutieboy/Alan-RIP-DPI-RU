@@ -644,7 +644,7 @@ fun HomeTabScreen(
                                         .padding(horizontal = 6.dp)
                                 ) {
                                     Text(
-                                        text = if (settings.applyDpiOnUserAuto) "Обход DPI включён" else "خالص v2ray",
+                                        text = if (settings.applyDpiOnUserAuto) "Обход DPI включён" else "Обычный режим v2ray",
                                         color = if (settings.applyDpiOnUserAuto) p.accentGold else p.textSecondary,
                                         fontWeight = FontWeight.ExtraBold,
                                         fontSize = 8.5.sp
@@ -678,7 +678,7 @@ fun HomeTabScreen(
                                     )
                                 }
                                 val subBadgeLabel = if (settings.preferredAutoUserGroup.equals("ALL", true) || settings.preferredAutoUserGroup.isBlank()) {
-                                    "ساب: همه"
+                                    "Подписка: все"
                                 } else {
                                     "ساب: ${settings.preferredAutoUserGroup}"
                                 }
@@ -1036,7 +1036,7 @@ private fun SmartRepoLocationPickerSheet(
                                     .alanSpringClickable { onRefreshCatalog() }
                                     .padding(horizontal = 10.dp)
                             ) {
-                                Text("بروزرسانی", color = p.accentGold, fontWeight = FontWeight.ExtraBold, fontSize = 10.8.sp)
+                                Text("Обновить", color = p.accentGold, fontWeight = FontWeight.ExtraBold, fontSize = 10.8.sp)
                             }
                         }
 
@@ -1841,7 +1841,7 @@ fun ScannerTabScreen(
                         }
                     } else {
                         AlanCustomSelectBox(
-                            label = "کانفیگ هدف",
+                            label = "Целевой профиль",
                             selectedValue = singleTargetIdx.coerceIn(profiles.indices).toString(),
                             options = profileOptions,
                             onSelect = { singleTargetIdx = it.toIntOrNull() ?: 0 }
@@ -1853,10 +1853,10 @@ fun ScannerTabScreen(
                         SelectOptionItem(value = gName, label = gName, subtitle = "${idxList.size} کانفیگ")
                     }
                     if (grpOptions.isEmpty()) {
-                        Text("اشتراک یا گروهی یافت نشد.", color = p.textSecondary, fontSize = 11.sp)
+                        Text("Подписка или группа не найдена.", color = p.textSecondary, fontSize = 11.sp)
                     } else {
                         AlanCustomSelectBox(
-                            label = "انتخاب اشتراک برای پویش کامل",
+                            label = "Выбрать подписку для полной проверки",
                             selectedValue = selectedLabSubGroup,
                             options = grpOptions,
                             onSelect = { selectedLabSubGroup = it }
@@ -1940,7 +1940,7 @@ fun ScannerTabScreen(
                                     }
                                     Icon(
                                         imageVector = Icons.Outlined.Close,
-                                        contentDescription = "حذف",
+                                        contentDescription = "Удалить",
                                         tint = p.danger,
                                         modifier = Modifier
                                             .size(13.dp)
@@ -1952,7 +1952,7 @@ fun ScannerTabScreen(
                     }
                 }
                 else -> {
-                    Text(text = "اسکن موازی متدها روی کل مخزن (${profiles.size} کانفیگ)", color = p.textSecondary, fontSize = 11.sp)
+                    Text(text = "Параллельная проверка методов для всех профилей (${profiles.size})", color = p.textSecondary, fontSize = 11.sp)
                 }
             }
 
@@ -2591,7 +2591,7 @@ private fun ScannerMultiConfigPickerSheet(
                 ) {
                     Column {
                         Text("Выбор нескольких профилей для проверки методов", color = p.textPrimary, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
-                        Text("${picked.size} از ${profiles.size} کانفیگ انتخاب شده", color = p.emerald, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+                        Text("Выбрано профилей: ${picked.size} из ${profiles.size}", color = p.emerald, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
                     }
                     AlanNeuIconButton(Icons.Outlined.Close, p.textSecondary, 34.dp, onClick = onDismiss)
                 }
