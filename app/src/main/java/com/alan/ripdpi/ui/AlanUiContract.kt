@@ -30,9 +30,9 @@ data class TelemetrySnapshot(
     val uiPhase: String = "IDLE",
     val isConnecting: Boolean = false,
     val isConnected: Boolean = false,
-    val statusHeadline: String = "آماده اتصال",
-    val statusDetail: String = "موتور هوشمند آماده برقراری تونل امن است.",
-    val buttonText: String = "اتصال هوشمند",
+    val statusHeadline: String = "Готово к подключению",
+    val statusDetail: String = "Интеллектуальный движок готов создать защищённый туннель.",
+    val buttonText: String = "Интеллектуальное подключение",
     val uptimeLabel: String = "00:00:00",
     val egressIp: String = "—",
     val activeVectorId: String = "AUTO",
@@ -49,10 +49,10 @@ data class TelemetrySnapshot(
     val activeProtocol: String = "—",
     val layerHost: String = "—",
     val originCountryCode: String = "IR",
-    val originCountryName: String = "ایران",
+    val originCountryName: String = "Россия",
     val originFlagEmoji: String = CountryPaletteRegistry.IRAN_SPEC.flagEmoji,
     val countryCode: String = "UN",
-    val countryName: String = "بین‌الملل",
+    val countryName: String = "Международные",
     val flagEmoji: String = CountryPaletteRegistry.DEFAULT_SPEC.flagEmoji,
     val flagStripeColors: List<Long> = CountryPaletteRegistry.DEFAULT_SPEC.stripeColors,
     val accentPrimaryColor: Long = CountryPaletteRegistry.DEFAULT_SPEC.accentPrimary,
@@ -87,7 +87,7 @@ data class ProfileItem(
     val isSelected: Boolean = false,
     val uri: String = "",
     val countryCode: String = "UN",
-    val countryName: String = "بین‌الملل",
+    val countryName: String = "Международные",
     val flagEmoji: String = CountryPaletteRegistry.DEFAULT_SPEC.flagEmoji,
     val flagStripeColors: List<Long> = CountryPaletteRegistry.DEFAULT_SPEC.stripeColors,
     val accentPrimaryColor: Long = CountryPaletteRegistry.DEFAULT_SPEC.accentPrimary,
@@ -213,7 +213,7 @@ data class ScanUiState(
     val isRunning: Boolean = false,
     val mode: String = "active_profile",
     val percent: Int = 0,
-    val summary: String = "آماده شروع اسکن شبکه و متد"
+    val summary: String = "Готово к проверке сети и методов"
 )
 
 data class SubscriptionItem(
@@ -323,7 +323,7 @@ data class CleanIpScanState(
     val sourceMode: String = "github",
     val port: Int = 443,
     val percent: Int = 0,
-    val summary: String = "آماده اسکن جامع IP",
+    val summary: String = "Готово к полной проверке IP",
     val loadedSubnetsCount: Int = 22,
     val platform: String = "cloudflare",
     val portsCsv: String = "443",
@@ -372,7 +372,7 @@ data class DohScanUiState(
     val totalCount: Int = 0,
     val activeDohUrl: String = "https://cloudflare-dns.com/dns-query",
     val activeDohName: String = "Cloudflare DoH",
-    val summary: String = "آماده اسکن سرورهای DoH (DNSveil)"
+    val summary: String = "Готово к проверке серверов DoH (DNSveil)"
 )
 
 data class InstalledAppUiItem(
@@ -401,7 +401,7 @@ data class CloudRepoSpeedRow(
 data class CloudRepoSpeedUiState(
     val isRunning: Boolean = false,
     val percent: Int = 0,
-    val summary: String = "برای تست سرعت واقعی سرورهای مخزن گیت‌هاب کلیک کنید"
+    val summary: String = "Нажмите, чтобы проверить реальную скорость серверов набора GitHub"
 )
 
 interface AlanEngineController {
@@ -644,7 +644,7 @@ interface AlanEngineController {
     fun stopCloudRepoSpeedTest() {}
     fun connectCloudRepoSpeedRow(row: CloudRepoSpeedRow) {}
     fun exportFullBackupJson(): String = ""
-    fun importFullBackupJson(rawJson: String): Pair<Boolean, String> = false to "پشتیبانی نشده"
+    fun importFullBackupJson(rawJson: String): Pair<Boolean, String> = false to "Не поддерживается"
     fun setAppForeground(inForeground: Boolean) {}
 }
 
