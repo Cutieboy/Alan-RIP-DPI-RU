@@ -389,3 +389,59 @@ Java_com_alan_ripdpi_core_NativeOobBridge_nativeStopEnterpriseRaw(JNIEnv *env, j
         close(fd);
     }
 }
+
+/*
+ * JNI implementation used by AlanNativeSocket.
+ * Payload bytes are sent in-band; the urgent byte is sent separately with MSG_OOB.
+ * The function handles partial writes and retries EINTR. It intentionally reports
+ * payload bytes only so the Kotlin stream accounting remains consistent.
+ */
+JNIEXPORT jint JNICALL
+Java_com_alan_ripdpi_core_AlanNativeSocket_nativeSendOob(
+    JNIEnv *env, jclass clazz, jint fd, jbyteArray payload,
+    jint offset, jint len, jbyte urgent_byte
+) {
+    (void)clazz;
+    if (fd < 0 || payload == NULL || offset < 0 || len < 0) return -EINVAL;
+
+    jsize payload_len = (*env)->GetArrayLength(env, payload);
+    if (offset > payload_len || len > payload_len - offset) return -EINVAL;
+    if (len == 0) return 0;
+
+    jbyte *bytes = (*env)->GetByteArrayElements(env, payload, NULL);
+    if (bytes == NULL) return -ENOMEM;
+
+    const unsigned char *cursor = (const unsigned char *)bytes + offset;
+    size_t remaining = (size_t)len;
+    int result = 0;
+
+    while (remaining > 0) {
+        ssize_t sent = send((int)fd, cursor, remaining, MSG_NOSIGNAL);
+        if (sent < 0 && errno == EINTR) continue;
+        if (sent <= 0) {
+            result = -(errno ? errno : EPIPE);
+            goto cleanup;
+        }
+        cursor += sent;
+        remaining -= (size_t)sent;
+    }
+
+    {
+        unsigned char urgent = (unsigned char)urgent_byte;
+        ssize_t urgent_sent;
+        do {
+            urgent_sent = send((int)fd, &urgent, 1, MSG_OOB | MSG_NOSIGNAL);
+        } while (urgent_sent < 0 && errno == EINTR);
+
+        if (urgent_sent != 1) {
+            result = -(errno ? errno : EIO);
+            goto cleanup;
+        }
+    }
+
+    result = len;
+
+cleanup:
+    (*env)->ReleaseByteArrayElements(env, payload, bytes, JNI_ABORT);
+    return result;
+}
