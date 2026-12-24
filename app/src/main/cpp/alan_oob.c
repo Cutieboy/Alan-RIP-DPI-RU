@@ -451,17 +451,24 @@ Java_com_alan_ripdpi_core_AlanNativeSocket_nativeSendOob(
 
     const unsigned char *cursor = (const unsigned char *)bytes + offset;
     size_t remaining = (size_t)len;
+    size_t payload_sent = 0;
     int result = 0;
 
     while (remaining > 0) {
         ssize_t sent = send((int)fd, cursor, remaining, MSG_NOSIGNAL);
         if (sent < 0 && errno == EINTR) continue;
         if (sent <= 0) {
-            result = -(errno ? errno : EPIPE);
+            /*
+             * A positive return tells the caller that a prefix was already
+             * transmitted. The caller must not replay the complete payload
+             * through the Java fallback, or the prefix would be duplicated.
+             */
+            result = payload_sent > 0 ? (jint)payload_sent : -(errno ? errno : EPIPE);
             goto cleanup;
         }
         cursor += sent;
         remaining -= (size_t)sent;
+        payload_sent += (size_t)sent;
     }
 
     {
@@ -471,13 +478,14 @@ Java_com_alan_ripdpi_core_AlanNativeSocket_nativeSendOob(
             urgent_sent = send((int)fd, &urgent, 1, MSG_OOB | MSG_NOSIGNAL);
         } while (urgent_sent < 0 && errno == EINTR);
 
-        if (urgent_sent != 1) {
-            result = -(errno ? errno : EIO);
-            goto cleanup;
-        }
+        /*
+         * The complete payload is already on the stream. Return its length
+         * even if OOB is unsupported, preventing a duplicate Java replay.
+         */
+        (void)urgent_sent;
     }
 
-    result = len;
+    result = (jint)payload_sent;
 
 cleanup:
     (*env)->ReleaseByteArrayElements(env, payload, bytes, JNI_ABORT);
