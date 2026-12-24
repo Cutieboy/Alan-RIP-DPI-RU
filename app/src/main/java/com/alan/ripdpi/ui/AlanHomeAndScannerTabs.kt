@@ -203,9 +203,9 @@ fun HomeTabScreen(
     }
 
     val connectionTitleText = when {
-        isPureAutoMode -> "Smart Cloud Repo"
+        isPureAutoMode -> "Умный облачный репозиторий"
         activeProfile != null -> sanitizeCleanServerTitle(activeProfile.name, activeProfile.protocol)
-        else -> "Personal Repo (${profiles.size})"
+        else -> "Личный репозиторий (${profiles.size})"
     }
 
     val activeDohLabel = remember(dohScanState.activeDohName, settings.activeDohUrl) {
