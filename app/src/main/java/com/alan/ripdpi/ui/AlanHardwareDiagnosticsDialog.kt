@@ -97,14 +97,14 @@ fun AlanHardwareDiagnosticsDialog(
                     HwMetricCard(
                         title = "Загрузка процессора",
                         value = String.format(Locale.US, "%.1f%%", health.cpuUsagePercent),
-                        sub = if (isConnected) "مجاز: <10%" else "بیکار: <3%",
+                        sub = if (isConnected) "Норма: <10%" else "В простое: <3%",
                         healthy = cpuHealthy,
                         modifier = Modifier.weight(1f)
                     )
                     HwMetricCard(
                         title = "Куча Java",
                         value = String.format(Locale.US, "%.1f MB", health.javaHeapUsedMb),
-                        sub = String.format(Locale.US, "اوج: %.1f / %.0fMB", health.peakHeapMb, health.javaHeapMaxMb),
+                        sub = String.format(Locale.US, "Пик: %.1f / %.0f МБ", health.peakHeapMb, health.javaHeapMaxMb),
                         healthy = heapHealthy,
                         modifier = Modifier.weight(1f)
                     )
@@ -114,14 +114,14 @@ fun AlanHardwareDiagnosticsDialog(
                     HwMetricCard(
                         title = "Общий объём памяти процесса (RSS)",
                         value = String.format(Locale.US, "%.1f MB", health.totalRssMb),
-                        sub = String.format(Locale.US, "Native: %.1f • اوج: %.0f", health.nativeHeapMb, health.peakRssMb),
+                        sub = String.format(Locale.US, "Нативная память: %.1f • пик: %.0f", health.nativeHeapMb, health.peakRssMb),
                         healthy = rssHealthy,
                         modifier = Modifier.weight(1f)
                     )
                     HwMetricCard(
                         title = "Дескрипторы файлов",
                         value = if (health.openFds >= 0) "${health.openFds}" else "N/A",
-                        sub = "اوج: ${health.peakFds} • نشست: ${health.activeBridgeSessions}",
+                        sub = "Пик: ${health.peakFds} • активных сессий: ${health.activeBridgeSessions}",
                         healthy = fdHealthy,
                         modifier = Modifier.weight(1f)
                     )
@@ -131,14 +131,14 @@ fun AlanHardwareDiagnosticsDialog(
                     HwMetricCard(
                         title = "Активные потоки",
                         value = "${health.activeThreads}",
-                        sub = "اوج: ${health.peakThreads} (مجاز <75)",
+                        sub = "Пик: ${health.peakThreads} (норма <75)",
                         healthy = threadHealthy,
                         modifier = Modifier.weight(1f)
                     )
                     HwMetricCard(
                         title = "Батарея и температура",
                         value = if (health.batteryLevelPct >= 0) "${health.batteryLevelPct}% • ${String.format(Locale.US, "%.1f°C", health.batteryTempC)}" else "—",
-                        sub = String.format(Locale.US, "جریان: %.0f mA %s", health.batteryCurrentMa, if (health.isCharging) "(شارژ)" else ""),
+                        sub = String.format(Locale.US, "Ток: %.0f мА %s", health.batteryCurrentMa, if (health.isCharging) "(зарядка)" else ""),
                         healthy = health.batteryTempC < 41f,
                         modifier = Modifier.weight(1f)
                     )
@@ -189,7 +189,7 @@ fun AlanHardwareDiagnosticsDialog(
                         }
                     } else {
                         Text(
-                            text = "با اولین اتصال موفق روی این اپراتور، بهترین متد و IP برای اتصال فوری بعدی کش می‌شود.",
+                            text = "После первого успешного подключения к этому оператору лучший метод и IP сохраняются в кэше для ускорения следующего соединения.",
                             color = p.textMuted,
                             fontSize = 9.8.sp
                         )
