@@ -995,7 +995,7 @@ object AlanDohEngine {
                                 doneCount,
                                 total,
                                 sorted,
-                                "بررسی $doneCount از $total سرور (DoH/DoT/TCP/UDP) • سالم: ${sorted.size}"
+                                "Проверено серверов: $doneCount из $total (DoH/DoT/TCP/UDP) • рабочих: ${sorted.size}"
                             )
                         }
                     }
