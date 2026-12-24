@@ -358,7 +358,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
             val upd = AlanAppUpdater.checkForAppUpdate()
             if (upd.available) {
                 _appUpdateInfo.value = upd
-                appendLog("[Update] نسخه جدید ${upd.latestTag} در دسترس است!")
+                appendLog("[Update] Доступна новая версия ${upd.latestTag}!")
             }
         }
         if (_settings.value.autoPilot) selectConfig(-1)
@@ -393,7 +393,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
 
     private fun runWithVpnConsent(action: () -> Unit) {
         if (_settings.value.proxyOnlyMode || _settings.value.tunnelMode.equals("PROXY", ignoreCase = true)) {
-            appendLog("[ProxyMode] حالت پروکسی فعال است — اجرا بدون VpnService.")
+            appendLog("[ProxyMode] Режим прокси включён. Работа без VpnService.")
             action()
             return
         }
@@ -447,7 +447,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
 
     override fun reconnectActiveTunnel() {
         FullDuplexMutatorBridge.clearDnsCache()
-        appendLog("[Control] درخواست اتصال مجدد...")
+        appendLog("[Control] Запрошено повторное подключение...")
         disconnectTunnel()
         scope.launch {
             delay(320L)
@@ -469,7 +469,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
 
     fun disconnectTunnel() {
         val genNow = opGeneration.incrementAndGet()
-        appendLog("[Disconnect] قطع فوری درخواست شد (gen=$genNow)...")
+        appendLog("[Disconnect] Запрошено немедленное отключение (gen=$genNow)...")
 
         _telemetry.update {
             it.copy(
@@ -683,7 +683,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                 accentSecondaryColor = chosen.accentSecondaryColor
             )
         }
-        appendLog("[Profile] کانفیگ انتخاب و ذخیره شد: '${chosen.name}' (${chosen.protocol} • ${chosen.host}:${chosen.port})")
+        appendLog("[Profile] Выбран и сохранён профиль: '${chosen.name}' (${chosen.protocol} • ${chosen.host}:${chosen.port})")
         if (autoReconnectIfConnected && _engineState.value == EngineState.CONNECTED) {
             startManualConnect(index)
         }
@@ -706,7 +706,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
     override fun importConfigs(rawText: String) {
         val textToParse = if (rawText.isBlank()) readClipboardText() else rawText.trim()
         if (textToParse.isBlank()) {
-            appendLog("[Import] کلیپ‌بورد خالی است.")
+            appendLog("[Import] Буфер обмена пуст.")
             return
         }
         val singleLine = textToParse.lines().map { it.trim() }.filter { it.isNotEmpty() }
@@ -720,7 +720,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                 ?.takeIf { !CleanIpScannerEngine.isSubscriptionAnnouncementOrFakeNode(it) }
         }
         if (parsed.isEmpty()) {
-            appendLog("[Import] لینک کانفیگ معتبری در متن ورودی یافت نشد.")
+            appendLog("[Import] Во входном тексте не найдена корректная ссылка на профиль.")
             return
         }
         val existingUris = _profiles.value.map { it.uri.trim() }.toHashSet()
@@ -731,9 +731,9 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
             _selectedIndex.value = selIdx
             _profiles.value = merged.mapIndexed { idx, it -> it.copy(isSelected = idx == selIdx) }
             saveRepositoryToDisk()
-            appendLog("[Import] تعداد ${fresh.size} کانفیگ جدید به مخزن اضافه شد.")
+            appendLog("[Import] Добавлено новых профилей: ${fresh.size}.")
         } else {
-            appendLog("[Import] تمام ${parsed.size} کانفیگ قبلاً در مخزن موجود بودند.")
+            appendLog("[Import] Все профили уже есть в наборе: ${parsed.size}.")
         }
     }
 
@@ -742,7 +742,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
         val current = _profiles.value
         if (current.isEmpty()) return
         scope.launch(Dispatchers.IO) {
-            appendLog("[Ping] شروع تست پینگ موازی روی ${current.size} کانفیگ...")
+            appendLog("[Ping] Начата параллельная проверка задержки для профилей: ${current.size}...")
             val sem = Semaphore(24)
             val updated = coroutineScope {
                 current.map { item ->
@@ -770,7 +770,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
             _profiles.value = updated
             saveRepositoryToDisk()
             val aliveCount = updated.count { it.pingMs > 0 }
-            appendLog("[Ping] تست پینگ به پایان رسید: $aliveCount از ${updated.size} کانفیگ فعال هستند.")
+            appendLog("[Ping] Проверка задержки завершена: активных профилей $aliveCount из ${updated.size}.")
         }
     }
 
@@ -789,7 +789,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
         val selIdx = sorted.indexOfFirst { it.isSelected }
         if (selIdx >= 0) _selectedIndex.value = selIdx
         saveRepositoryToDisk()
-        appendLog("[Repo] لیست کانفیگ‌ها بر اساس '$by' مرتب شد.")
+        appendLog("[Repo] Список профилей отсортирован по '$by'.")
     }
 
 
@@ -1176,7 +1176,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
             }
         }
         if (enabled) refreshSubscriptionById(subId)
-        appendLog("[Sub] تنظیمات اشتراک '$finalTitle' ذخیره شد.")
+        appendLog("[Sub] Настройки подписки '$finalTitle' сохранены.")
         return SubUpsertResult(updatedCount = 1, targetSubId = subId, summary = "Настройки подписки сохранены и обновлены.")
     }
 
@@ -1203,7 +1203,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
     private fun refreshSubscriptionsInternal(onlyGroupTitle: String?, onlySubIds: Set<String>? = null) {
         val rawSubs = _subscriptions.value
         if (rawSubs.isEmpty()) {
-            appendLog("[Sub] هیچ لینک اشتراکی ثبت نشده است.")
+            appendLog("[Sub] Ссылки подписок не добавлены.")
             return
         }
         // Keep user titles completely free; ensure urlNormalized is populated for every record
@@ -1267,7 +1267,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                             }
                         }
                     } catch (e: Throwable) {
-                        appendLog("[Sub] خطا در دریافت '$grpTitle': ${e.javaClass.simpleName}")
+                        appendLog("[Sub] Ошибка загрузки '$grpTitle': ${e.javaClass.simpleName}")
                     }
 
                     if (rawBody.isNotBlank()) {
@@ -1304,11 +1304,11 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
 
                             totalFetched += parsedGroupItems.size
                             updatedSubs[sIdx] = sub.copy(updatedAt = nowTime(), profileCount = parsedGroupItems.size)
-                            appendLog("[Sub] اشتراک '$grpTitle' بروزرسانی شد: ${parsedGroupItems.size} کانفیگ در گروه '$grpTitle' قرار گرفت.")
+                            appendLog("[Sub] Подписка '$grpTitle' обновлена: профилей в группе '$grpTitle' — ${parsedGroupItems.size}.")
                         }
                     }
                 } catch (e: Throwable) {
-                    appendLog("[Sub] خطا در پردازش اشتراک '$grpTitle': ${e.message}")
+                    appendLog("[Sub] Ошибка обработки подписки '$grpTitle': ${e.message}")
                 }
             }
 
@@ -1316,7 +1316,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
             _profiles.value = updatedProfiles
             saveSubscriptionsToDisk()
             saveRepositoryToDisk()
-            appendLog("[Sub] بروزرسانی تکمیل شد (تعداد دریافتی: $totalFetched کانفیگ).")
+            appendLog("[Sub] Обновление завершено. Получено профилей: $totalFetched.")
         }
     }
 
@@ -1335,7 +1335,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
         }
         saveSubscriptionsToDisk()
         saveRepositoryToDisk()
-        appendLog("[Sub] اشتراک '${removed.title}' و کانفیگ‌های مربوط به آن حذف شدند.")
+        appendLog("[Sub] Подписка '${removed.title}' и связанные с ней профили удалены.")
     }
 
 
@@ -1475,7 +1475,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                 "applyDpiOnUserAuto" -> {
                     val en = v as? Boolean ?: (v.toString().toBooleanStrictOrNull() ?: !cur.applyDpiOnUserAuto)
                     cur = cur.copy(applyDpiOnUserAuto = en)
-                    appendLog(if (en) "[Mode] حالت اتصال شخصی: متد ضد DPI فعال شد." else "[Mode] حالت اتصال شخصی: حالت خالص (Raw) بدون متد فعال شد.")
+                    appendLog(if (en) "[Mode] Режим личного подключения: обход DPI включён." else "[Mode] Режим личного подключения: обычный Raw-режим без методов обхода.")
                 }
                 "requireYoutube6s" -> cur = cur.copy(requireYoutube6s = v as? Boolean ?: cur.requireYoutube6s)
                 "verifyUploadStream" -> cur = cur.copy(verifyUploadStream = v as? Boolean ?: cur.verifyUploadStream)
@@ -2521,7 +2521,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                         }
                     )
                 }
-                appendLog("[IP-Scanner] پایان اسکن [$dcTag]: ${results.size} آی‌پی سالم تایید شد.")
+                appendLog("[IP-Scanner] Проверка [$dcTag] завершена: подтверждено рабочих IP — ${results.size}.")
             } catch (_: CancellationException) {
                 _cleanIpState.update { it.copy(isRunning = false, summary = "Проверка IP остановлена.") }
             } finally {
@@ -2755,7 +2755,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
             val portEdgeCache = HashMap<Int, List<String>>()
             val myGen = opGeneration.get()
             val userSelectedSet = selectedVectorIds.map { it.trim().uppercase(Locale.US) }.filter { it.isNotEmpty() }.toSet()
-            appendLog("[DPI-Lab] شروع اسکن | Targets=${targets.size} | SelectedVecs=${if (userSelectedSet.isEmpty()) "ALL" else userSelectedSet.joinToString(",")} | CleanIP=$useCleanIp | AutoConnect=$autoConnect")
+            appendLog("[DPI-Lab] Начало проверки | Targets=${targets.size} | SelectedVecs=${if (userSelectedSet.isEmpty()) "ALL" else userSelectedSet.joinToString(",")} | CleanIP=$useCleanIp | AutoConnect=$autoConnect")
 
             try {
                 pipelineMutex.withLock {
@@ -2876,14 +2876,14 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                                                 // Step 2: 160KB Sustained Download Check (defeats Karaj/provincial PMTU & 16KB stall false-positives!)
                                                 val dlRes = TunnelStreamVerifier.measureSustainedDownloadKbps(lane.httpPort, 5600L)
                                                 if (!dlRes.ok) {
-                                                    appendLog("[DPI-Lab] ${vec.vectorId} رد شد (Ping=${geoRes.latencyMs}ms): ${dlRes.reason}")
+                                                    appendLog("[DPI-Lab] ${vec.vectorId} отклонён (задержка=${geoRes.latencyMs} мс): ${dlRes.reason}")
                                                     return@async null
                                                 }
 
                                                 // Step 3: Real 192KB Upload Bandwidth Test
                                                 val ulRes = TunnelStreamVerifier.measureAccurateUploadKbps(lane.httpPort, 5600L)
                                                 val ulKbps = if (ulRes.ok) ulRes.kbps else 0f
-                                                appendLog("[DPI-Lab] ${vec.vectorId} تایید شد | Ping=${geoRes.latencyMs}ms | ${dlRes.reason} | ${ulRes.reason}")
+                                                appendLog("[DPI-Lab] ${vec.vectorId} подтверждён | задержка=${geoRes.latencyMs} мс | ${dlRes.reason} | ${ulRes.reason}")
                                                 Triple(vec, geoRes, ulKbps to dlRes.kbps)
                                             }
                                         }.awaitAll()
@@ -2991,7 +2991,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                         percent = 100,
                         summary = "⚡ Победитель: $wVec (${bestRow?.tunnelMs ?: 0} мс) — выполняется автоподключение, не нажимайте..."
                     )
-                    appendLog("[DPI-Lab] اتصال خودکار به بهترین متد تاییدشده ($wVec) آغاز شد...")
+                    appendLog("[DPI-Lab] Начато автоподключение через лучший подтверждённый метод ($wVec)...")
                     delay(350L)
                     applyScannedVector(wVec, wIdx, wEp, true)
                 } else {
@@ -3141,7 +3141,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                     statusDetail = "Установка прямого соединения без дополнительных методов и фрагментации..."
                 )
             }
-            appendLog("[$protoUp] شروع اتصال خام ($modeLabel) به '${rawNode.name}' ($rawHost:${rawNode.port})...")
+            appendLog("[$protoUp] Начало прямого подключения ($modeLabel) к '${rawNode.name}' ($rawHost:${rawNode.port})...")
 
             val resolvedIp = withContext(Dispatchers.IO) {
                 cleanIpEngine.resolveUnpoisonedIpv4Blocking(rawHost, 1600).ifBlank { rawHost }
@@ -3155,7 +3155,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
             }
             if (!isGenValid(gen)) return false
             if (probedRtt <= 0) {
-                appendLog("[$protoUp] سرور پاسخ نداد ($rawHost:${rawNode.port}).")
+                appendLog("[$protoUp] Сервер не ответил ($rawHost:${rawNode.port}).")
                 return false
             }
 
@@ -3282,7 +3282,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                                 val rtt = fp.latencyMs.coerceAtLeast(1L)
                                 val dlCheck = TunnelStreamVerifier.measureSustainedDownloadKbps(lane.httpPort, 4200L)
                                 if (!dlCheck.ok) {
-                                    appendLog("[Verifier] ${vec.vectorId} رد شد: ${dlCheck.reason} (Ping=${rtt}ms)")
+                                    appendLog("[Verifier] ${vec.vectorId} отклонён: ${dlCheck.reason} (задержка=${rtt} мс)")
                                     return@async null
                                 }
                                 var scoreMs = rtt
@@ -3290,7 +3290,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                                     val ulCheck = TunnelStreamVerifier.measureAccurateUploadKbps(lane.httpPort, 4600L)
                                     val ulKbps = if (ulCheck.ok) ulCheck.kbps else 0f
                                     scoreMs = (rtt - minOf(150.0, ulKbps * 0.30)).toLong().coerceAtLeast(1L)
-                                    appendLog("[Verifier] ${vec.vectorId} تایید شد | Ping=${rtt}ms | ${dlCheck.reason} | ${ulCheck.reason} | Score=$scoreMs")
+                                    appendLog("[Verifier] ${vec.vectorId} подтверждён | задержка=${rtt} мс | ${dlCheck.reason} | ${ulCheck.reason} | Score=$scoreMs")
                                 }
                                 vec to scoreMs
                             }
@@ -4157,7 +4157,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
         saveSettingsToDisk()
         _dohScanState.update { it.copy(activeDohUrl = cleanUrl, activeDohName = epName, summary = "Установлен сервер DoH: $epName.") }
         refreshDohUiList()
-        appendLog("[DoH] دی‌ان‌اس امن فعال شد: $epName ($cleanUrl)")
+        appendLog("[DoH] Защищённый DNS включён: $epName ($cleanUrl)")
         if (connectDohVeilNow) {
             setTunnelOperationMode("DOH_VEIL")
             startSmartConnect()
@@ -4171,19 +4171,19 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
     override fun addCustomDohListWithScheme(rawUrls: String, defaultScheme: String) {
         val cnt = AlanDohEngine.addCustomDohUrls(rawUrls, defaultScheme)
         refreshDohUiList()
-        appendLog("[DNS] $cnt سرور DNS سفارشی ($defaultScheme) اضافه و ذخیره شد.")
+        appendLog("[DNS] Добавлено и сохранено пользовательских DNS-серверов ($defaultScheme): $cnt.")
     }
 
     override fun setTunnelOperationMode(mode: String) {
         val m = mode.trim().uppercase(Locale.US).let { if (it in setOf("VPN", "PROXY", "DOH_VEIL")) it else "VPN" }
         _settings.update { it.copy(tunnelMode = m) }
         saveSettingsToDisk()
-        appendLog("[Mode] حالت عملیاتی شبکه روی '$m' قرار گرفت.")
+        appendLog("[Mode] Рабочий режим сети установлен: '$m'.")
     }
 
     override fun sendAllConfigsToDpiLab(autoConnectBest: Boolean, useCleanIp: Boolean) {
         val indices = _profiles.value.indices.toList()
-        appendLog("[DPI-Lab] ارسال کل مخزن (${indices.size} کانفیگ) به آزمایشگاه ۶ مسیره...")
+        appendLog("[DPI-Lab] Отправка всех профилей (${indices.size}) в шестиканальную лабораторию...")
         startMultiTargetMethodScan("all", indices, autoConnectBest, useCleanIp, emptyList())
     }
 
@@ -4210,7 +4210,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                     .toList()
                 _installedApps.value = apps
             } catch (e: Throwable) {
-                appendLog("[SplitTunnel] خطا در خواندن لیست برنامه‌ها: ${e.message}")
+                appendLog("[SplitTunnel] Ошибка чтения списка приложений: ${e.message}")
             }
         }
     }
@@ -4228,7 +4228,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
         _settings.update { it.copy(splitTunnelMode = cleanMode, splitTunnelPackagesCsv = csv) }
         saveSettingsToDisk()
         _installedApps.update { list -> list.map { it.copy(isSelected = it.packageName in packages) } }
-        appendLog("[SplitTunnel] تفکیک برنامه‌ها ذخیره شد: Mode=$cleanMode | تعداد برنامه‌ها=${packages.size}")
+        appendLog("[SplitTunnel] Раздельная маршрутизация сохранена: режим=$cleanMode | приложений: ${packages.size}")
     }
 
     override fun connectBestUserConfig(applyDpiMethods: Boolean, groupFilter: String) {
@@ -4244,7 +4244,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
 
         val all = _profiles.value
         if (all.isEmpty()) {
-            appendLog("[UserAuto] مخزن شخصی خالی است؛ ابتدا کانفیگ یا اشتراک اضافه کنید.")
+            appendLog("[UserAuto] Личный набор пуст. Сначала добавьте профиль или подписку.")
             return
         }
 
@@ -4263,7 +4263,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
 
         // If the selected group is predominantly Enterprise (IKEv2/L2TP/AnyConnect) or Pure mode is requested:
         if (enterprisePairs.isNotEmpty() && (v2rayPairs.isEmpty() || !applyDpiMethods)) {
-            appendLog("[UserAuto] بررسی موازی ${targetPairs.size} کانفیگ در حالت بومی (بدون متد VEC)...")
+            appendLog("[UserAuto] Параллельная проверка профилей (${targetPairs.size}) в обычном режиме (без VEC)...")
             _telemetry.update {
                 it.copy(
                     uiPhase = "HUNTING",
@@ -4302,7 +4302,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                 val sorted = hits.sortedBy { it.first }
                 val bestIdx = if (sorted.isNotEmpty()) sorted.first().second else targetPairs.first().first
                 val bestProf = _profiles.value.getOrNull(bestIdx) ?: return@launch
-                appendLog("[UserAuto] بهترین سرور انتخاب شد: '${bestProf.name}' (${bestProf.protocol} • ${sorted.firstOrNull()?.first ?: 140}ms)")
+                appendLog("[UserAuto] Выбран лучший сервер: '${bestProf.name}' (${bestProf.protocol} • ${sorted.firstOrNull()?.first ?: 140}ms)")
                 _selectedIndex.value = bestIdx
                 startManualConnect(bestIdx)
             }
@@ -4311,7 +4311,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
 
         // Otherwise run 6-lane DPI method race on V2Ray configs
         val v2Indices = v2rayPairs.map { it.first }.ifEmpty { targetPairs.map { it.first } }
-        appendLog("[UserAuto] شروع اتصال خودکار روی ${v2Indices.size} کانفیگ V2Ray با متد ضد DPI...")
+        appendLog("[UserAuto] Начато автоподключение по ${v2Indices.size} профилям V2Ray с обходом DPI...")
         startMultiTargetMethodScan(
             scopeMode = "selected",
             selectedIndices = v2Indices,
@@ -4418,7 +4418,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                         resolvedEpName = fb.name
                         resolvedBootIp = fb.bootstrapIp
                         resolvedProtoTag = AlanDohEngine.detectProtocolTag(fb.url)
-                        appendLog("[DNS-Tunnel] سرور اصلی ($epName) پاسخ نداد؛ سوییچ خودکار روی سرور سالم: ${fb.name} (${r2.latencyMs}ms)")
+                        appendLog("[DNS-Tunnel] Основной сервер ($epName) не ответил. Автоматическое переключение на рабочий сервер: ${fb.name} (${r2.latencyMs} мс)")
                         return@withContext r2.latencyMs
                     }
                 } catch (_: Throwable) {
@@ -5399,7 +5399,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                 )
 
                 if (eval.qualifiedVector != null) {
-                    updateStageState(5, "DONE", "برنده: ${node.name}", eval.qualifiedVector.vectorId)
+                    updateStageState(5, "DONE", "Победитель: ${node.name}", eval.qualifiedVector.vectorId)
                     updateStageState(6, "DONE", "Передача потока и загрузка подтверждены", "${eval.latencyMs}ms")
                     updateStageState(7, "ACTIVE", "Финальная настройка AlanTUN...", "TUN")
                     val targetProfile = if (nodeIdx in _profiles.value.indices) {
@@ -5601,7 +5601,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
             }
         } else {
             try { AlanVpnService.stopTunService(appContext) } catch (_: Throwable) {}
-            appendLog("[ProxyMode] پروکسی محلی بدون VpnService فعال شد -> SOCKS5 127.0.0.1:${session.socksPort} | HTTP 127.0.0.1:${session.httpPort}")
+            appendLog("[ProxyMode] Локальный прокси включён без VpnService -> SOCKS5 127.0.0.1:${session.socksPort} | HTTP 127.0.0.1:${session.httpPort}")
         }
 
         val finalPing = verifiedLatencyMs.toInt().coerceAtLeast(1)
@@ -5612,7 +5612,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
         selectedProfileUidPersist = profile.uid
         updateProfileStatus(profile.uid, cachedVectorId = vector.vectorId, pingMs = finalPing, status = "VERIFIED")
         saveSettingsToDisk()
-        appendLog("[CarrierLearn] ذخیره شد -> ${AlanCarrierMemory.carrierPersianLabel(currentCarrier)} | ${vector.vectorId} (${finalPing}ms)")
+        appendLog("[CarrierLearn] Сохранено -> ${AlanCarrierMemory.carrierPersianLabel(currentCarrier)} | ${vector.vectorId} (${finalPing}ms)")
         for (s in 1..6) { updateStageState(s, "DONE", "Подтверждено", "OK") }
         updateStageState(7, "DONE", "Туннель AlanTUN включён", "${country.flagEmoji} ${vector.vectorId}")
 
@@ -7568,7 +7568,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                 root.toString(2)
             }
         } catch (t: Throwable) {
-            appendLog("[Backup] خطا در تهیه بکاپ: ${t.message}")
+            appendLog("[Backup] Ошибка создания резервной копии: ${t.message}")
             ""
         }
     }
@@ -7608,7 +7608,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
             appendLog("[Backup] $msg")
             true to msg
         } catch (t: Throwable) {
-            appendLog("[Backup] خطا در بازیابی بکاپ: ${t.message}")
+            appendLog("[Backup] Ошибка восстановления резервной копии: ${t.message}")
             false to "Ошибка чтения резервной копии: ${t.javaClass.simpleName}"
         }
     }
@@ -7621,7 +7621,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
             System.setProperty("networkaddress.cache.ttl", "30")
             System.setProperty("networkaddress.cache.negative.ttl", "0")
         } catch (_: Throwable) {}
-        appendLog("[DNS] کش DNS پاکسازی شد (DoH=$clearedBridge • سوکت مرده=$swept)")
+        appendLog("[DNS] Кэш DNS очищен (DoH=$clearedBridge • неактивных сокетов=$swept)")
         return clearedBridge + swept
     }
 
@@ -7636,7 +7636,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                 val protoTag = AlanDohEngine.detectProtocolTag(activeDnsUrl)
                 val epSpec = AlanDohEngine.getAllConfiguredEndpoints().firstOrNull { it.url.equals(activeDnsUrl, ignoreCase = true) }
                     ?: DohEndpointSpec("active-dns", "$protoTag DNS", activeDnsUrl, "", protoTag)
-                appendLog("[Ping] سنجش پینگ زنده تونل DNS ($protoTag) بدون قطع اتصال...")
+                appendLog("[Ping] Проверка задержки DNS-туннеля в реальном времени ($protoTag) без отключения...")
                 val res = AlanDohEngine.querySingleDohBlocking(
                     endpoint = epSpec,
                     domain = _scannerPrefs.value.dohTestDomain.ifBlank { "github.com" },
@@ -7651,7 +7651,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                             statusDetail = "Задержка DNS-туннеля ($protoTag): ${res.latencyMs} мс"
                         )
                     }
-                    appendLog("[Ping] پینگ تونل DNS تایید شد: ${res.latencyMs}ms (${res.statusDetail})")
+                    appendLog("[Ping] Задержка DNS-туннеля подтверждена: ${res.latencyMs} мс (${res.statusDetail})")
                 } else {
                     _telemetry.update {
                         it.copy(
@@ -7659,13 +7659,13 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                             statusDetail = "Сервер DNS не ответил (${res.statusDetail})"
                         )
                     }
-                    appendLog("[Ping] خطا در پینگ تونل DNS: ${res.statusDetail}")
+                    appendLog("[Ping] Ошибка проверки задержки DNS-туннеля: ${res.statusDetail}")
                 }
                 return@launch
             }
 
             if (_engineState.value == EngineState.CONNECTED && session != null) {
-                appendLog("[Ping] در حال تست پینگ واقعی End-to-End از طریق تونل فعال...")
+                appendLog("[Ping] Проверка сквозной задержки через активный туннель...")
                 val probe = TunnelStreamVerifier.fastProbe(session.httpPort, 3800L)
                 if (probe.ok) {
                     val pMs = probe.latencyMs.toInt().coerceAtLeast(1)
@@ -7677,7 +7677,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                             statusDetail = "Реальная задержка туннеля: ${pMs} мс • ${it.activeVectorId}"
                         )
                     }
-                    appendLog("[Ping] پینگ واقعی تونل تایید شد: ${pMs}ms")
+                    appendLog("[Ping] Реальная задержка туннеля подтверждена: ${pMs} мс")
                 } else {
                     _telemetry.update {
                         it.copy(
@@ -7685,7 +7685,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                             statusDetail = "Не удалось проверить реальную задержку туннеля (${probe.reason})"
                         )
                     }
-                    appendLog("[Ping] خطا در پینگ واقعی تونل: ${probe.reason}")
+                    appendLog("[Ping] Ошибка проверки реальной задержки туннеля: ${probe.reason}")
                 }
             } else {
                 val idx = _selectedIndex.value
@@ -7694,7 +7694,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                     _telemetry.update { it.copy(pingMs = 0, statusDetail = "Сначала выберите профиль или подключитесь.") }
                     return@launch
                 }
-                appendLog("[Ping] تست پینگ واقعی تونل روی کانفیگ '${prof.name}'...")
+                appendLog("[Ping] Проверка реальной задержки туннеля для профиля '${prof.name}'...")
                 // Clear old cached ping on profile before real test
                 _profiles.update { list ->
                     list.mapIndexed { i, item -> if (i == idx) item.copy(pingMs = 0) else item }
@@ -7778,7 +7778,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
         }
         _settings.value = updated
         saveSettingsToDisk()
-        appendLog("[Routing] ${combined.size} دامنه/آی‌پی از فایل به لیست '$normalizedTarget' وارد شد.")
+        appendLog("[Routing] Из файла в список '$normalizedTarget' добавлено доменов/IP-адресов: ${combined.size}.")
         return combined.size
     }
 
