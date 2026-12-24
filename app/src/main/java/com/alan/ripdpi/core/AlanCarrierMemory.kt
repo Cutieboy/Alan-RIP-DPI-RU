@@ -117,10 +117,10 @@ object AlanCarrierMemory {
             low.contains("rightel") || low.contains("righ") || low.contains("رایتل") -> "RIGHTEL"
             low.contains("shatel") || low.contains("شاتل") -> "SHATEL"
             low.contains("mobin") || low.contains("مبین") -> "MOBINNET"
-            low.contains("samantel") || low.contains("سامانتل") -> "SAMANTEL"
-            low.contains("aptel") || low.contains("آپتل") -> "APTEL"
-            low.contains("hiweb") || low.contains("های وب") || low.contains("های‌وب") -> "HIWEB"
-            low.contains("mokhaberat") || low.contains("مخابرات") -> "TCI"
+            low.contains("samantel") || low.contains("Самантел") -> "SAMANTEL"
+            low.contains("aptel") || low.contains("Аптел") -> "APTEL"
+            low.contains("hiweb") || low.contains("های وب") || low.contains("HiWeb") -> "HIWEB"
+            low.contains("mokhaberat") || low.contains("TCI / Телеком") -> "TCI"
             else -> null
         }
     }
@@ -172,17 +172,17 @@ object AlanCarrierMemory {
     fun detectCurrentCarrier(context: Context): String = detectCarrierWithDebug(context).first
 
     fun carrierPersianLabel(key: String): String = when (key.uppercase(Locale.US)) {
-        "MCI" -> "همراه اول (MCI)"
-        "IRANCELL" -> "ایرانسل (MTN)"
-        "RIGHTEL" -> "رایتل (Rightel)"
-        "SHATEL" -> "شاتل موبایل"
-        "MOBINNET" -> "مبین‌نت / های‌وب"
-        "SAMANTEL" -> "سامانتل"
-        "APTEL" -> "آپتل"
-        "HIWEB" -> "های‌وب"
-        "TALIYA" -> "تالیا"
-        "TCI" -> "مخابرات"
-        "WIFI" -> "وای‌فای (Wi-Fi)"
+        "MCI" -> "Мобильная связь Ирана (MCI)"
+        "IRANCELL" -> "Иранселл (MTN)"
+        "RIGHTEL" -> "Райтел (Rightel)"
+        "SHATEL" -> "Шаттел Мобайл"
+        "MOBINNET" -> "Мобиннет / HiWeb"
+        "SAMANTEL" -> "Самантел"
+        "APTEL" -> "Аптел"
+        "HIWEB" -> "HiWeb"
+        "TALIYA" -> "Талия"
+        "TCI" -> "TCI / Телеком"
+        "WIFI" -> "Wi-Fi"
         else -> key
     }
 
