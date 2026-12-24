@@ -121,11 +121,11 @@ object ProCleanIpPipeline {
         if (isPlainHttp) {
             if (effCert) {
                 effCert = false
-                ignored.add("Cert (پورت HTTP)")
+                ignored.add("Сертификат (HTTP-порт)")
             }
             if (effMasks.any { it.hello }) {
                 effMasks = effMasks.filterNot { it.hello }
-                ignored.add("TLS-Hello Frag (پورت HTTP)")
+                ignored.add("Фрагментация TLS Hello (HTTP-порт)")
             }
         }
 
@@ -133,21 +133,21 @@ object ProCleanIpPipeline {
         val coloCapable = tag in setOf("CLOUDFLARE", "ARVAN", "ALL", "CUSTOM")
         if (effColo && !coloCapable) {
             effColo = false
-            ignored.add("Colo (ناسازگار با $tag)")
+            ignored.add("Colo (несовместимо с $tag)")
         }
 
         // 3. Certificate/SNI guard on multi-tenant CDNs when user didn't specify a custom SNI
         val autoCertSafeCdns = setOf("CLOUDFLARE", "AKAMAI", "GOOGLE_GCP")
         if (effCert && !hasCustomSni && tag !in autoCertSafeCdns) {
             effCert = false
-            ignored.add("Cert (نیازمند SNI روی $tag)")
+            ignored.add("Сертификат (требуется SNI для $tag)")
         }
 
         // 4. WebSocket guard: static/enterprise edges (GCP, Azure) reject unauthenticated root WS unless custom SNI host is given
         val rootWsIncompatible = tag in setOf("GOOGLE_GCP", "AZURE")
         if (effWs && !hasCustomSni && rootWsIncompatible) {
             effWs = false
-            ignored.add("WS (ناسازگار با $tag بدون هاست)")
+            ignored.add("WebSocket (несовместим с $tag без имени хоста)")
         }
 
         // 5. Direct Upload endpoint (/ __up) only exists natively on Cloudflare edge
@@ -405,7 +405,7 @@ object ProCleanIpPipeline {
             httpStatus = httpStatus,
             detectedColo = detectedColo,
             detectedPlatform = detectedPlat,
-            ignoredGuards = plan.ignoredNotes.joinToString("، "),
+            ignoredGuards = plan.ignoredNotes.joinToString(", "),
             note = if (plan.isPlainHttpPort) "HTTP" else tlsVersion.ifBlank { "TLS" }
         )
     }
@@ -434,7 +434,7 @@ object ProCleanIpPipeline {
         // 2A. Certificate / SNI Match (honoring CDN compatibility plan)
         if (plan.requireCertMatch) {
             if (!certMatched) {
-                return Stage2Result(false, false, false, colo, detectedPlat, latMs, httpStatus, plan.ignoredNotes.joinToString("، "), "Cert/SNI Mismatch")
+                return Stage2Result(false, false, false, colo, detectedPlat, latMs, httpStatus, plan.ignoredNotes.joinToString(", "), "Cert/SNI Mismatch")
             }
             notes.add("Cert✓")
         }
@@ -472,7 +472,7 @@ object ProCleanIpPipeline {
             }
 
             if (plan.requireColo && colo.isEmpty()) {
-                return Stage2Result(false, certMatched, false, "", detectedPlat, latMs, httpStatus, plan.ignoredNotes.joinToString("، "), "No Colo")
+                return Stage2Result(false, certMatched, false, "", detectedPlat, latMs, httpStatus, plan.ignoredNotes.joinToString(", "), "No Colo")
             }
             if (colo.isNotEmpty()) notes.add("Colo:$colo")
         }
@@ -511,7 +511,7 @@ object ProCleanIpPipeline {
             }
 
             if (!wsSupported) {
-                return Stage2Result(false, certMatched, false, colo, detectedPlat, latMs, httpStatus, plan.ignoredNotes.joinToString("، "), "WS Blocked")
+                return Stage2Result(false, certMatched, false, colo, detectedPlat, latMs, httpStatus, plan.ignoredNotes.joinToString(", "), "WS Blocked")
             }
             notes.add("WS✓")
         }
@@ -524,7 +524,7 @@ object ProCleanIpPipeline {
             detectedPlatform = detectedPlat,
             latencyMs = latMs,
             httpStatus = httpStatus,
-            ignoredGuards = plan.ignoredNotes.joinToString("، "),
+            ignoredGuards = plan.ignoredNotes.joinToString(", "),
             note = notes.joinToString(" • ")
         )
     }
