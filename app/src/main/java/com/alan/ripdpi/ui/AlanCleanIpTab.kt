@@ -264,53 +264,8 @@ fun CleanIpScannerScreen(
         label = "cleanIpPct"
     )
 
-    Column(
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 8.dp, vertical = 5.dp)
-    ) {
-        // Dual Engine Switch: Радар рабочих IP Cloudflare | сканер и настройка DoH (DNSveil)
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(7.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .alanNeuInset(cornerRadius = 15.dp)
-                .padding(5.dp)
-        ) {
-            listOf(
-                "CLEAN_IP" to "Сканер IP",
-                "IP_SETTINGS" to "Настройки",
-                "DOH_VEIL" to "Сканер DNS",
-                "MTU" to "MTU"
-            ).forEach { (tabKey, tabTitle) ->
-                val sel = activeSubTab == tabKey
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(37.dp)
-                        .then(
-                            if (sel) {
-                                Modifier.alanGlassCard(highlighted = true, cornerRadius = 11.dp)
-                            } else {
-                                Modifier.clip(RoundedCornerShape(11.dp))
-                            }
-                        )
-                        .clickable { activeSubTab = tabKey }
-                ) {
-                    Text(
-                        text = tabTitle,
-                        color = if (sel) (if (tabKey == "DOH_VEIL") p.emerald else p.accentGold) else p.textSecondary,
-                        fontWeight = if (sel) FontWeight.ExtraBold else FontWeight.SemiBold,
-                        fontSize = 11.5.sp
-                    )
-                }
-            }
-        }
-
-        when (activeSubTab) {
-            "DOH_VEIL" -> {
+    @Composable
+    fun DohScannerTabContent() {
                 var dnsFeedback by remember { mutableStateOf("") }
                 val dnsFileLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
                     if (uri != null) {
@@ -758,8 +713,12 @@ fun CleanIpScannerScreen(
                 }
 
         }
-            }
-            "MTU" -> {
+            
+    }
+
+
+    @Composable
+    fun MtuScannerTabContent() {
                 val mtuScope = rememberCoroutineScope()
                 var mtuTarget by rememberSaveable { mutableStateOf("1.1.1.1") }
                 var mtuMinText by rememberSaveable { mutableStateOf("1280") }
@@ -961,9 +920,12 @@ fun CleanIpScannerScreen(
                 }
 
         }
-            }
+            
+    }
 
-            "IP_SETTINGS" -> {
+
+    @Composable
+    fun IpScannerSettingsTabContent() {
                 val parsedPorts = remember(portsCsvText) { CleanIpScannerEngine.parsePortList(portsCsvText) }
                 val commonPorts = remember { listOf(443, 8443, 2053, 2083, 2087, 2096, 80, 8080, 8880, 2052, 2082, 2086, 2095) }
                 val fmValidation = remember(fragmentEnabled, finalmaskJsonText) {
@@ -1367,9 +1329,12 @@ fun CleanIpScannerScreen(
                         Text("Вернуться к сканеру IP", color = p.emerald, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
                     }
                 }
-            }
+            
+    }
 
-            else -> {
+
+    @Composable
+    fun CleanIpResultsTabContent() {
                 // MINIMAL, LOW-MARGIN IP SCANNER TAB + EXPORT + DEEP IP INSPECTOR
                 val ipFileLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
                     if (uri != null) {
@@ -2260,7 +2225,61 @@ fun CleanIpScannerScreen(
                         }
                     }
                 }
+            
+    }
+
+    Column(
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 8.dp, vertical = 5.dp)
+    ) {
+        // Dual Engine Switch: Радар рабочих IP Cloudflare | сканер и настройка DoH (DNSveil)
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(7.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .alanNeuInset(cornerRadius = 15.dp)
+                .padding(5.dp)
+        ) {
+            listOf(
+                "CLEAN_IP" to "Сканер IP",
+                "IP_SETTINGS" to "Настройки",
+                "DOH_VEIL" to "Сканер DNS",
+                "MTU" to "MTU"
+            ).forEach { (tabKey, tabTitle) ->
+                val sel = activeSubTab == tabKey
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(37.dp)
+                        .then(
+                            if (sel) {
+                                Modifier.alanGlassCard(highlighted = true, cornerRadius = 11.dp)
+                            } else {
+                                Modifier.clip(RoundedCornerShape(11.dp))
+                            }
+                        )
+                        .clickable { activeSubTab = tabKey }
+                ) {
+                    Text(
+                        text = tabTitle,
+                        color = if (sel) (if (tabKey == "DOH_VEIL") p.emerald else p.accentGold) else p.textSecondary,
+                        fontWeight = if (sel) FontWeight.ExtraBold else FontWeight.SemiBold,
+                        fontSize = 11.5.sp
+                    )
+                }
             }
+        }
+
+        when (activeSubTab) {
+            "DOH_VEIL" -> -> DohScannerTabContent()
+            "MTU" -> -> MtuScannerTabContent()
+
+            "IP_SETTINGS" -> -> IpScannerSettingsTabContent()
+
+            else -> -> CleanIpResultsTabContent()
         }
     }
 
