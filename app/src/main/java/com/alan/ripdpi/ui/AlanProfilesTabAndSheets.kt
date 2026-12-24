@@ -992,7 +992,7 @@ private fun BatchTextImportDialog(
     var rawLinks by remember { mutableStateOf("") }
 
     Dialog(onDismissRequest = onDismiss) {
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Surface(
                 shape = RoundedCornerShape(22.dp),
                 color = p.surfaceBg,
@@ -1105,7 +1105,7 @@ fun SubscriptionManagerSheet(
         contentColor = p.textPrimary,
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
     ) {
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Column(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier
@@ -1366,7 +1366,7 @@ fun SubscriptionManagerSheet(
         var edEnabled by remember(editTarget.id) { mutableStateOf(editTarget.enabled) }
 
         Dialog(onDismissRequest = { editingSub = null }) {
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 Surface(
                     shape = RoundedCornerShape(22.dp),
                     color = p.surfaceBg,
@@ -1496,7 +1496,7 @@ fun ConfigEditorSheet(
         contentColor = p.textPrimary,
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
     ) {
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Column(
                 verticalArrangement = Arrangement.spacedBy(11.dp),
                 modifier = Modifier
