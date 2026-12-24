@@ -384,9 +384,9 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                 uiPhase = "ERROR",
                 isConnecting = false,
                 isConnected = false,
-                statusHeadline = "خطا در برقراری تونل",
+                statusHeadline = "Ошибка установки туннеля",
                 statusDetail = reason,
-                buttonText = "تلاش مجدد"
+                buttonText = "Повторить"
             )
         }
     }
@@ -413,8 +413,8 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
             appendLog("VPN system permission required.")
             _telemetry.update {
                 it.copy(
-                    statusHeadline = "نیاز به مجوز VPN",
-                    statusDetail = "لطفاً مجوز ساخت تونل VPN اندروید را تایید کنید."
+                    statusHeadline = "Требуется разрешение VPN",
+                    statusDetail = "Разрешите Android создать VPN-туннель."
                 )
             }
         }
@@ -476,9 +476,9 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                 uiPhase = "DISCONNECTING",
                 isConnecting = false,
                 isConnected = false,
-                statusHeadline = "در حال قطع اتصال...",
-                statusDetail = "توقف فوری هسته و بستن سوکت‌ها...",
-                buttonText = "در حال قطع..."
+                statusHeadline = "Отключение...",
+                statusDetail = "Немедленная остановка ядра и закрытие сокетов...",
+                buttonText = "Отключение..."
             )
         }
 
@@ -489,7 +489,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
         scannerJob = null
         bestMethodJob?.cancel()
         bestMethodJob = null
-        _scanState.update { it.copy(isRunning = false, mode = "active_profile", summary = if (it.mode == "auto_connecting" || it.mode == "connected") "اتصال قطع شد — آماده اسکن مجدد" else it.summary) }
+        _scanState.update { it.copy(isRunning = false, mode = "active_profile", summary = if (it.mode == "auto_connecting" || it.mode == "connected") "Соединение отключено. Готово к повторной проверке." else it.summary) }
         NativeOobBridge.stopEnterpriseRawInCCore()
 
         scope.launch(Dispatchers.IO) {
@@ -517,9 +517,9 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                         uiPhase = "IDLE",
                         isConnecting = false,
                         isConnected = false,
-                        statusHeadline = "آماده اتصال",
-                        statusDetail = "تونل با موفقیت قطع شد.",
-                        buttonText = "اتصال",
+                        statusHeadline = "Готово к подключению",
+                        statusDetail = "Туннель отключён.",
+                        buttonText = "Подключить",
                         uptimeLabel = "00:00:00",
                         rxRateKbps = 0f,
                         txRateKbps = 0f,
@@ -696,7 +696,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                 readClipboardText()
             }
             if (text.isBlank()) {
-                appendLog("کلیپ‌بورد خالی است.")
+                appendLog("Буфер обмена пуст.")
             } else {
                 importConfigs(text)
             }
@@ -1021,7 +1021,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
             .toList()
 
         if (extractedUrls.isEmpty()) {
-            return SubUpsertResult(summary = "لینک اشتراک معتبری یافت نشد.")
+            return SubUpsertResult(summary = "Корректная ссылка подписки не найдена.")
         }
 
         val current = _subscriptions.value.toMutableList()
@@ -1085,12 +1085,12 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
         saveSubscriptionsToDisk()
 
         val summary = when {
-            extractedUrls.size == 1 && updatedCount == 1 -> "این ساب قبلاً اضافه شده، به‌روزرسانی شد."
-            extractedUrls.size == 1 && addedCount == 1 -> "اشتراک اضافه شد؛ در حال دریافت کانفیگ‌ها..."
-            addedCount > 0 && updatedCount > 0 -> "$addedCount ساب اضافه شد، $updatedCount تا از قبل بود (به‌روزرسانی شد)."
-            addedCount > 0 -> "$addedCount ساب جدید اضافه شد؛ در حال دریافت..."
-            updatedCount > 0 -> "$updatedCount ساب از قبل موجود بود و به‌روزرسانی شد."
-            else -> "تغییری اعمال نشد."
+            extractedUrls.size == 1 && updatedCount == 1 -> "Эта подписка уже добавлена и обновлена."
+            extractedUrls.size == 1 && addedCount == 1 -> "Подписка добавлена. Загрузка профилей..."
+            addedCount > 0 && updatedCount > 0 -> "Добавлено подписок: $addedCount, ранее существовало и обновлено: $updatedCount."
+            addedCount > 0 -> "Добавлено новых подписок: $addedCount. Загрузка..."
+            updatedCount > 0 -> "Обновлено ранее добавленных подписок: $updatedCount."
+            else -> "Изменений нет."
         }
         appendLog("[Sub] $summary")
 
@@ -1117,11 +1117,11 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
         enabled: Boolean
     ): SubUpsertResult {
         val cleanUrl = url.trim()
-        if (cleanUrl.isEmpty()) return SubUpsertResult(summary = "لینک اشتراک نمی‌تواند خالی باشد.")
+        if (cleanUrl.isEmpty()) return SubUpsertResult(summary = "Ссылка подписки не может быть пустой.")
         val normUrl = normalizeSubscriptionUrl(cleanUrl)
         val current = _subscriptions.value.toMutableList()
         val idx = current.indexOfFirst { it.id == subId }
-        if (idx < 0) return SubUpsertResult(summary = "اشتراک مورد نظر پیدا نشد.")
+        if (idx < 0) return SubUpsertResult(summary = "Подписка не найдена.")
 
         // Check if edited URL collides with ANOTHER existing subscription's normalized URL
         val dupIdx = current.indexOfFirst { other ->
@@ -1148,7 +1148,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
             return SubUpsertResult(
                 updatedCount = 1,
                 targetSubId = target.id,
-                summary = "این لینک قبلاً در لیست بود؛ با ساب موجود ادغام و به‌روزرسانی شد."
+                summary = "Эта ссылка уже была в списке. Данные объединены с существующей подпиской и обновлены."
             )
         }
 
@@ -1177,7 +1177,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
         }
         if (enabled) refreshSubscriptionById(subId)
         appendLog("[Sub] تنظیمات اشتراک '$finalTitle' ذخیره شد.")
-        return SubUpsertResult(updatedCount = 1, targetSubId = subId, summary = "تنظیمات اشتراک ذخیره و به‌روزرسانی شد.")
+        return SubUpsertResult(updatedCount = 1, targetSubId = subId, summary = "Настройки подписки сохранены и обновлены.")
     }
 
     override fun refreshSubscriptionById(subId: String) {
@@ -1610,7 +1610,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
         _scanState.update {
             it.copy(
                 isRunning = false,
-                summary = "اسکن متوقف شد"
+                summary = "Проверка остановлена"
             )
         }
         appendLog("Scanner stopped.")
@@ -1724,13 +1724,13 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
             bestMethodJob?.cancel()
             bestMethodJob = null
             _isFindingBestMethod.value = false
-            _autoMethodStatus.value = "جستجوی متد متوقف شد."
+            _autoMethodStatus.value = "Поиск метода остановлен."
             return
         }
         bestMethodJob?.cancel()
         bestMethodJob = scope.launch {
             _isFindingBestMethod.value = true
-            _autoMethodStatus.value = "در حال آماده‌سازی تست متدها..."
+            _autoMethodStatus.value = "Подготовка к проверке методов..."
             try {
                 pipelineMutex.withLock {
                     val candidateProfile: ProfileItem? = _profiles.value.getOrNull(
@@ -1738,7 +1738,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                     ) ?: _profiles.value.firstOrNull() ?: syncInternalOfficialAutoPoolSuspend().firstOrNull()
 
                     val targetProfile = candidateProfile ?: run {
-                        _autoMethodStatus.value = "ابتدا یک کانفیگ در بخش کانفیگ‌ها اضافه کنید."
+                        _autoMethodStatus.value = "Сначала добавьте профиль на вкладке «Профили»."
                         return@withLock
                     }
 
@@ -1752,7 +1752,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                     val session = try {
                         UriConfigCodec.compileXraySession(targetProfile, cfg, 0, 0, 0, forceLogSilent = true)
                     } catch (e: Throwable) {
-                        _autoMethodStatus.value = "خطا در کانفیگ انتخابی: ${e.message}"
+                        _autoMethodStatus.value = "Ошибка выбранного профиля: ${e.message}"
                         return@withLock
                     }
 
@@ -1775,14 +1775,14 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                     try {
                         bridge.start()
                         if (!xrayCoreManager.startCore(session.configJson)) {
-                            _autoMethodStatus.value = "خطا در اجرای هسته Xray"
+                            _autoMethodStatus.value = "Ошибка запуска ядра Xray"
                             return@withLock
                         }
                         delay(150L)
 
                         for ((idx, vec) in vectors.withIndex()) {
                             if (!isActive) break
-                            _autoMethodStatus.value = "تست ${vec.vectorId} (${idx + 1} از ${vectors.size})..."
+                            _autoMethodStatus.value = "Проверка ${vec.vectorId} (${idx + 1} из ${vectors.size})..."
                             bridge.updateVector(vec, cfg.forwardStrideBytes, cfg.strideJitterBytes)
                             bridge.dropActiveConnections()
 
@@ -1803,11 +1803,11 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                     if (bestId.isNotEmpty()) {
                         updateSettings(_settings.value.copy(manualVectorId = bestId))
                         updateProfileStatus(targetProfile.uid, bestId, bestMs.toInt(), "VERIFIED")
-                        _autoMethodStatus.value = "بهترین متد انتخاب شد: $bestId (${bestMs} ms)"
+                        _autoMethodStatus.value = "Выбран лучший метод: $bestId (${bestMs} мс)"
                         saveSettingsToDisk()
                         appendLog("Auto-selected best method in settings: $bestId (${bestMs}ms)")
                     } else {
-                        _autoMethodStatus.value = "متد فعالی روی این کانفیگ پاسخ نداد."
+                        _autoMethodStatus.value = "Ни один метод не ответил на этом профиле."
                     }
                 }
             } finally {
@@ -1886,12 +1886,12 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
 
     override fun refreshSubnetsFromGithub() {
         scope.launch {
-            _cleanIpState.update { it.copy(summary = "در حال دریافت ساب‌نت‌ها از گیت‌هاب...") }
+            _cleanIpState.update { it.copy(summary = "Загрузка подсетей из GitHub...") }
             val list = cleanIpEngine.fetchCategorizedSubnetsFromGithub(_settings.value.subnetsRepoUrl).values.flatten().also { _cleanIpState.update { st -> st.copy(availableDatacenters = cleanIpEngine.getAvailableDatacenterTags()) } }
             _cleanIpState.update {
                 it.copy(
                     loadedSubnetsCount = list.size,
-                    summary = "${list.size} ساب‌نت آماده از مخزن گیت‌هاب بارگذاری شد"
+                    summary = "Загружено подсетей из набора GitHub: ${list.size}."
                 )
             }
             appendLog("Loaded ${list.size} Clean-IP subnet(s) from GitHub.")
@@ -1919,19 +1919,19 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                 try {
                     val m = FinalMaskFragmentEngine.parseFinalmask(activeFinalmaskJson)
                     if (m.isEmpty()) {
-                        _cleanIpState.update { it.copy(isRunning = false, percent = 0, summary = "خطا در FinalMask: ماسک fragment یافت نشد.") }
+                        _cleanIpState.update { it.copy(isRunning = false, percent = 0, summary = "Ошибка FinalMask: не найден шаблон фрагментации.") }
                         return@launch
                     }
                     m
                 } catch (e: Throwable) {
-                    _cleanIpState.update { it.copy(isRunning = false, percent = 0, summary = "خطا در FinalMask: ${e.message ?: "JSON نامعتبر"}") }
+                    _cleanIpState.update { it.copy(isRunning = false, percent = 0, summary = "Ошибка FinalMask: ${e.message ?: "некорректный JSON"}") }
                     return@launch
                 }
             } else emptyList()
 
             _cleanIpHits.value = emptyList()
             _cleanIpLogs.value = emptyList()
-            appendCleanIpLog("شروع اسکن DC=$dcTag | پورت‌ها: ${ports.joinToString(",")} | SNI: ${options.customSni.ifBlank { "خودکار" }}")
+            appendCleanIpLog("Начало проверки DC=$dcTag | порты: ${ports.joinToString(",")} | SNI: ${options.customSni.ifBlank { "автоматически" }}")
             _cleanIpState.update {
                 it.copy(
                     isRunning = true,
@@ -1942,7 +1942,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                     customSni = options.customSni.trim(),
                     gentleMode = options.gentleMode,
                     percent = 2,
-                    summary = "آماده‌سازی اسکن [${CleanIpScannerEngine.datacenterDisplayName(dcTag)}]..."
+                    summary = "Подготовка проверки [${CleanIpScannerEngine.datacenterDisplayName(dcTag)}]..."
                 )
             }
 
@@ -2000,7 +2000,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                 }
 
                 if (candidates.isEmpty()) {
-                    _cleanIpState.update { it.copy(isRunning = false, percent = 0, summary = "هیچ IP یا رنجی برای اسکن پیدا نشد.") }
+                    _cleanIpState.update { it.copy(isRunning = false, percent = 0, summary = "Не найдено IP-адресов или диапазонов для проверки.") }
                     return@launch
                 }
 
@@ -2018,18 +2018,18 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                     dcTag in setOf("CLOUDFLARE", "ARVAN", "ALL")
                 val needStage3 = options.enableSpeedTest
 
-                appendCleanIpLog("آماده‌سازی ${candidates.size} کاندیدا از ${subnets.size} رنج (توزیع متوازن Round-Robin)")
+                appendCleanIpLog("Подготовлено кандидатов: ${candidates.size} из диапазонов: ${subnets.size} (равномерное распределение Round-Robin).")
                 if (previewPlan.ignoredNotes.isNotEmpty()) {
-                    val gNote = previewPlan.ignoredNotes.joinToString("، ")
+                    val gNote = previewPlan.ignoredNotes.joinToString("; ")
                     appendLog("[ProScanner] Auto-ignored incompatible guards for $dcTag: $gNote")
-                    appendCleanIpLog("سازگاری خودکار CDN: نادیده‌گرفتن $gNote")
+                    appendCleanIpLog("Автоматическая совместимость с CDN: исключено — $gNote")
                 }
 
                 _cleanIpState.update {
                     it.copy(
                         loadedSubnetsCount = subnets.size + explicitTargets.size,
                         percent = 5,
-                        summary = "مرحله ۱ (TCP+TLS) • ${candidates.size} کاندیدا..."
+                        summary = "Этап 1 (TCP+TLS) • кандидатов: ${candidates.size}..."
                     )
                 }
 
@@ -2087,10 +2087,10 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                                         if (r1.ok) {
                                             stage1Wins.add(Stage1Winner(ip, port, cidr, r1))
                                             if (stage1Wins.size <= 12 || stage1Wins.size % 10 == 0) {
-                                                appendCleanIpLog("✓ سالم: $ip:$port (${r1.latencyMs}ms | TCP:${r1.tcpMs} TLS:${r1.tlsMs})")
+                                                appendCleanIpLog("✓ Рабочий: $ip:$port (${r1.latencyMs} мс | TCP:${r1.tcpMs} TLS:${r1.tlsMs})")
                                             }
                                         } else if (s1Done <= 6) {
-                                            appendCleanIpLog("✗ رد $ip:$port -> ${r1.note.ifBlank { "Timeout" }}")
+                                            appendCleanIpLog("✗ Отклонён $ip:$port -> ${r1.note.ifBlank { "тайм-аут" }}")
                                         }
                                         val pctEnd = if (needStage2 || needStage3) 45 else 98
                                         val pct = (5 + ((s1Done * (pctEnd - 5)) / totalCand.coerceAtLeast(1))).coerceIn(5, pctEnd)
@@ -2098,7 +2098,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                                             _cleanIpState.update {
                                                 it.copy(
                                                     percent = pct,
-                                                    summary = "مرحله ۱: $s1Done/$totalCand • سالم: ${stage1Wins.size}"
+                                                    summary = "Этап 1: $s1Done/$totalCand • рабочих: ${stage1Wins.size}"
                                                 )
                                             }
                                             if (!needStage2 && !needStage3) {
@@ -2114,7 +2114,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
 
                 val s1Sorted = synchronized(stage1Wins) { stage1Wins.sortedBy { it.res.latencyMs } }
                 if (s1Sorted.isEmpty()) {
-                    _cleanIpState.update { it.copy(isRunning = false, percent = 100, summary = "هیچ IP پاسخگویی یافت نشد.") }
+                    _cleanIpState.update { it.copy(isRunning = false, percent = 100, summary = "Не найдено отвечающих IP-адресов.") }
                     return@launch
                 }
 
@@ -2125,7 +2125,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                         it.copy(
                             isRunning = false,
                             percent = 100,
-                            summary = "اسکن کامل شد: ${finalHits.size} IP سالم (بهترین: ${finalHits.first().latencyMs}ms)"
+                            summary = "Проверка завершена: рабочих IP — ${finalHits.size} (лучший: ${finalHits.first().latencyMs} мс)."
                         )
                     }
                     return@launch
@@ -2136,7 +2136,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                 val stage2Hits = java.util.Collections.synchronizedList(ArrayList<CleanIpHit>())
 
                 if (needStage2) {
-                    _cleanIpState.update { it.copy(percent = 46, summary = "مرحله ۲: اعتبارسنجی عمیق روی ${stage2Input.size} IP...") }
+                    _cleanIpState.update { it.copy(percent = 46, summary = "Этап 2: углублённая проверка IP-адресов: ${stage2Input.size}...") }
                     val s2Sem = kotlinx.coroutines.sync.Semaphore(effWorkers.coerceIn(1, 10))
                     var s2Done = 0
                     val s2Total = stage2Input.size
@@ -2178,7 +2178,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                                             _cleanIpState.update {
                                                 it.copy(
                                                     percent = pct,
-                                                    summary = "مرحله ۲: $s2Done/$s2Total • تاییدشده: ${stage2Hits.size}"
+                                                    summary = "Этап 2: $s2Done/$s2Total • подтверждено: ${stage2Hits.size}"
                                                 )
                                             }
                                             if (!needStage3) {
@@ -2196,7 +2196,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
 
                 val s2Sorted = synchronized(stage2Hits) { stage2Hits.sortedBy { it.latencyMs } }
                 if (s2Sorted.isEmpty()) {
-                    _cleanIpState.update { it.copy(isRunning = false, percent = 100, summary = "مرحله ۲: هیچ IP شرط‌های فعال را پاس نکرد.") }
+                    _cleanIpState.update { it.copy(isRunning = false, percent = 100, summary = "Этап 2: ни один IP не прошёл активные условия.") }
                     return@launch
                 }
 
@@ -2207,7 +2207,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                         it.copy(
                             isRunning = false,
                             percent = 100,
-                            summary = "اسکن کامل شد: ${finalHits.size} IP تاییدشده (بهترین: ${finalHits.first().latencyMs}ms)"
+                            summary = "Проверка завершена: подтверждённых IP — ${finalHits.size} (лучший: ${finalHits.first().latencyMs} мс)."
                         )
                     }
                     return@launch
@@ -2223,7 +2223,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                     _cleanIpState.update {
                         it.copy(
                             percent = 73,
-                            summary = "مرحله ۳: تست سرعت با کانفیگ (${maxDlKb}KB↓ / ${maxUlKb}KB↑) روی ${speedTargetPool.size} IP..."
+                            summary = "Этап 3: проверка скорости через профиль (${maxDlKb} КБ↓ / ${maxUlKb} КБ↑) для IP: ${speedTargetPool.size}..."
                         )
                     }
                     val cfg = _settings.value
@@ -2291,7 +2291,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                                                                 uploadKbps = sp.uploadKbps,
                                                                 dlBytes = sp.dlBytes,
                                                                 ulBytes = sp.ulBytes,
-                                                                speedSource = "کانفیگ: ${selectedConfig.name.take(20)}",
+                                                                speedSource = "Профиль: ${selectedConfig.name.take(20)}",
                                                                 stagePassed = 3,
                                                                 scanNote = sp.note
                                                             )
@@ -2309,7 +2309,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                                                         s3Done++
                                                         val pct = (73 + ((s3Done * 25) / s3Total.coerceAtLeast(1))).coerceIn(73, 98)
                                                         _cleanIpState.update {
-                                                            it.copy(percent = pct, summary = "مرحله ۳ (کانفیگ): $s3Done/$s3Total • سالم: ${s3Winners.size}")
+                                                            it.copy(percent = pct, summary = "Этап 3 (профиль): $s3Done/$s3Total • рабочих: ${s3Winners.size}")
                                                         }
                                                     }
                                                 }
@@ -2329,7 +2329,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                     _cleanIpState.update {
                         it.copy(
                             percent = 73,
-                            summary = "مرحله ۳: تست دیتافلو (${maxDlKb}KB↓ / ${maxUlKb}KB↑) روی ${speedTargetPool.size} IP..."
+                            summary = "Этап 3: проверка фактического трафика (${maxDlKb} КБ↓ / ${maxUlKb} КБ↑) для IP: ${speedTargetPool.size}..."
                         )
                     }
                     val s3Sem = kotlinx.coroutines.sync.Semaphore(4)
@@ -2360,7 +2360,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                                                         uploadKbps = sp.uploadKbps,
                                                         dlBytes = sp.dlBytes,
                                                         ulBytes = sp.ulBytes,
-                                                        speedSource = "مستقیم لبه",
+                                                        speedSource = "Напрямую через узел CDN",
                                                         stagePassed = 3,
                                                         scanNote = sp.note
                                                     )
@@ -2371,7 +2371,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                                             }
                                             val pct = (73 + ((s3Done * 25) / s3Total.coerceAtLeast(1))).coerceIn(73, 98)
                                             _cleanIpState.update {
-                                                it.copy(percent = pct, summary = "مرحله ۳: $s3Done/$s3Total • دیتافلو سالم: ${s3Winners.size}")
+                                                it.copy(percent = pct, summary = "Этап 3: $s3Done/$s3Total • трафик проходит: ${s3Winners.size}")
                                             }
                                         }
                                     }
@@ -2391,16 +2391,16 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                         percent = 100,
                         summary = if (finalSpeedHits.isNotEmpty()) {
                             val top = finalSpeedHits.first()
-                            "کامل شد: ${finalSpeedHits.size} IP با دیتافلو واقعی (بهترین: ${top.latencyMs}ms • ↓${"%.0f".format(Locale.US, top.downloadKbps)} ↑${"%.0f".format(Locale.US, top.uploadKbps)} KB/s)"
+                            "Завершено: IP с реальным трафиком — ${finalSpeedHits.size} (лучший: ${top.latencyMs} мс • ↓${"%.0f".format(Locale.US, top.downloadKbps)} ↑${"%.0f".format(Locale.US, top.uploadKbps)} КБ/с)"
                         } else {
-                            "مرحله ۳: هیچ IP دیتافلو واقعی نداد."
+                            "Этап 3: ни один IP не передал реальный трафик."
                         }
                     )
                 }
             } catch (_: CancellationException) {
-                _cleanIpState.update { it.copy(isRunning = false, summary = "اسکن IP متوقف شد.") }
+                _cleanIpState.update { it.copy(isRunning = false, summary = "Проверка IP остановлена.") }
             } catch (t: Throwable) {
-                _cleanIpState.update { it.copy(isRunning = false, summary = "خطا در اسکنر: ${t.javaClass.simpleName}") }
+                _cleanIpState.update { it.copy(isRunning = false, summary = "Ошибка сканера: ${t.javaClass.simpleName}") }
             } finally {
                 _cleanIpState.update { it.copy(isRunning = false) }
             }
@@ -2438,7 +2438,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                     customSni = customSni.trim(),
                     gentleMode = gentleMode,
                     percent = 2,
-                    summary = "آماده‌سازی اسکن [${CleanIpScannerEngine.datacenterDisplayName(dcTag)}]..."
+                    summary = "Подготовка проверки [${CleanIpScannerEngine.datacenterDisplayName(dcTag)}]..."
                 )
             }
             try {
@@ -2468,18 +2468,18 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                 }
 
                 val targetDesc = buildString {
-                    if (explicitTargets.isNotEmpty()) append("${explicitTargets.size} آی‌پی مستقیم")
+                    if (explicitTargets.isNotEmpty()) append("IP-адресов для прямой проверки: ${explicitTargets.size}")
                     if (subnets.isNotEmpty()) {
                         if (isNotEmpty()) append(" + ")
-                        append("${subnets.size} رنج")
+                        append("диапазонов: ${subnets.size}")
                     }
-                }.ifBlank { "پیش‌فرض" }
+                }.ifBlank { "по умолчанию" }
 
                 val modeTag = if (gentleMode) "Gentle(W=$effWorkers,D=${effDelay}ms)" else "Normal(W=$effWorkers)"
                 _cleanIpState.update {
                     it.copy(
                         loadedSubnetsCount = subnets.size + explicitTargets.size,
-                        summary = "اسکن $modeTag • $targetDesc • پورت ${ports.joinToString(",")}"
+                        summary = "Проверка $modeTag • $targetDesc • порт ${ports.joinToString(",")}"
                     )
                 }
                 appendLog("[IP-Scanner] DC=$dcTag | Mode=$modeTag | Targets=$targetDesc | Ports=${ports.joinToString(",")} | Timeout=${timeoutMs}ms | Probes=$probeCount")
@@ -2501,7 +2501,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                         _cleanIpState.update { st ->
                             st.copy(
                                 percent = pct,
-                                summary = "تست‌شده: $tested/$total  •  سالم: $hits  •  $modeTag"
+                                summary = "Проверено: $tested/$total • рабочих: $hits • $modeTag"
                             )
                         }
                     },
@@ -2515,15 +2515,15 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                         isRunning = false,
                         percent = 100,
                         summary = if (results.isNotEmpty()) {
-                            "اسکن کامل شد: ${results.size} آی‌پی سالم (بهترین: ${results.first().platform} • ${results.first().latencyMs}ms)"
+                            "Проверка завершена: рабочих IP — ${results.size} (лучший: ${results.first().platform} • ${results.first().latencyMs} мс)."
                         } else {
-                            "آی‌پی پاسخگویی یافت نشد؛ Gentle Mode یا پورت/رنج را بررسی کنید."
+                            "Отвечающие IP не найдены. Проверьте Gentle Mode, порт или диапазон."
                         }
                     )
                 }
                 appendLog("[IP-Scanner] پایان اسکن [$dcTag]: ${results.size} آی‌پی سالم تایید شد.")
             } catch (_: CancellationException) {
-                _cleanIpState.update { it.copy(isRunning = false, summary = "اسکن IP متوقف شد.") }
+                _cleanIpState.update { it.copy(isRunning = false, summary = "Проверка IP остановлена.") }
             } finally {
                 _cleanIpState.update { it.copy(isRunning = false) }
             }
@@ -2544,7 +2544,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                     sourceMode = sourceMode,
                     port = port,
                     percent = 1,
-                    summary = "در حال آماده‌سازی رنج‌های اسکن..."
+                    summary = "Подготовка диапазонов для проверки..."
                 )
             }
             try {
@@ -2556,7 +2556,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                 _cleanIpState.update {
                     it.copy(
                         loadedSubnetsCount = subnets.size,
-                        summary = "اسکن موازی روی ${subnets.size} رنج ساب‌نت (پورت $port)..."
+                        summary = "Параллельная проверка подсетей: ${subnets.size} диапазонов (порт $port)..."
                     )
                 }
                 appendLog("Clean-IP scan started (${subnets.size} subnet ranges, port $port)...")
@@ -2570,7 +2570,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                         _cleanIpState.update { st ->
                             st.copy(
                                 percent = pct,
-                                summary = "تست‌شده: $tested/$total  •  آی‌پی سالم: $hits"
+                                summary = "Проверено: $tested/$total • рабочих IP: $hits"
                             )
                         }
                     },
@@ -2584,15 +2584,15 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                         isRunning = false,
                         percent = 100,
                         summary = if (results.isNotEmpty()) {
-                            "اسکن کامل شد: ${results.size} آی‌پی تمیز کلادفلر پیدا شد (بهترین: ${results.first().latencyMs}ms)"
+                            "Проверка завершена: найдено рабочих IP Cloudflare — ${results.size} (лучший: ${results.first().latencyMs} мс)."
                         } else {
-                            "در این دور آی‌پی تمیزی پاسخ نداد؛ دوباره اسکن کنید یا پورت را تغییر دهید."
+                            "В этом цикле рабочие IP не ответили. Повторите проверку или измените порт."
                         }
                     )
                 }
                 appendLog("Clean-IP scan finished: ${results.size} clean IP(s) verified.")
             } catch (_: CancellationException) {
-                _cleanIpState.update { it.copy(isRunning = false, summary = "اسکن IP متوقف شد.") }
+                _cleanIpState.update { it.copy(isRunning = false, summary = "Проверка IP остановлена.") }
             } finally {
                 _cleanIpState.update { it.copy(isRunning = false) }
             }
@@ -2602,7 +2602,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
     override fun stopCleanIpScan() {
         cleanIpScanJob?.cancel()
         cleanIpScanJob = null
-        _cleanIpState.update { it.copy(isRunning = false, summary = "اسکن IP متوقف شد.") }
+        _cleanIpState.update { it.copy(isRunning = false, summary = "Проверка IP остановлена.") }
     }
 
     override fun applyCleanIpsToTargets(
@@ -2685,7 +2685,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
             _taskProgress.value = TaskProgressState(
                 active = true,
                 percent = 25,
-                message = "در حال شکار $cloneCount آی‌پی تمیز برای «${target.name}»..."
+                message = "Поиск рабочих IP ($cloneCount) для «${target.name}»..."
             )
             val hits = cleanIpEngine.quickFindBestCleanIps(port = port, neededCount = cloneCount.coerceIn(1, 12))
             if (hits.isEmpty()) {
@@ -2733,7 +2733,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                     isRunning = false,
                     mode = "active_profile",
                     percent = 0,
-                    summary = "ابتدا در بخش کانفیگ‌ها حداقل یک کانفیگ وارد کنید"
+                    summary = "Сначала добавьте хотя бы один профиль на вкладке «Профили»."
                 )
                 return@launch
             }
@@ -2744,9 +2744,9 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                 mode = "active_profile",
                 percent = 4,
                 summary = if (targets.size == 1) {
-                    "اسکن موازی روی «${targets.first().second.name}»..."
+                    "Параллельная проверка профиля «${targets.first().second.name}»..."
                 } else {
-                    "اسکن موازی آزمایشگاه روی ${targets.size} کانفیگ..."
+                    "Параллельная проверка лабораторией профилей: ${targets.size}..."
                 }
             )
 
@@ -2826,7 +2826,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                                 val waveLabel = waveVecs.joinToString("/") { it.vectorId }
                                 _scanState.value = _scanState.value.copy(
                                     percent = pct,
-                                    summary = "موج ${wIdx + 1}/${waves.size}: تست همزمان [$waveLabel]..."
+                                    summary = "Волна ${wIdx + 1}/${waves.size}: параллельная проверка [$waveLabel]..."
                                 )
 
                                 val laneSpecs = waveVecs.map { prof to activeEp }
@@ -2989,7 +2989,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                         isRunning = false,
                         mode = "auto_connecting",
                         percent = 100,
-                        summary = "⚡ برنده: $wVec (${bestRow?.tunnelMs ?: 0}ms) — در حال اتصال خودکار؛ کلیک نکنید..."
+                        summary = "⚡ Победитель: $wVec (${bestRow?.tunnelMs ?: 0} мс) — выполняется автоподключение, не нажимайте..."
                     )
                     appendLog("[DPI-Lab] اتصال خودکار به بهترین متد تاییدشده ($wVec) آغاز شد...")
                     delay(350L)
@@ -3000,14 +3000,14 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                         mode = "active_profile",
                         percent = 100,
                         summary = if (finalRanked.isNotEmpty()) {
-                            "برنده آزمایشگاه: ${finalRanked.first().boundVector} (${finalRanked.first().tunnelMs}ms • UL ${formatByteRate(finalRanked.first().uploadKbps)}) — ${finalRanked.size} متد فعال"
+                            "Победитель лаборатории: ${finalRanked.first().boundVector} (${finalRanked.first().tunnelMs} мс • отдача ${formatByteRate(finalRanked.first().uploadKbps)}) — рабочих методов: ${finalRanked.size}"
                         } else {
-                            "متد فعالی از تست ۱۶۰KB دانلود عبور نکرد."
+                            "Ни один метод не прошёл проверку загрузкой 160 КБ."
                         }
                     )
                 }
             } catch (_: CancellationException) {
-                _scanState.value = _scanState.value.copy(isRunning = false, summary = "اسکن توسط کاربر متوقف شد.")
+                _scanState.value = _scanState.value.copy(isRunning = false, summary = "Проверка остановлена пользователем.")
             } finally {
                 xrayCoreManager.probeSilentMode = false
                 if (_scanState.value.mode != "auto_connecting") {
@@ -3137,8 +3137,8 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                     activeProtocol = protoUp,
                     activeVectorId = if (isEnterpriseNode) "RAW" else "RAW-V2RAY",
                     activeVectorName = modeLabel,
-                    statusHeadline = "در حال اتصال خام $protoUp...",
-                    statusDetail = "برقراری ارتباط مستقیم بدون متد و بدون فرگمنت..."
+                    statusHeadline = "Прямое подключение ($protoUp)...",
+                    statusDetail = "Установка прямого соединения без дополнительных методов и фрагментации..."
                 )
             }
             appendLog("[$protoUp] شروع اتصال خام ($modeLabel) به '${rawNode.name}' ($rawHost:${rawNode.port})...")
@@ -3162,7 +3162,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
             _telemetry.update {
                 it.copy(
                     progressPercent = 75,
-                    statusDetail = "راه‌اندازی سرویس AlanTUN و هسته شبکه..."
+                    statusDetail = "Запуск службы AlanTUN и сетевого ядра..."
                 )
             }
 
@@ -3189,9 +3189,9 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                 .ifBlank { rawNode.host.ifBlank { rawNode.originalHost } }
             val tcpMs = cleanIpEngine.fastTcpPingBlocking(targetHost, rawNode.port, 1200)
             if (tcpMs >= 0 && isGenValid(gen)) {
-                updateStageState(2, "DONE", "پینگ سرور: ${tcpMs}ms", "${tcpMs}ms")
-                updateStageState(3, "DONE", "هسته Xray v26 آماده", "XRAY")
-                updateStageState(4, "DONE", "قفل مستقیم متد انتخابی: ${pinnedVec.vectorId}", pinnedVec.vectorId)
+                updateStageState(2, "DONE", "Задержка до сервера: ${tcpMs} мс", "${tcpMs}ms")
+                updateStageState(3, "DONE", "Ядро Xray v26 готово", "XRAY")
+                updateStageState(4, "DONE", "Закреплён выбранный метод: ${pinnedVec.vectorId}", pinnedVec.vectorId)
                 finalizeAndLockWinnerUnlocked(
                     gen = gen,
                     baseNode = rawNode,
@@ -3216,8 +3216,8 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
             val tcpMs = cleanIpEngine.fastTcpPingBlocking(ep, rawNode.port, 1150)
             if (tcpMs < 0) continue
 
-            updateStageState(2, "DONE", "پینگ TCP: ${tcpMs}ms", "${tcpMs}ms")
-            updateStageState(3, "DONE", "هسته ۶ مسیره موازی Xray v26 آماده", "6-LANE")
+            updateStageState(2, "DONE", "Задержка TCP: ${tcpMs} мс", "${tcpMs}ms")
+            updateStageState(3, "DONE", "Шестиканальное параллельное ядро Xray v26 готово", "6-LANE")
 
             // Split vectors into parallel waves of up to 6 simultaneous lanes!
             val waves = balancedPlan.chunked(6)
@@ -3228,10 +3228,10 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                 _telemetry.update {
                     it.copy(
                         progressPercent = pct,
-                        statusDetail = "مسابقه موازی [$vecLabels] روی $dispName..."
+                        statusDetail = "Параллельное сравнение [$vecLabels] на $dispName..."
                     )
                 }
-                updateStageState(5, "ACTIVE", "تست همزمان ${waveVecs.size} متد روی $dispName", waveVecs.first().vectorId)
+                updateStageState(5, "ACTIVE", "Одновременная проверка методов (${waveVecs.size}) на $dispName", waveVecs.first().vectorId)
 
                 val laneSpecs = waveVecs.map { rawNode to ep }
                 val multiSession = try {
@@ -3381,9 +3381,9 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
             _selectedIndex.value = -1
         }
 
-        updateStageState(5, "DONE", "برنده: ${runtimeProfile.name}", vec.vectorId)
-        updateStageState(6, "DONE", "سلامت تونل تایید شد (${pingMs}ms)", "${pingMs}ms")
-        updateStageState(7, "ACTIVE", "راه‌اندازی تونل سراسری AlanTUN...", "TUN")
+        updateStageState(5, "DONE", "Победитель: ${runtimeProfile.name}", vec.vectorId)
+        updateStageState(6, "DONE", "Работоспособность туннеля подтверждена (${pingMs} мс)", "${pingMs}ms")
+        updateStageState(7, "ACTIVE", "Запуск системного туннеля AlanTUN...", "TUN")
 
         launchLockedProfileUnlocked(gen, runtimeProfile, vec, pingMs)
 
@@ -3412,7 +3412,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
         val targetBanner = if (targetSpec != null && targetCountry != "AUTO") {
             "${targetSpec.flagEmoji} ${targetSpec.nameFa}"
         } else {
-            "سریع‌ترین لوکیشن"
+            "Самое быстрое расположение"
         }
 
         _engineState.value = EngineState.HUNTING_BEST
@@ -3425,16 +3425,16 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                 isConnecting = true,
                 isConnected = false,
                 progressPercent = 8,
-                statusHeadline = "اتصال خودکار ($targetBanner)...",
-                statusDetail = "دریافت سرورهای ریپازیتوری هوشمند گیت‌هاب..."
+                statusHeadline = "Автоподключение ($targetBanner)...",
+                statusDetail = "Загрузка серверов из интеллектуального репозитория GitHub..."
             )
         }
-        updateStageState(1, "ACTIVE", "دریافت ریپازیتوری گیت‌هاب ($targetBanner)...", targetCountry)
-        _taskProgress.value = TaskProgressState(active = true, percent = 8, message = "دریافت ریپازیتوری ($targetBanner)...")
+        updateStageState(1, "ACTIVE", "Загрузка репозитория GitHub ($targetBanner)...", targetCountry)
+        _taskProgress.value = TaskProgressState(active = true, percent = 8, message = "Загрузка репозитория ($targetBanner)...")
 
         val repoNodes = syncInternalOfficialAutoPoolSuspend()
         if (repoNodes.isEmpty()) {
-            updateStageState(1, "FAILED", "ریپازیتوری خودکار در دسترس نیست", "ERR")
+            updateStageState(1, "FAILED", "Автоматический репозиторий недоступен", "ERR")
             _engineState.value = EngineState.ERROR
             _taskProgress.value = TaskProgressState(active = false)
             _telemetry.update {
@@ -3442,8 +3442,8 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                     uiPhase = "ERROR",
                     isConnecting = false,
                     isConnected = false,
-                    statusHeadline = "ریپازیتوری خودکار در دسترس نیست",
-                    statusDetail = "اینترنت خود را بررسی کنید و دوباره تلاش کنید."
+                    statusHeadline = "Автоматический репозиторий недоступен",
+                    statusDetail = "Проверьте подключение к интернету и повторите попытку."
                 )
             }
             return
@@ -3462,7 +3462,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
             repoNodes
         }
 
-        updateStageState(1, "DONE", "${detectNetworkOperatorLabel()} • ${activePool.size} سرور ($targetBanner)", "${activePool.size}")
+        updateStageState(1, "DONE", "${detectNetworkOperatorLabel()} • серверов: ${activePool.size} ($targetBanner)", "${activePool.size}")
 
         // Step 1: Fast-Resume on top prior verified winner matching target country
         val priorWinners = activePool
@@ -3482,7 +3482,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
         val portEdgeCache = HashMap<Int, List<String>>()
         val cdnPorts = allNodes.filter { cleanIpEngine.isCloudflareEdgeProfile(it) }.map { it.port }.distinct().sorted()
         if (_settings.value.autoCleanIpForCf && cdnPorts.isNotEmpty()) {
-            updateStageState(2, "ACTIVE", "کشف لبه‌های تمیز CDN...", "EDGE")
+            updateStageState(2, "ACTIVE", "Поиск рабочих узлов CDN...", "EDGE")
             for (pNum in cdnPorts.take(2)) {
                 if (!isGenValid(gen)) return
                 val edges = cleanIpEngine.quickFindBestCleanIps(port = pNum, neededCount = 2, sampleCount = 28)
@@ -3493,8 +3493,8 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
         }
 
         if (!isGenValid(gen)) return
-        updateStageState(2, "ACTIVE", "غربالگری موازی TCP روی ${allNodes.size} سرور ($targetBanner)...", "SCAN")
-        _telemetry.update { it.copy(progressPercent = 28, statusDetail = "غربالگری موازی ${allNodes.size} سرور ($targetBanner)...") }
+        updateStageState(2, "ACTIVE", "Параллельная TCP-проверка серверов: ${allNodes.size} ($targetBanner)...", "SCAN")
+        _telemetry.update { it.copy(progressPercent = 28, statusDetail = "Параллельная проверка серверов: ${allNodes.size} ($targetBanner)...") }
 
         val tcpSem = Semaphore(24)
         val reachablePool = java.util.Collections.synchronizedList(ArrayList<Triple<Int, ProfileItem, String>>())
@@ -3529,7 +3529,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
         val shortlist = reachablePool.sortedBy { it.first }.take(12)
 
         if (shortlist.isEmpty()) {
-            updateStageState(2, "FAILED", "پاسخی از سرورها دریافت نشد", "TIMEOUT")
+            updateStageState(2, "FAILED", "Серверы не ответили", "TIMEOUT")
             _engineState.value = EngineState.ERROR
             _taskProgress.value = TaskProgressState(active = false)
             _telemetry.update {
@@ -3537,15 +3537,15 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                     uiPhase = "ERROR",
                     isConnecting = false,
                     isConnected = false,
-                    statusHeadline = "سرور فعالی پاسخ نداد",
-                    statusDetail = "لوکیشن دیگری انتخاب کنید یا وضعیت اینترنت را بررسی کنید."
+                    statusHeadline = "Ни один рабочий сервер не ответил",
+                    statusDetail = "Выберите другое расположение или проверьте подключение к интернету."
                 )
             }
             return
         }
 
-        updateStageState(2, "DONE", "${shortlist.size} سرور برتر آماده مسابقه موازی", "${shortlist.first().first}ms")
-        updateStageState(3, "DONE", "موتور ۶ مسیره موازی Xray v26 آماده", "6-LANE")
+        updateStageState(2, "DONE", "Готовы к параллельному сравнению лучших серверов: ${shortlist.size}", "${shortlist.first().first}ms")
+        updateStageState(3, "DONE", "Шестиканальное параллельное ядро Xray v26 готово", "6-LANE")
 
         val cfg = _settings.value
         val candidateBatches = shortlist.chunked(6)
@@ -3589,7 +3589,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                 for ((rIdx, roundVid) in roundVecIds.withIndex()) {
                     if (!isGenValid(gen)) return
                     val pct = (42 + (((bIdx * roundVecIds.size + rIdx + 1) * 50) / (candidateBatches.size * roundVecIds.size).coerceAtLeast(1))).coerceIn(42, 94)
-                    val msg = "مسابقه همزمان ${batch.size} سرور ($targetBanner) • موج ${rIdx + 1}..."
+                    val msg = "Параллельное сравнение серверов: ${batch.size} ($targetBanner) • волна ${rIdx + 1}..."
                     _telemetry.update { it.copy(progressPercent = pct, statusDetail = msg) }
                     _taskProgress.value = TaskProgressState(active = true, percent = pct, message = msg)
                     updateStageState(5, "ACTIVE", msg, roundVid)
@@ -3656,7 +3656,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
             }
         }
 
-        updateStageState(5, "FAILED", "هیچ سروری تونل پایدار باز نکرد", "FAIL")
+        updateStageState(5, "FAILED", "Ни один сервер не установил стабильный туннель", "FAIL")
         _engineState.value = EngineState.ERROR
         _taskProgress.value = TaskProgressState(active = false)
         _telemetry.update {
@@ -3664,8 +3664,8 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                 uiPhase = "ERROR",
                 isConnecting = false,
                 isConnected = false,
-                statusHeadline = "اتصال خودکار ناموفق بود",
-                statusDetail = "لوکیشن دیگری انتخاب کنید یا مجدداً تلاش کنید."
+                statusHeadline = "Не удалось подключиться автоматически",
+                statusDetail = "Выберите другое расположение или повторите попытку."
             )
         }
     }
@@ -3709,7 +3709,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
         countryOptions.add(
             RepoLocationOption(
                 countryCode = "AUTO",
-                countryNameFa = "سریع‌ترین (همه لوکیشن‌ها)",
+                countryNameFa = "Самое быстрое (все расположения)",
                 countryNameEn = "Smart Fastest",
                 flagEmoji = "⚡",
                 flagStripeColors = listOf(0xFFF5C451, 0xFF10B981, 0xFFF5C451),
@@ -3731,7 +3731,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                 countryOptions.add(
                     RepoLocationOption(
                         countryCode = spec.code,
-                        countryNameFa = if (spec.code == "UN") "سایر لوکیشن‌ها" else spec.nameFa,
+                        countryNameFa = if (spec.code == "UN") "Другие расположения" else spec.nameFa,
                         countryNameEn = spec.nameEn,
                         flagEmoji = spec.flagEmoji,
                         flagStripeColors = spec.stripeColors,
@@ -3762,9 +3762,9 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
 
         val locSpec = if (cleanCode == "AUTO") null else CountryPaletteRegistry.resolveByCode(cleanCode)
         val labelFa = if (locSpec == null || cleanCode == "AUTO") {
-            "حالت خودکار • سریع‌ترین لوکیشن"
+            "Автоматический режим • самое быстрое расположение"
         } else {
-            "حالت خودکار • ${locSpec.flagEmoji} ${locSpec.nameFa}"
+            "Автоматический режим • ${locSpec.flagEmoji} ${locSpec.nameFa}"
         }
 
         if (!_telemetry.value.isConnected || reconnectIfActive) {
@@ -3774,7 +3774,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                     activeProfileUid = "__SMART_AUTO__",
                     activeProfileName = labelFa,
                     countryCode = locSpec?.code ?: "UN",
-                    countryName = locSpec?.nameFa ?: "خودکار",
+                    countryName = locSpec?.nameFa ?: "Автоматически",
                     flagEmoji = locSpec?.flagEmoji ?: "⚡",
                     flagStripeColors = locSpec?.stripeColors ?: it.flagStripeColors
                 )
@@ -3792,12 +3792,12 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
 
     override fun refreshAutoRepoCatalog() {
         scope.launch(Dispatchers.IO) {
-            _taskProgress.value = TaskProgressState(active = true, percent = 25, message = "بروزرسانی لیست لوکیشن‌های ریپازیتوری...")
+            _taskProgress.value = TaskProgressState(active = true, percent = 25, message = "Обновление списка расположений репозитория...")
             val nodes = syncInternalOfficialAutoPoolSuspend()
             _taskProgress.value = TaskProgressState(
                 active = false,
                 percent = 100,
-                message = if (nodes.isNotEmpty()) "ریپازیتوری بروز شد (${nodes.size} سرور فعال)" else "خطا در دریافت ریپازیتوری"
+                message = if (nodes.isNotEmpty()) "Репозиторий обновлён (активных серверов: ${nodes.size})" else "Ошибка загрузки репозитория"
             )
         }
     }
@@ -3944,7 +3944,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
             _taskProgress.value = TaskProgressState(
                 active = true,
                 percent = 6,
-                message = "پینگ واقعی تونل و تشخیص لوکیشن روی ${targetPairs.size} کانفیگ..."
+                message = "Проверка реальной задержки туннеля и определение расположения для профилей: ${targetPairs.size}..."
             )
 
             val cfg = _settings.value
@@ -4055,7 +4055,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                     _taskProgress.value = TaskProgressState(
                         active = true,
                         percent = pct,
-                        message = "پینگ واقعی و تشخیص لوکیشن ($doneCount/${targetPairs.size})..."
+                        message = "Реальная задержка и определение расположения ($doneCount/${targetPairs.size})..."
                     )
                 }
             }
@@ -4094,7 +4094,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
             _taskProgress.value = TaskProgressState(
                 active = false,
                 percent = 100,
-                message = "تست کامل شد: $aliveCount از ${targetPairs.size} کانفیگ فعال و لوکیشن‌گذاری شدند"
+                message = "Проверка завершена: активны и определены по расположению $aliveCount из ${targetPairs.size} профилей."
             )
             appendLog("[RealPing] Verified $aliveCount/${targetPairs.size} configs with live GeoIP.")
         }
@@ -4115,7 +4115,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
         val vMap = AlanDohEngine.getVerifiedResults().associateBy { it.url }
         _dohServers.value = AlanDohEngine.getAllConfiguredEndpoints().map { ep ->
             val h = vMap[ep.url]
-            DohServerUiItem(ep.id, ep.name, ep.url, ep.category, h?.latencyMs ?: -1, h?.resolvedSampleIp.orEmpty(), h?.isHealthy == true, ep.url.equals(activeUrl, true), h?.statusDetail ?: "آماده تست")
+            DohServerUiItem(ep.id, ep.name, ep.url, ep.category, h?.latencyMs ?: -1, h?.resolvedSampleIp.orEmpty(), h?.isHealthy == true, ep.url.equals(activeUrl, true), h?.statusDetail ?: "Готово к проверке")
         }.sortedWith(compareByDescending<DohServerUiItem> { it.isSelected }.thenByDescending { it.isHealthy }.thenBy { if (it.latencyMs > 0) it.latencyMs else Int.MAX_VALUE })
     }
 
@@ -4123,7 +4123,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
         dohScanJob?.cancel()
         dohStopSignal.set(false)
         dohScanJob = scope.launch {
-            _dohScanState.update { it.copy(isRunning = true, percent = 5, summary = "در حال اسکن سرورهای DoH...") }
+            _dohScanState.update { it.copy(isRunning = true, percent = 5, summary = "Проверка серверов DoH...") }
             AlanDohEngine.verifyCertAndSni = _scannerPrefs.value.dnsVerifyCert
         AlanDohEngine.preferredScanPort = _scannerPrefs.value.dnsPreferredPort.toIntOrNull()?.coerceIn(1, 65535) ?: 0
         val w = AlanDohEngine.runFullDohScan(testDomain.ifBlank { "github.com" }, dohStopSignal, { appendLog(it) }) { pct, t, tot, _, s ->
@@ -4134,9 +4134,9 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                 val b = w.first()
                 _settings.update { it.copy(activeDohUrl = b.url) }
                 saveSettingsToDisk()
-                _dohScanState.update { it.copy(isRunning = false, percent = 100, activeDohUrl = b.url, activeDohName = b.name, summary = "بهترین DoH قفل شد: ${b.name} (${b.latencyMs}ms)") }
+                _dohScanState.update { it.copy(isRunning = false, percent = 100, activeDohUrl = b.url, activeDohName = b.name, summary = "Выбран лучший сервер DoH: ${b.name} (${b.latencyMs} мс)") }
             } else {
-                _dohScanState.update { it.copy(isRunning = false, percent = 100, summary = "پاسخی از سرورهای DoH دریافت نشد.") }
+                _dohScanState.update { it.copy(isRunning = false, percent = 100, summary = "Серверы DoH не ответили.") }
             }
             refreshDohUiList()
         }
@@ -4145,7 +4145,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
     override fun stopDohScan() {
         dohStopSignal.set(true)
         dohScanJob?.cancel()
-        _dohScanState.update { it.copy(isRunning = false, summary = "اسکن DoH متوقف شد.") }
+        _dohScanState.update { it.copy(isRunning = false, summary = "Проверка DoH остановлена.") }
     }
 
     override fun selectActiveDoh(url: String, connectDohVeilNow: Boolean) {
@@ -4155,7 +4155,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
         val epName = AlanDohEngine.getAllConfiguredEndpoints().firstOrNull { it.url.equals(cleanUrl, true) }?.name ?: "${AlanDohEngine.detectProtocolTag(cleanUrl)} Custom"
         _settings.update { it.copy(activeDohUrl = cleanUrl, tunDns = "1.1.1.1") }
         saveSettingsToDisk()
-        _dohScanState.update { it.copy(activeDohUrl = cleanUrl, activeDohName = epName, summary = "سرور DoH روی $epName تنظیم شد.") }
+        _dohScanState.update { it.copy(activeDohUrl = cleanUrl, activeDohName = epName, summary = "Установлен сервер DoH: $epName.") }
         refreshDohUiList()
         appendLog("[DoH] دی‌ان‌اس امن فعال شد: $epName ($cleanUrl)")
         if (connectDohVeilNow) {
@@ -4249,7 +4249,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
         }
 
         val targetPairs = all.mapIndexedNotNull { idx, item ->
-            val grp = item.groupName.trim().let { if (it.isEmpty() || it.equals("Manual", true)) "دستی" else it }
+            val grp = item.groupName.trim().let { if (it.isEmpty() || it.equals("Manual", true)) "Вручную" else it }
             val matchGrp = groupFilter == "ALL" || grp.equals(groupFilter, ignoreCase = true)
             if (matchGrp && !CleanIpScannerEngine.isSubscriptionAnnouncementOrFakeNode(item)) idx to item else null
         }.ifEmpty { all.mapIndexed { idx, item -> idx to item } }
@@ -4270,8 +4270,8 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                     isConnecting = true,
                     isConnected = false,
                     progressPercent = 22,
-                    statusHeadline = "یافتن سریع‌ترین سرور...",
-                    statusDetail = "تست موازی ${targetPairs.size} سرور بدون متد VEC..."
+                    statusHeadline = "Поиск самого быстрого сервера...",
+                    statusDetail = "Параллельная проверка серверов (${targetPairs.size}) без VEC..."
                 )
             }
             scope.launch(Dispatchers.IO) {
@@ -4369,11 +4369,11 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
         var bootIp = epSpec?.bootstrapIp.orEmpty()
 
         _engineState.value = EngineState.CONNECTING
-        updateStageState(1, "ACTIVE", "آماده‌سازی تونل $protoTag ($epName)...", protoTag)
+        updateStageState(1, "ACTIVE", "Подготовка туннеля $protoTag ($epName)...", protoTag)
         setConnectingTelemetry(
             phase = "STAGE_1_SYNC",
-            headline = if (chainAntiDpi) "راه‌اندازی تونل $protoTag + ضد-DPI" else "راه‌اندازی تونل DNS ($protoTag)",
-            detail = "سنجش اولیه سرور $epName...",
+            headline = if (chainAntiDpi) "Запуск туннеля $protoTag + обход DPI" else "Запуск DNS-туннеля ($protoTag)",
+            detail = "Первичная проверка сервера $epName...",
             percent = 22,
             stageIndex = 1
         )
@@ -4427,22 +4427,22 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
             0
         }
         if (!isGenValid(gen)) return
-        updateStageState(1, "DONE", if (probeMs > 0) "پاسخ $resolvedProtoTag ($resolvedEpName): ${probeMs}ms" else "اتصال مستقیم $resolvedProtoTag", resolvedProtoTag)
+        updateStageState(1, "DONE", if (probeMs > 0) "Ответ $resolvedProtoTag ($resolvedEpName): ${probeMs} мс" else "Прямое подключение $resolvedProtoTag", resolvedProtoTag)
 
         // 1. Start local wire-format DNS forwarder (Zero-ADB, VPN-protected upstream sockets)
         val dnsFwd = try {
             AlanLocalDnsForwarder(upstreamUrl = resolvedDnsUrl, bootstrapIp = resolvedBootIp)
         } catch (t: Throwable) {
-            updateStageState(2, "FAILED", "خطا در فورواردر DNS: ${t.javaClass.simpleName}", "DNS")
+            updateStageState(2, "FAILED", "Ошибка DNS-перенаправителя: ${t.javaClass.simpleName}", "DNS")
             _engineState.value = EngineState.ERROR
             _telemetry.update {
                 it.copy(
                     uiPhase = "ERROR",
                     isConnecting = false,
                     isConnected = false,
-                    statusHeadline = "خطا در راه‌اندازی تونل DNS",
-                    statusDetail = t.message ?: "ساخت پورت محلی DNS ناموفق بود.",
-                    buttonText = "تلاش مجدد"
+                    statusHeadline = "Ошибка запуска DNS-туннеля",
+                    statusDetail = t.message ?: "Не удалось создать локальный DNS-порт.",
+                    buttonText = "Повторить"
                 )
             }
             return
@@ -4454,11 +4454,11 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
         var chainBridgePort = 0
         var activeVecLabel = "DNS-$protoTag"
         if (chainAntiDpi) {
-            updateStageState(3, "ACTIVE", "راه‌اندازی زنجیره ضد-DPI بدون سرور...", "DPI")
+            updateStageState(3, "ACTIVE", "Запуск цепочки обхода DPI без отдельного сервера...", "DPI")
             setConnectingTelemetry(
                 phase = "STAGE_3_BRIDGE",
-                headline = "راه‌اندازی زنجیره ضد-DPI",
-                detail = if (cfgSettings.finalmaskEnabled) "فعال‌سازی FinalMask روی ترافیک مستقیم..." else "فعال‌سازی موتور VEC روی ترافیک مستقیم...",
+                headline = "Запуск цепочки обхода DPI",
+                detail = if (cfgSettings.finalmaskEnabled) "Включение FinalMask для прямого трафика..." else "Включение механизма VEC для прямого трафика...",
                 percent = 54,
                 stageIndex = 3
             )
@@ -4491,7 +4491,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                 br.start()
                 liveBridge = br
                 activeVecLabel = if (cfgSettings.finalmaskEnabled) "FM+$protoTag" else "${chosenVec.vectorId}+$protoTag"
-                updateStageState(3, "DONE", "زنجیره ضد-DPI روی پورت $chainBridgePort فعال شد", "DPI")
+                updateStageState(3, "DONE", "Цепочка обхода DPI включена на порту $chainBridgePort", "DPI")
             } catch (t: Throwable) {
                 teardownActiveRuntime()
                 _engineState.value = EngineState.ERROR
@@ -4500,9 +4500,9 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                         uiPhase = "ERROR",
                         isConnecting = false,
                         isConnected = false,
-                        statusHeadline = "خطا در بریج ضد-DPI",
+                        statusHeadline = "Ошибка моста обхода DPI",
                         statusDetail = t.message ?: t.javaClass.simpleName,
-                        buttonText = "تلاش مجدد"
+                        buttonText = "Повторить"
                     )
                 }
                 return
@@ -4634,8 +4634,8 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
 
         setConnectingTelemetry(
             phase = "STAGE_6_CORE",
-            headline = "راه‌اندازی هسته و تونل TUN",
-            detail = "اتصال به $epName ($protoTag)...",
+            headline = "Запуск ядра и туннеля TUN",
+            detail = "Подключение к $epName ($protoTag)...",
             percent = 76,
             stageIndex = 6
         )
@@ -4648,9 +4648,9 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                     uiPhase = "ERROR",
                     isConnecting = false,
                     isConnected = false,
-                    statusHeadline = "خطا در اجرای هسته تونل DNS",
-                    statusDetail = "هسته Xray در حالت $protoTag اجرا نشد.",
-                    buttonText = "تلاش مجدد"
+                    statusHeadline = "Ошибка запуска ядра DNS-туннеля",
+                    statusDetail = "Ядро Xray не запустилось в режиме $protoTag.",
+                    buttonText = "Повторить"
                 )
             }
             return
@@ -4688,9 +4688,9 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                         uiPhase = "ERROR",
                         isConnecting = false,
                         isConnected = false,
-                        statusHeadline = "خطا در راه‌اندازی TUN",
+                        statusHeadline = "Ошибка запуска TUN",
                         statusDetail = tunFatal,
-                        buttonText = "تلاش مجدد"
+                        buttonText = "Повторить"
                     )
                 }
                 return
@@ -4709,9 +4709,9 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                 isConnected = true,
                 pingMs = probeMs,
                 activeVectorId = activeVecLabel,
-                statusHeadline = if (chainAntiDpi) "متصل • DNS ($protoTag) + ضد-DPI" else "متصل • تونل DNS ($protoTag)",
-                statusDetail = if (cfgSettings.proxyOnlyMode) "پروکسی محلی DNS: SOCKS5 :$socksPort • HTTP :$httpPort" else "$epName • پورت محلی DNS: $dnsFwdPort",
-                buttonText = "قطع اتصال",
+                statusHeadline = if (chainAntiDpi) "Подключено • DNS ($protoTag) + обход DPI" else "Подключено • DNS-туннель ($protoTag)",
+                statusDetail = if (cfgSettings.proxyOnlyMode) "Локальный DNS-прокси: SOCKS5 :$socksPort • HTTP :$httpPort" else "$epName • локальный DNS-порт: $dnsFwdPort",
+                buttonText = "Отключить",
                 progressPercent = 100,
                 currentStageIndex = 7
             )
@@ -4742,17 +4742,17 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                 }
             }
 
-            updateStageState(1, "ACTIVE", "بررسی مخزن و اشتراک‌ها...", "")
+            updateStageState(1, "ACTIVE", "Проверка набора и подписок...", "")
             setConnectingTelemetry(
                 phase = "STAGE_1_SYNC",
-                headline = "مرحله ۱ از ۷ • آماده‌سازی مخزن",
-                detail = "بررسی کانفیگ فعال و اشتراک‌ها...",
+                headline = "Этап 1 из 7 • подготовка набора",
+                detail = "Проверка активного профиля и подписок...",
                 percent = 6,
                 stageIndex = 1
             )
 
             if (_profiles.value.isEmpty() && _subscriptions.value.isNotEmpty()) {
-                updateStageState(1, "ACTIVE", "به‌روزرسانی سابسکریپشن‌های کاربر...", "SYNC")
+                updateStageState(1, "ACTIVE", "Обновление пользовательских подписок...", "SYNC")
                 syncAllSubscriptionsSuspend()
             }
             if (isAutoRepoMode()) {
@@ -4768,8 +4768,8 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                         uiPhase = "ERROR",
                         isConnecting = false,
                         isConnected = false,
-                        statusHeadline = "کانفیگی انتخاب نشده است",
-                        statusDetail = "یک کانفیگ انتخاب کنید یا دکمه «حالت خودکار» را روشن کنید."
+                        statusHeadline = "Профиль не выбран",
+                        statusDetail = "Выберите профиль или включите «Автоматический режим»."
                     )
                 }
                 return
@@ -4783,7 +4783,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                 rawUriForMeta = chosenUserProfile.uri
             )
             if (!lockedOk && isGenValid(gen)) {
-                updateStageState(5, "FAILED", "پاسخی از این کانفیگ دریافت نشد", "FAIL")
+                updateStageState(5, "FAILED", "Этот профиль не ответил", "FAIL")
                 _engineState.value = EngineState.ERROR
                 _taskProgress.value = TaskProgressState(active = false)
                 _telemetry.update {
@@ -4791,8 +4791,8 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                         uiPhase = "ERROR",
                         isConnecting = false,
                         isConnected = false,
-                        statusHeadline = "اتصال برقرار نشد",
-                        statusDetail = "سرور «${chosenUserProfile.name}» پاسخ نداد؛ کانفیگ دیگر یا حالت خودکار را امتحان کنید."
+                        statusHeadline = "Не удалось подключиться",
+                        statusDetail = "Сервер «${chosenUserProfile.name}» не ответил. Попробуйте другой профиль или автоматический режим."
                     )
                 }
             }
@@ -4805,16 +4805,16 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
 
             val profileList = if (_profiles.value.isNotEmpty()) _profiles.value else hiddenFallbackList
             if (profileList.isEmpty()) {
-                updateStageState(1, "FAILED", "سروری در مخزن یا ساب یافت نشد", "EMPTY")
+                updateStageState(1, "FAILED", "В наборе или подписке серверы не найдены", "EMPTY")
                 _engineState.value = EngineState.ERROR
                 _telemetry.update {
                     it.copy(
                         uiPhase = "ERROR",
                         isConnecting = false,
                         isConnected = false,
-                        statusHeadline = "مخزن خالی است",
-                        statusDetail = "سروری در مخزن یا لینک اشتراک یافت نشد.",
-                        buttonText = "تلاش مجدد"
+                        statusHeadline = "Набор пуст",
+                        statusDetail = "В наборе или по ссылке подписки не найдено серверов.",
+                        buttonText = "Повторить"
                     )
                 }
                 appendLog("Stage 1 aborted: 0 profiles.")
@@ -4846,11 +4846,11 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
             teardownActiveRuntime()
             if (!isGenValid(gen)) return
 
-            updateStageState(2, "ACTIVE", "سنجش مستقیم پورت ${profile.host}:${profile.port}", "SYN")
+            updateStageState(2, "ACTIVE", "Прямая проверка порта ${profile.host}:${profile.port}", "SYN")
             setConnectingTelemetry(
                 phase = "STAGE_2_TCP",
-                headline = "مرحله ۲ از ۷ • پیش‌پالایش لایه ۴ (TCP)",
-                detail = "تست دسترس‌پذیری پایه ${profile.host}:${profile.port}...",
+                headline = "Этап 2 из 7 • предварительная проверка уровня 4 (TCP)",
+                detail = "Базовая проверка доступности ${profile.host}:${profile.port}...",
                 percent = 16,
                 stageIndex = 2
             )
@@ -4863,7 +4863,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                 protectSocket = { sock -> AlanVpnService.protectRawSocket(sock) }
             )
             if (baseTcpRtt < 0) {
-                updateStageState(2, "FAILED", "سرور مقصد به هندشیک TCP پاسخ نداد", "TIMEOUT")
+                updateStageState(2, "FAILED", "Целевой сервер не ответил на TCP-handshake", "TIMEOUT")
                 updateProfileStatus(profile.uid, profile.cachedVectorId, -1, "DEAD")
                 _taskProgress.value = TaskProgressState(active = false)
                 _engineState.value = EngineState.ERROR
@@ -4872,24 +4872,24 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                         uiPhase = "ERROR",
                         isConnecting = false,
                         isConnected = false,
-                        statusHeadline = "سرور در دسترس نیست",
-                        statusDetail = "پورت ${profile.port} روی ${profile.host} پاسخ نداد (TCP Timeout).",
-                        buttonText = "تلاش مجدد"
+                        statusHeadline = "Сервер недоступен",
+                        statusDetail = "Порт ${profile.port} на ${profile.host} не ответил (тайм-аут TCP).",
+                        buttonText = "Повторить"
                     )
                 }
                 appendLog("Stage 2 failed: TCP timeout on ${profile.host}:${profile.port}")
                 return
             }
-            updateStageState(2, "DONE", "پاسخ لایه ۴ تایید شد", "${baseTcpRtt}ms")
+            updateStageState(2, "DONE", "Ответ уровня 4 подтверждён", "${baseTcpRtt}ms")
             appendLog("Stage 2 TCP preflight OK: ${baseTcpRtt}ms")
 
             if (!isGenValid(gen)) return
 
-            updateStageState(3, "ACTIVE", "راه‌اندازی Xray و پل تزریق کرنلی MSG_OOB", "BOOT")
+            updateStageState(3, "ACTIVE", "Запуск Xray и моста MSG_OOB", "BOOT")
             setConnectingTelemetry(
                 phase = "STAGE_3_CORE",
-                headline = "مرحله ۳ از ۷ • راه‌اندازی هسته و پل",
-                detail = "اجرای هسته Xray و FullDuplexMutatorBridge...",
+                headline = "Этап 3 из 7 • запуск ядра и моста",
+                detail = "Запуск ядра Xray и FullDuplexMutatorBridge...",
                 percent = 28,
                 stageIndex = 3
             )
@@ -4901,16 +4901,16 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                     preferredBridgePort = configuredBridgePort
                 )
             } catch (e: Throwable) {
-                updateStageState(3, "FAILED", e.message ?: "خطای کامپایل کانفیگ", "ERR")
+                updateStageState(3, "FAILED", e.message ?: "Ошибка компиляции конфигурации", "ERR")
                 _engineState.value = EngineState.ERROR
                 _telemetry.update {
                     it.copy(
                         uiPhase = "ERROR",
                         isConnecting = false,
                         isConnected = false,
-                        statusHeadline = "خطا در کانفیگ",
-                        statusDetail = e.message ?: "ساختار کانفیگ نامعتبر است",
-                        buttonText = "تلاش مجدد"
+                        statusHeadline = "Ошибка конфигурации",
+                        statusDetail = e.message ?: "Структура конфигурации некорректна",
+                        buttonText = "Повторить"
                     )
                 }
                 return
@@ -4930,16 +4930,16 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
             try {
                 bridge.start()
             } catch (e: Throwable) {
-                updateStageState(3, "FAILED", "عدم امکان باز کردن پورت پل محلی", "PORT")
+                updateStageState(3, "FAILED", "Не удалось открыть локальный порт моста", "PORT")
                 _engineState.value = EngineState.ERROR
                 _telemetry.update {
                     it.copy(
                         uiPhase = "ERROR",
                         isConnecting = false,
                         isConnected = false,
-                        statusHeadline = "خطای پورت محلی",
-                        statusDetail = e.message ?: "پورت پل اشغال است",
-                        buttonText = "تلاش مجدد"
+                        statusHeadline = "Ошибка локального порта",
+                        statusDetail = e.message ?: "Порт моста уже занят",
+                        buttonText = "Повторить"
                     )
                 }
                 return
@@ -4947,16 +4947,16 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
 
             if (!xrayCoreManager.startCore(session.configJson)) {
                 bridge.stop()
-                updateStageState(3, "FAILED", "هسته libv2ray اجرا نشد", "CORE")
+                updateStageState(3, "FAILED", "Ядро libv2ray не запустилось", "CORE")
                 _engineState.value = EngineState.ERROR
                 _telemetry.update {
                     it.copy(
                         uiPhase = "ERROR",
                         isConnecting = false,
                         isConnected = false,
-                        statusHeadline = "خطای هسته Xray",
-                        statusDetail = xrayCoreManager.lastErrorMessage.ifBlank { "راه‌اندازی هسته بومی libv2ray ناموفق بود." },
-                        buttonText = "تلاش مجدد"
+                        statusHeadline = "Ошибка ядра Xray",
+                        statusDetail = xrayCoreManager.lastErrorMessage.ifBlank { "Не удалось запустить нативное ядро libv2ray." },
+                        buttonText = "Повторить"
                     )
                 }
                 return
@@ -4968,7 +4968,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                 bridge.stop()
                 return
             }
-            updateStageState(3, "DONE", "هسته Xray و پل دوتایی آماده به کار", ":${session.bridgePort}")
+            updateStageState(3, "DONE", "Ядро Xray и двусторонний мост готовы", ":${session.bridgePort}")
 
             var winningVector: BypassVector? = null
             var winningLatency = -1L
@@ -4983,14 +4983,14 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                     cfgSettings.manualVectorId
                 }
                 val manualVec = VectorCatalog.findVector(chosenId)
-                updateStageState(4, "SKIPPED", "AutoPilot غیرفعال است (حالت دستی)", "MANUAL")
-                updateStageState(5, "SKIPPED", "انتخاب مستقیم متد ${manualVec.vectorId}", manualVec.vectorId)
+                updateStageState(4, "SKIPPED", "AutoPilot отключён (ручной режим)", "MANUAL")
+                updateStageState(5, "SKIPPED", "Выбран метод вручную: ${manualVec.vectorId}", manualVec.vectorId)
 
-                updateStageState(6, "ACTIVE", "سنجش تونل با متد دستی ${manualVec.vectorId}...", "TEST")
+                updateStageState(6, "ACTIVE", "Проверка туннеля ручным методом ${manualVec.vectorId}...", "TEST")
                 setConnectingTelemetry(
                     phase = "STAGE_6_QUALIFY",
-                    headline = "مرحله ۶ از ۷ • تست متد دستی",
-                    detail = "آزمایش ${manualVec.vectorId} (${manualVec.codeName})...",
+                    headline = "Этап 6 из 7 • проверка ручного метода",
+                    detail = "Проверка ${manualVec.vectorId} (${manualVec.codeName})...",
                     percent = 76,
                     stageIndex = 6
                 )
@@ -4999,7 +4999,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                 val probe = TunnelStreamVerifier.fastProbe(session.httpPort, 3000L)
                 winningVector = manualVec
                 winningLatency = if (probe.ok) probe.latencyMs else baseTcpRtt
-                updateStageState(6, "DONE", "متد دستی تنظیم شد", "${winningLatency}ms")
+                updateStageState(6, "DONE", "Ручной метод настроен", "${winningLatency}ms")
             } else {
                 val cachedId = profile.cachedVectorId.ifBlank {
                     profile.preferredVectorId.takeIf { !it.equals("AUTO", true) }.orEmpty()
@@ -5010,11 +5010,11 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
 
                 if (cachedVec != null && isGenValid(gen)) {
                     _engineState.value = EngineState.FAST_RESUME
-                    updateStageState(4, "ACTIVE", "آزمایش متد کش‌شده ${cachedVec.vectorId}...", cachedVec.vectorId)
+                    updateStageState(4, "ACTIVE", "Проверка сохранённого метода ${cachedVec.vectorId}...", cachedVec.vectorId)
                     setConnectingTelemetry(
                         phase = "STAGE_4_FAST_RESUME",
-                        headline = "مرحله ۴ از ۷ • بازیابی سریع متد کش‌شده",
-                        detail = "تست سریع ${cachedVec.vectorId} (${cachedVec.codeName})...",
+                        headline = "Этап 4 из 7 • быстрое восстановление сохранённого метода",
+                        detail = "Быстрая проверка ${cachedVec.vectorId} (${cachedVec.codeName})...",
                         percent = 38,
                         stageIndex = 4
                     )
@@ -5033,18 +5033,18 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                         if (qual.fullyQualified) {
                             winningVector = cachedVec
                             winningLatency = qual.latencyMs
-                            updateStageState(4, "DONE", "قفل سریع روی ${cachedVec.vectorId}", "${qual.latencyMs}ms")
-                            updateStageState(5, "SKIPPED", "نیازی به اسکن مجدد متدها نبود", "CACHED")
-                            updateStageState(6, "DONE", "آپلود و استریم ۶ ثانیه تایید شد", "A+")
+                            updateStageState(4, "DONE", "Закреплён сохранённый метод ${cachedVec.vectorId}", "${qual.latencyMs}ms")
+                            updateStageState(5, "SKIPPED", "Повторная проверка методов не требуется", "CACHED")
+                            updateStageState(6, "DONE", "Загрузка и потоковая передача за 6 секунд подтверждены", "A+")
                             appendLog("Stage 4 Fast Resume locked: ${cachedVec.vectorId} (${qual.latencyMs}ms)")
                         } else {
-                            updateStageState(4, "SKIPPED", "متد قبلی افت کرده؛ ورود به اسکن متدها", "ROTATE")
+                            updateStageState(4, "SKIPPED", "Предыдущий метод стал работать хуже. Переходим к проверке методов.", "ROTATE")
                         }
                     } else {
-                        updateStageState(4, "SKIPPED", "پاسخی از متد قبلی دریافت نشد؛ شروع اسکن", "SCAN")
+                        updateStageState(4, "SKIPPED", "Предыдущий метод не ответил. Начинаем проверку.", "SCAN")
                     }
                 } else {
-                    updateStageState(4, "SKIPPED", "فاقد متد ذخیره‌شده؛ ورود به اسکن هوشمند", "NEW")
+                    updateStageState(4, "SKIPPED", "Сохранённого метода нет. Запускаем интеллектуальную проверку.", "NEW")
                 }
 
                 if (winningVector == null && isGenValid(gen)) {
@@ -5212,7 +5212,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                         isConnected = false,
                         statusHeadline = "عدم برقراری تونل",
                         statusDetail = "تمام متدهای عبور از DPI روی ${profile.name} مسدود شدند.",
-                        buttonText = "تلاش مجدد",
+                        buttonText = "Повторить",
                         progressPercent = 0
                     )
                 }
@@ -5266,7 +5266,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
             val visibleCount = _profiles.value.size
             val allNodes = (_profiles.value + hiddenNodes).distinctBy { it.uri }
             if (allNodes.isEmpty()) {
-                updateStageState(1, "FAILED", "مخزن خالی است", "EMPTY")
+                updateStageState(1, "FAILED", "Набор пуст", "EMPTY")
                 _taskProgress.value = TaskProgressState(active = false)
                 _engineState.value = EngineState.ERROR
                 _telemetry.update {
@@ -5322,7 +5322,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                         isConnected = false,
                         statusHeadline = "خطای شبکه",
                         statusDetail = "هیچ‌یک از سرورها به هندشیک TCP پاسخ ندادند.",
-                        buttonText = "تلاش مجدد"
+                        buttonText = "Повторить"
                     )
                 }
                 return
@@ -5443,7 +5443,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                     isConnected = false,
                     statusHeadline = "شکار ناموفق",
                     statusDetail = "سرور فعالی با قابلیت عبور استریم یافت نشد.",
-                    buttonText = "تلاش مجدد"
+                    buttonText = "Повторить"
                 )
             }
         }
@@ -5513,9 +5513,9 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                     uiPhase = "ERROR",
                     isConnecting = false,
                     isConnected = false,
-                    statusHeadline = "خطای هسته Xray",
+                    statusHeadline = "Ошибка ядра Xray",
                     statusDetail = "راه‌اندازی مجدد هسته ناموفق بود.",
-                    buttonText = "تلاش مجدد"
+                    buttonText = "Повторить"
                 )
             }
             return
@@ -5592,9 +5592,9 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                         uiPhase = "ERROR",
                         isConnecting = false,
                         isConnected = false,
-                        statusHeadline = "خطا در راه‌اندازی TUN",
+                        statusHeadline = "Ошибка запуска TUN",
                         statusDetail = tunFatal,
-                        buttonText = "تلاش مجدد"
+                        buttonText = "Повторить"
                     )
                 }
                 return
@@ -5857,7 +5857,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
             try {
                 bridge.start()
                 if (!xrayCoreManager.startCore(session.configJson)) {
-                    _scanState.value = ScanUiState(false, "active_profile", 0, "خطا در اجرای هسته Xray")
+                    _scanState.value = ScanUiState(false, "active_profile", 0, "Ошибка запуска ядра Xray")
                     return
                 }
                 delay(160L)
@@ -6969,7 +6969,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                                 cachedVectorId = o.optString("cachedVectorId", ""),
                                 preferredVectorId = o.optString("preferredVectorId", "AUTO"),
                                 isSelected = false,
-                                uri = uri, groupName = o.optString("groupName", "دستی").ifBlank { "دستی" },
+                                uri = uri, groupName = o.optString("groupName", "Вручную").ifBlank { "Вручную" },
                                 countryCode = country.code,
                                 countryName = country.nameFa,
                                 flagEmoji = country.flagEmoji,
