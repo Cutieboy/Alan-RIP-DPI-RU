@@ -1094,7 +1094,7 @@ fun CleanIpScannerScreen(
                             .padding(11.dp)
                     ) {
                         AlanNeuCheckboxRow(
-                            title = "Щадящий режим проверки (Gentle Mode)",
+                            title = "Щадящий режим проверки",
                             subtitle = "Сниженная параллельность и случайные задержки для уменьшения риска блокировки провайдером.",
                             checked = gentleModeEnabled,
                             accentColor = p.emerald,
