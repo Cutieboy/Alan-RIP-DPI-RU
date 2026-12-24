@@ -1053,10 +1053,19 @@ object AlanI18n {
         "Clear All Profiles" to "Удалить все профили"
     )
 
+    private val russianOverrides = mapOf(
+        "لغو" to "Отмена",
+        "در حال اجرا" to "Выполняется",
+        "فعال" to "Включено",
+        "آماده تست" to "Готово к проверке"
+    )
+
     fun tr(input: String): String {
         if (input.isEmpty()) return input
         val trimmed = input.trim()
         if (lang == "ru") {
+            russianOverrides[input]?.let { return it }
+            russianOverrides[trimmed]?.let { return it }
             exactMap[input]?.let { return russianValues[it] ?: input }
             exactMap[trimmed]?.let { return russianValues[it] ?: input }
             if (trimmed.startsWith("بررسی موازی")) return "Параллельная проверка личных профилей…"
