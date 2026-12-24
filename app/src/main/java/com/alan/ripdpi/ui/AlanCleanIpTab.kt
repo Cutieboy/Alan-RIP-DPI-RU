@@ -2291,12 +2291,12 @@ fun CleanIpScannerScreen(
         }
 
         when (activeSubTab) {
-            "DOH_VEIL" -> -> DohScannerTabContent()
-            "MTU" -> -> MtuScannerTabContent()
+            "DOH_VEIL" -> DohScannerTabContent()
+            "MTU" -> MtuScannerTabContent()
 
-            "IP_SETTINGS" -> -> IpScannerSettingsTabContent()
+            "IP_SETTINGS" -> IpScannerSettingsTabContent()
 
-            else -> -> CleanIpResultsTabContent()
+            else -> CleanIpResultsTabContent()
         }
     }
 
