@@ -57,10 +57,25 @@ android {
         release {
             isMinifyEnabled = false
             val relCfg = signingConfigs.findByName("release")
-            if (relCfg?.storeFile == null || !relCfg.storeFile!!.exists()) {
-                throw GradleException("FATAL: Permanent release keystore (~/.alan-keystore/alan-release.jks) is missing! Refusing to fall back to debug.keystore.")
+            val releaseKeyAvailable = relCfg?.storeFile != null && relCfg.storeFile!!.exists()
+
+            if (releaseKeyAvailable) {
+                signingConfig = relCfg
+            } else {
+                // A debug-only build must not require the private release keystore.
+                // Keep release packaging blocked unless the real project keystore is configured.
+                gradle.taskGraph.whenReady {
+                    val releaseTasksRequested = allTasks.any {
+                        it.name.contains("release", ignoreCase = true)
+                    }
+                    if (releaseTasksRequested) {
+                        throw GradleException(
+                            "FATAL: Permanent release keystore (~/.alan-keystore/alan-release.jks) is missing! " +
+                                "Configure the private keystore before running any Release task."
+                        )
+                    }
+                }
             }
-            signingConfig = relCfg
         }
         debug {
             applicationIdSuffix = ".debug"
