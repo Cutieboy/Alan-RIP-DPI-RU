@@ -80,10 +80,10 @@ fun AlanHardwareDiagnosticsDialog(
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                         Icon(Icons.Outlined.Memory, null, tint = p.accentGold, modifier = Modifier.size(20.dp))
                         Column {
-                            Text("مدیریت سخت‌افزار و یادگیری شبکه", color = p.accentGold, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
+                            Text("Диагностика устройства и обучение сети", color = p.accentGold, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
                             LtrContent {
                                 Text(
-                                    text = "Mode: $tunnelMode • ${if (isConnected) "ACTIVE" else "IDLE"} • ART Native",
+                                    text = "Режим: $tunnelMode • ${if (isConnected) "АКТИВЕН" else "ОЖИДАНИЕ"} • ART Native",
                                     color = p.textMuted,
                                     fontSize = 9.5.sp
                                 )
@@ -95,14 +95,14 @@ fun AlanHardwareDiagnosticsDialog(
 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     HwMetricCard(
-                        title = "CPU پردازنده",
+                        title = "Загрузка процессора",
                         value = String.format(Locale.US, "%.1f%%", health.cpuUsagePercent),
                         sub = if (isConnected) "مجاز: <10%" else "بیکار: <3%",
                         healthy = cpuHealthy,
                         modifier = Modifier.weight(1f)
                     )
                     HwMetricCard(
-                        title = "Java Heap",
+                        title = "Куча Java",
                         value = String.format(Locale.US, "%.1f MB", health.javaHeapUsedMb),
                         sub = String.format(Locale.US, "اوج: %.1f / %.0fMB", health.peakHeapMb, health.javaHeapMaxMb),
                         healthy = heapHealthy,
@@ -112,14 +112,14 @@ fun AlanHardwareDiagnosticsDialog(
 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     HwMetricCard(
-                        title = "Total RSS (رم کل)",
+                        title = "Общий объём памяти процесса (RSS)",
                         value = String.format(Locale.US, "%.1f MB", health.totalRssMb),
                         sub = String.format(Locale.US, "Native: %.1f • اوج: %.0f", health.nativeHeapMb, health.peakRssMb),
                         healthy = rssHealthy,
                         modifier = Modifier.weight(1f)
                     )
                     HwMetricCard(
-                        title = "File Descriptors",
+                        title = "Дескрипторы файлов",
                         value = if (health.openFds >= 0) "${health.openFds}" else "N/A",
                         sub = "اوج: ${health.peakFds} • نشست: ${health.activeBridgeSessions}",
                         healthy = fdHealthy,
@@ -129,14 +129,14 @@ fun AlanHardwareDiagnosticsDialog(
 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     HwMetricCard(
-                        title = "تردهای فعال",
+                        title = "Активные потоки",
                         value = "${health.activeThreads}",
                         sub = "اوج: ${health.peakThreads} (مجاز <75)",
                         healthy = threadHealthy,
                         modifier = Modifier.weight(1f)
                     )
                     HwMetricCard(
-                        title = "باتری و دما",
+                        title = "Батарея и температура",
                         value = if (health.batteryLevelPct >= 0) "${health.batteryLevelPct}% • ${String.format(Locale.US, "%.1f°C", health.batteryTempC)}" else "—",
                         sub = String.format(Locale.US, "جریان: %.0f mA %s", health.batteryCurrentMa, if (health.isCharging) "(شارژ)" else ""),
                         healthy = health.batteryTempC < 41f,
@@ -160,7 +160,7 @@ fun AlanHardwareDiagnosticsDialog(
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Icon(Icons.Outlined.AutoAwesome, null, tint = p.accentGold, modifier = Modifier.size(16.dp))
-                            Text("یادگیری خودکار اپراتور", color = p.accentGold, fontWeight = FontWeight.ExtraBold, fontSize = 11.5.sp)
+                            Text("Автоматическое обучение параметрам оператора", color = p.accentGold, fontWeight = FontWeight.ExtraBold, fontSize = 11.5.sp)
                         }
                         Text(
                             text = AlanCarrierMemory.carrierPersianLabel(carrierInfo.currentCarrier) + if (carrierInfo.carrierDebugTag.isNotBlank()) " [${carrierInfo.carrierDebugTag}]" else "",
@@ -206,7 +206,7 @@ fun AlanHardwareDiagnosticsDialog(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Icon(Icons.Outlined.Shield, null, tint = p.emerald, modifier = Modifier.size(15.dp))
-                        Text("بهداشت حافظه (ART Native • بدون GC مزاحم)", color = p.emerald, fontWeight = FontWeight.ExtraBold, fontSize = 10.8.sp)
+                        Text("Состояние памяти (ART Native, без принудительной сборки мусора)", color = p.emerald, fontWeight = FontWeight.ExtraBold, fontSize = 10.8.sp)
                     }
                     Text(
                         text = health.lastHealSummary,
@@ -225,7 +225,7 @@ fun AlanHardwareDiagnosticsDialog(
                             .height(38.dp)
                             .alanInteractiveLiquidGlass(highlighted = true, cornerRadius = 12.dp, accentBorderColor = p.emerald) { onRunMemoryAuditNow() }
                     ) {
-                        Text("هرس کش و سوکت", color = p.emerald, fontWeight = FontWeight.ExtraBold, fontSize = 11.sp)
+                        Text("Очистить кэш и сокеты", color = p.emerald, fontWeight = FontWeight.ExtraBold, fontSize = 11.sp)
                     }
                     Box(
                         contentAlignment = Alignment.Center,
@@ -235,7 +235,7 @@ fun AlanHardwareDiagnosticsDialog(
                             .alanGlassCard(cornerRadius = 12.dp)
                             .alanSpringClickable { onResetPeaks() }
                     ) {
-                        Text("ریست اوج‌ها", color = p.accentGold, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                        Text("Сбросить пиковые значения", color = p.accentGold, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                     }
                     Box(
                         contentAlignment = Alignment.Center,
@@ -245,7 +245,7 @@ fun AlanHardwareDiagnosticsDialog(
                             .alanNeuInset(cornerRadius = 12.dp)
                             .alanSpringClickable { onRefresh() }
                     ) {
-                        Text("بروزرسانی", color = p.textPrimary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                        Text("Обновить", color = p.textPrimary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                     }
                 }
             }
