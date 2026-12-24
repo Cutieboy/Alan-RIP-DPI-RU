@@ -79,10 +79,10 @@ private fun sanitizePersianStatusLine(raw: String, progress: Int): String {
     val clean = raw.trim()
     if (clean.isEmpty() || clean.contains("[") || clean.contains("]") || clean.contains("VEC-", true) || clean.contains("://") || clean.contains(".pages.") || clean.contains(".workers.")) {
         return when {
-            progress < 25 -> "در حال آماده‌سازی هسته و بررسی شبکه..."
-            progress < 55 -> "در حال تست موازی ۶ مسیره و یافتن بهترین متد..."
-            progress < 85 -> "در حال مذاکره TLS و تایید سلامت تونل..."
-            else -> "در حال برقراری و قفل نهایی تونل امن..."
+            progress < 25 -> "Подготовка ядра и проверка сети..."
+            progress < 55 -> "Параллельная проверка шести маршрутов и поиск лучшего метода..."
+            progress < 85 -> "Согласование TLS и проверка работоспособности туннеля..."
+            else -> "Установка и закрепление защищённого туннеля..."
         }
     }
     return clean
@@ -146,7 +146,7 @@ fun HomeTabScreen(
             it.countryCode.equals(preferredAutoCode, ignoreCase = true)
         } ?: availableRepoLocations.firstOrNull() ?: RepoLocationOption(
             countryCode = "AUTO",
-            countryNameFa = "خودکار (سریع‌ترین)",
+            countryNameFa = "Автоматически (быстрейший)",
             flagEmoji = "",
             serverCount = profiles.size.coerceAtLeast(12),
             avgPingMs = 140
@@ -170,25 +170,25 @@ fun HomeTabScreen(
     val isDisconnectingPhase = telemetry.uiPhase.equals("DISCONNECTING", ignoreCase = true)
 
     val cleanStatusHeadline = when {
-        isDisconnectingPhase -> "در حال قطع اتصال..."
-        telemetry.isConnected && isPureAutoMode -> "متصل از طریق شبکه ابری هوشمند"
-        telemetry.isConnected && (settings.proxyOnlyMode || settings.tunnelMode.equals("PROXY", true)) -> "پروکسی محلی فعال: SOCKS5 :${settings.socksPort} • HTTP :${settings.httpPort}"
-        telemetry.isConnected -> "تونل امن روی پروفایل شخصی برقرار است"
+        isDisconnectingPhase -> "Отключение..."
+        telemetry.isConnected && isPureAutoMode -> "Подключено через интеллектуальный облачный узел"
+        telemetry.isConnected && (settings.proxyOnlyMode || settings.tunnelMode.equals("PROXY", true)) -> "Локальный прокси активен: SOCKS5 :${settings.socksPort} • HTTP :${settings.httpPort}"
+        telemetry.isConnected -> "Защищённый туннель работает через личный профиль"
         telemetry.isConnecting -> sanitizePersianStatusLine(telemetry.statusDetail, telemetry.progressPercent)
-        isErrorPhase -> "ارتباط برقرار نشد؛ متد یا سرور دیگری را امتحان کنید"
-        isPureAutoMode -> "آماده اتصال هوشمند"
-        else -> "آماده برقراری ارتباط"
+        isErrorPhase -> "Не удалось подключиться. Попробуйте другой метод или сервер"
+        isPureAutoMode -> "Готово к интеллектуальному подключению"
+        else -> "Готово к подключению"
     }
 
     val locationTitleText = when {
-        !isPureAutoMode && activeProfile != null -> activeProfile.countryName.ifBlank { "سرور انتخابی" }
-        selectedAutoLocation.countryCode == "AUTO" -> "خودکار (سریع‌ترین)"
+        !isPureAutoMode && activeProfile != null -> activeProfile.countryName.ifBlank { "Выбранный сервер" }
+        selectedAutoLocation.countryCode == "AUTO" -> "Автоматически (быстрейший)"
         else -> selectedAutoLocation.countryNameFa
     }
     val locationSubText = when {
         telemetry.isConnected && telemetry.egressIp.isNotBlank() && telemetry.egressIp != "—" -> telemetry.egressIp
         !isPureAutoMode && activeProfile != null -> "${activeProfile.host}:${activeProfile.port}"
-        else -> "${selectedAutoLocation.serverCount} سرور مخزن"
+        else -> "Серверов в наборе: ${selectedAutoLocation.serverCount}"
     }
 
     val isEnterpriseActive = activeProfile != null && activeProfile.protocol.lowercase(Locale.US) in setOf("anyconnect", "openconnect", "ikev2", "l2tp")
@@ -215,9 +215,9 @@ fun HomeTabScreen(
     val splitTunnelBadge = remember(settings.splitTunnelMode, settings.splitTunnelPackagesCsv) {
         val cnt = settings.splitTunnelPackagesCsv.split(",").count { it.isNotBlank() }
         when (settings.splitTunnelMode.uppercase(Locale.US)) {
-            "INCLUDE" -> if (cnt > 0) "فقط $cnt برنامه" else "تفکیک برنامه‌ها"
-            "EXCLUDE" -> if (cnt > 0) "استثنا: $cnt برنامه" else "تفکیک برنامه‌ها"
-            else -> "همه برنامه‌ها"
+            "INCLUDE" -> if (cnt > 0) "Только приложений: $cnt" else "Раздельная маршрутизация приложений"
+            "EXCLUDE" -> if (cnt > 0) "استثنا: $cnt برنامه" else "Раздельная маршрутизация приложений"
+            else -> "Все приложения"
         }
     }
 
@@ -305,11 +305,11 @@ fun HomeTabScreen(
                             ) {
                                 Icon(
                                     imageVector = Icons.Outlined.Refresh,
-                                    contentDescription = "اتصال مجدد",
+                                    contentDescription = "Переподключиться",
                                     tint = if (telemetry.isConnected) p.emerald else p.accentGold,
                                     modifier = Modifier.size(14.dp)
                                 )
-                                Text("اتصال مجدد", color = p.textPrimary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                                Text("Переподключиться", color = p.textPrimary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                             }
                         }
 
@@ -329,7 +329,7 @@ fun HomeTabScreen(
                             ) {
                                 Icon(Icons.Outlined.Bolt, null, tint = p.accentGold, modifier = Modifier.size(14.dp))
                                 Text(
-                                    text = "بهترینِ کانفیگ من",
+                                    text = "Лучший мой профиль",
                                     color = p.accentGold,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 10.5.sp
@@ -353,13 +353,13 @@ fun HomeTabScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.NetworkPing,
-                            contentDescription = "تست پینگ",
+                            contentDescription = "Проверить задержку",
                             tint = if (telemetry.pingMs in 1..300) p.emerald else p.accentGold,
                             modifier = Modifier.size(14.dp)
                         )
                         LtrContent {
                             Text(
-                                text = if (telemetry.pingMs > 0) "${telemetry.pingMs}ms" else "پینگ",
+                                text = if (telemetry.pingMs > 0) "${telemetry.pingMs}ms" else "Задержка",
                                 color = if (telemetry.pingMs in 1..300) p.emerald else p.textPrimary,
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 10.5.sp
@@ -382,7 +382,7 @@ fun HomeTabScreen(
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             Icon(Icons.Outlined.ArrowDownward, null, tint = p.emerald, modifier = Modifier.size(13.dp))
-                            Text("دریافت", color = p.textMuted, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold)
+                            Text("Приём", color = p.textMuted, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold)
                         }
                         LtrContent {
                             Text(
@@ -404,7 +404,7 @@ fun HomeTabScreen(
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             Icon(Icons.Outlined.ArrowUpward, null, tint = p.accentGold, modifier = Modifier.size(13.dp))
-                            Text("ارسال", color = p.textMuted, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold)
+                            Text("Передача", color = p.textMuted, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold)
                         }
                         LtrContent {
                             Text(
@@ -428,8 +428,8 @@ fun HomeTabScreen(
             ) {
                 val curMode = if (settings.tunnelMode.equals("DOH_VEIL", ignoreCase = true)) "DOH_VEIL" else "VPN"
                 listOf(
-                    "VPN" to if (settings.proxyOnlyMode) "وی‌پی‌ان • Proxy" else "وی‌پی‌ان (VPN)",
-                    "DOH_VEIL" to if (settings.proxyOnlyMode) "تونل DNS • Proxy" else "تونل DNS دایرکت"
+                    "VPN" to if (settings.proxyOnlyMode) "VPN • прокси" else "VPN-туннель",
+                    "DOH_VEIL" to if (settings.proxyOnlyMode) "DNS-туннель • прокси" else "Прямой DNS-туннель"
                 ).forEach { (modeKey, modeTitle) ->
                     val selected = curMode == modeKey
                     Box(
@@ -472,7 +472,7 @@ fun HomeTabScreen(
                     val activeDnsProto = AlanDohEngine.detectProtocolTag(activeDnsUrl)
                     val activeDirectVec = scannerPrefs.dnsDirectVectorId.trim().ifBlank { "VEC-26" }
                     val directMethodLabel = when {
-                        !scannerPrefs.dnsChainAntiDpi -> "فقط تونل DNS (خالص)"
+                        !scannerPrefs.dnsChainAntiDpi -> "Только DNS-туннель"
                         settings.finalmaskEnabled -> "FinalMask JSON"
                         else -> "$activeDirectVec (ضد-DPI)"
                     }
@@ -493,7 +493,7 @@ fun HomeTabScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text("سرور DNS دایرکت", color = p.textMuted, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold)
+                                Text("Прямой DNS-сервер", color = p.textMuted, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold)
                                 Box(
                                     contentAlignment = Alignment.Center,
                                     modifier = Modifier
@@ -538,7 +538,7 @@ fun HomeTabScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text("متد دایرکت", color = p.textMuted, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold)
+                                Text("Метод прямого соединения", color = p.textMuted, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold)
                                 Box(
                                     contentAlignment = Alignment.Center,
                                     modifier = Modifier
@@ -548,7 +548,7 @@ fun HomeTabScreen(
                                         .padding(horizontal = 6.dp)
                                 ) {
                                     Text(
-                                        text = if (scannerPrefs.dnsChainAntiDpi) "ضد DPI فعال" else "فقط DNS",
+                                        text = if (scannerPrefs.dnsChainAntiDpi) "Обход DPI включён" else "Только DNS",
                                         color = if (scannerPrefs.dnsChainAntiDpi) p.accentGold else p.textSecondary,
                                         fontWeight = FontWeight.ExtraBold,
                                         fontSize = 8.5.sp
@@ -592,7 +592,7 @@ fun HomeTabScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text("موقعیت سرور", color = p.textMuted, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold)
+                                Text("Расположение сервера", color = p.textMuted, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold)
                                 Box(
                                     contentAlignment = Alignment.Center,
                                     modifier = Modifier
@@ -634,7 +634,7 @@ fun HomeTabScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text("پروفایل و متد", color = p.textMuted, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold)
+                                Text("Профиль и метод", color = p.textMuted, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold)
                                 Box(
                                     contentAlignment = Alignment.Center,
                                     modifier = Modifier
@@ -644,7 +644,7 @@ fun HomeTabScreen(
                                         .padding(horizontal = 6.dp)
                                 ) {
                                     Text(
-                                        text = if (settings.applyDpiOnUserAuto) "ضد DPI فعال" else "خالص v2ray",
+                                        text = if (settings.applyDpiOnUserAuto) "Обход DPI включён" else "خالص v2ray",
                                         color = if (settings.applyDpiOnUserAuto) p.accentGold else p.textSecondary,
                                         fontWeight = FontWeight.ExtraBold,
                                         fontSize = 8.5.sp
@@ -755,7 +755,7 @@ fun HomeTabScreen(
                                 )
                             }
                         } else {
-                            Text("تغییر DNS", color = p.accentGold, fontWeight = FontWeight.ExtraBold, fontSize = 9.2.sp)
+                            Text("Изменить DNS", color = p.accentGold, fontWeight = FontWeight.ExtraBold, fontSize = 9.2.sp)
                         }
                     }
 
@@ -922,7 +922,7 @@ private fun SmartRepoLocationPickerSheet(
 
     val transportItems = remember {
         listOf(
-            Triple("ALL", "همه ترنسپورت‌ها و پروتکل‌ها", "پیشنهادی • تمام سرورهای سالم مخزن"),
+            Triple("ALL", "Все транспорты и протоколы", "پیشنهادی • تمام سرورهای سالم مخزن"),
             Triple("XHTTP", "XHTTP (Xray v26)", "بهترین گزینه پشت CDN و کلادفلر"),
             Triple("WS", "WebSocket (WS)", "سازگاری بالا با IP تمیز و کلادفلر"),
             Triple("GRPC", "gRPC (HTTP/2)", "مالتی‌پلکس پایدار با تاخیر پایین"),
@@ -978,9 +978,9 @@ private fun SmartRepoLocationPickerSheet(
                         .padding(4.dp)
                 ) {
                     listOf(
-                        "LOCATIONS" to "موقعیت‌ها",
-                        "TRANSPORTS" to "پروتکل / ترنسپورت",
-                        "SPEEDTEST" to "تست سرعت مخزن"
+                        "LOCATIONS" to "Расположение",
+                        "TRANSPORTS" to "Протокол / транспорт",
+                        "SPEEDTEST" to "Проверка скорости набора"
                     ).forEach { (k, label) ->
                         val isSel = sheetTab == k
                         Box(
@@ -1299,7 +1299,7 @@ private fun SmartRepoLocationPickerSheet(
                                                 }
                                                 .padding(horizontal = 10.dp)
                                         ) {
-                                            Text("اتصال", color = p.emerald, fontWeight = FontWeight.ExtraBold, fontSize = 10.sp)
+                                            Text("Подключить", color = p.emerald, fontWeight = FontWeight.ExtraBold, fontSize = 10.sp)
                                         }
                                     }
                                 }
@@ -1487,7 +1487,7 @@ private fun ManualServerPickerDialog(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Outlined.ContentPaste, null, tint = p.accentGold, modifier = Modifier.size(14.dp))
                                 Spacer(Modifier.width(5.dp))
-                                Text("افزودن کلیپ‌بورد", color = p.textPrimary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                                Text("Добавить из буфера обмена", color = p.textPrimary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                             }
                         }
 
@@ -1502,7 +1502,7 @@ private fun ManualServerPickerDialog(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Outlined.Public, null, tint = p.emerald, modifier = Modifier.size(15.dp))
                                 Spacer(Modifier.width(5.dp))
-                                Text("مخزن ابری گیت‌هاب", color = p.textPrimary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                                Text("Облачный набор GitHub", color = p.textPrimary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                             }
                         }
                     }
@@ -1603,7 +1603,7 @@ private fun LiveRouteTimelineDialog(
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Icon(Icons.Outlined.Route, null, tint = p.accentGold, modifier = Modifier.size(18.dp))
-                            Text("مسیر زنده اتصال", color = p.textPrimary, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
+                            Text("Текущий этап подключения", color = p.textPrimary, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
                         }
                         AlanNeuIconButton(Icons.Outlined.Close, p.textSecondary, 32.dp, onClick = onDismiss)
                     }
@@ -1617,10 +1617,10 @@ private fun LiveRouteTimelineDialog(
                     ) {
                         stages.forEach { step ->
                             val (statusFa, dotCol) = when (step.state) {
-                                "DONE" -> "انجام شد" to p.emerald
-                                "ACTIVE" -> "در حال اجرا" to p.accentGold
-                                "FAILED" -> "ناموفق" to p.danger
-                                else -> "در انتظار" to p.textMuted
+                                "DONE" -> "Завершено" to p.emerald
+                                "ACTIVE" -> "Выполняется" to p.accentGold
+                                "FAILED" -> "Ошибка" to p.danger
+                                else -> "Ожидание" to p.textMuted
                             }
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
@@ -1827,7 +1827,7 @@ fun ScannerTabScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text("کانفیگی نیست؛ از کلیپ‌بورد وارد کنید:", color = p.textSecondary, fontSize = 11.sp, modifier = Modifier.weight(1f))
+                            Text("Нет конфигураций. Добавьте их из буфера обмена:", color = p.textSecondary, fontSize = 11.sp, modifier = Modifier.weight(1f))
                             Box(
                                 contentAlignment = Alignment.Center,
                                 modifier = Modifier
@@ -1836,7 +1836,7 @@ fun ScannerTabScreen(
                                     .clickable { onImportFromClipboard() }
                                     .padding(horizontal = 10.dp)
                             ) {
-                                Text("افزودن کلیپ‌بورد", color = p.accentGold, fontWeight = FontWeight.Bold, fontSize = 10.5.sp)
+                                Text("Добавить из буфера обмена", color = p.accentGold, fontWeight = FontWeight.Bold, fontSize = 10.5.sp)
                             }
                         }
                     } else {
@@ -1988,7 +1988,7 @@ fun ScannerTabScreen(
                         .alanGlassCard(cornerRadius = 8.dp)
                         .padding(horizontal = 9.dp, vertical = 5.dp)
                 ) {
-                    Text("انتخاب متد", color = p.emerald, fontWeight = FontWeight.ExtraBold, fontSize = 10.sp)
+                    Text("Выбрать метод", color = p.emerald, fontWeight = FontWeight.ExtraBold, fontSize = 10.sp)
                 }
             }
 
@@ -2003,7 +2003,7 @@ fun ScannerTabScreen(
                         .clickable { autoConnectFirst = !autoConnectFirst }
                         .padding(horizontal = 9.dp, vertical = 6.dp)
                 ) {
-                    Text("اتصال خودکار", color = p.textPrimary, fontWeight = FontWeight.Bold, fontSize = 10.5.sp)
+                    Text("Автоподключение", color = p.textPrimary, fontWeight = FontWeight.Bold, fontSize = 10.5.sp)
                     AlanPillSwitch(checked = autoConnectFirst, onCheckedChange = { autoConnectFirst = it })
                 }
                 Row(
@@ -2246,7 +2246,7 @@ fun ScannerTabScreen(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("متد عبوری:", color = p.textMuted, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                        Text("Рабочий метод:", color = p.textMuted, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
                         LtrContent {
                             Text(
                                 text = cleanMethodName,
@@ -2272,7 +2272,7 @@ fun ScannerTabScreen(
                                 .alanNeuInset(cornerRadius = 9.dp)
                                 .padding(horizontal = 9.dp, vertical = 5.dp)
                         ) {
-                            Text("↓ دانلود", color = p.emerald, fontWeight = FontWeight.Bold, fontSize = 9.8.sp)
+                            Text("↓ Загрузка", color = p.emerald, fontWeight = FontWeight.Bold, fontSize = 9.8.sp)
                             LtrContent {
                                 Text(
                                     text = if (dlKbpsVal > 0.0) String.format(Locale.US, "%.1f KB/s", dlKbpsVal) else "تاییدشده",
@@ -2291,7 +2291,7 @@ fun ScannerTabScreen(
                                 .alanNeuInset(cornerRadius = 9.dp)
                                 .padding(horizontal = 9.dp, vertical = 5.dp)
                         ) {
-                            Text("↑ آپلود", color = p.accentGold, fontWeight = FontWeight.Bold, fontSize = 9.8.sp)
+                            Text("↑ Отдача", color = p.accentGold, fontWeight = FontWeight.Bold, fontSize = 9.8.sp)
                             LtrContent {
                                 Text(
                                     text = if (ulKbpsVal > 0.0) String.format(Locale.US, "%.1f KB/s", ulKbpsVal) else "—",
@@ -2315,7 +2315,7 @@ fun ScannerTabScreen(
                                     onApplyVectorSingle(row.itemId, row.targetIndex, row.endpoint)
                                 }
                         ) {
-                            Text("ثبت متد", color = if (cardsLocked) p.textMuted else p.textPrimary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                            Text("Применить метод", color = if (cardsLocked) p.textMuted else p.textPrimary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                         }
                         Box(
                             contentAlignment = Alignment.Center,
@@ -2424,7 +2424,7 @@ fun ScannerTabScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column {
-                            Text("انتخاب متدهای اسکن", color = p.textPrimary, fontWeight = FontWeight.ExtraBold, fontSize = 14.5.sp)
+                            Text("Методы для проверки", color = p.textPrimary, fontWeight = FontWeight.ExtraBold, fontSize = 14.5.sp)
                             Text(
                                 text = if (selectedVectorIds.isEmpty()) "همه ${vectors.size} متد با اولویت ۵ متد جدید اسکن می‌شوند" else "${selectedVectorIds.size} متد انتخاب شده",
                                 color = p.textMuted,
@@ -2443,7 +2443,7 @@ fun ScannerTabScreen(
                                 .then(if (selectedVectorIds.isEmpty()) Modifier.alanNeuInset(cornerRadius = 11.dp, accented = true) else Modifier.alanGlassCard(cornerRadius = 11.dp))
                                 .clickable { selectedVectorIds.clear() }
                         ) {
-                            Text("همه متدها", color = if (selectedVectorIds.isEmpty()) p.accentGold else p.textSecondary, fontWeight = FontWeight.ExtraBold, fontSize = 10.5.sp)
+                            Text("Все методы", color = if (selectedVectorIds.isEmpty()) p.accentGold else p.textSecondary, fontWeight = FontWeight.ExtraBold, fontSize = 10.5.sp)
                         }
                         Box(
                             contentAlignment = Alignment.Center,
@@ -2456,7 +2456,7 @@ fun ScannerTabScreen(
                                     selectedVectorIds.addAll(listOf("VEC-27", "VEC-28", "VEC-24", "VEC-25", "VEC-26"))
                                 }
                         ) {
-                            Text("۵ متد جدید", color = p.emerald, fontWeight = FontWeight.ExtraBold, fontSize = 10.5.sp)
+                            Text("Пять новых методов", color = p.emerald, fontWeight = FontWeight.ExtraBold, fontSize = 10.5.sp)
                         }
                         Box(
                             contentAlignment = Alignment.Center,
@@ -2469,7 +2469,7 @@ fun ScannerTabScreen(
                                     selectedVectorIds.addAll(listOf("VEC-27", "VEC-24", "VEC-17", "VEC-20", "VEC-23", "VEC-11"))
                                 }
                         ) {
-                            Text("بدون OOB", color = p.textPrimary, fontWeight = FontWeight.Bold, fontSize = 10.5.sp)
+                            Text("Без OOB", color = p.textPrimary, fontWeight = FontWeight.Bold, fontSize = 10.5.sp)
                         }
                     }
 
@@ -2532,7 +2532,7 @@ fun ScannerTabScreen(
                             .alanLiquidGlass(highlighted = true, cornerRadius = 13.dp)
                             .clickable { showVectorSheet = false }
                     ) {
-                        Text("تایید انتخاب متدها", color = p.accentGold, fontWeight = FontWeight.ExtraBold, fontSize = 12.5.sp)
+                        Text("Подтвердить выбор методов", color = p.accentGold, fontWeight = FontWeight.ExtraBold, fontSize = 12.5.sp)
                     }
                 }
             }
@@ -2590,7 +2590,7 @@ private fun ScannerMultiConfigPickerSheet(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column {
-                        Text("انتخاب چند کانفیگ برای اسکن متد", color = p.textPrimary, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
+                        Text("Выбор нескольких профилей для проверки методов", color = p.textPrimary, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
                         Text("${picked.size} از ${profiles.size} کانفیگ انتخاب شده", color = p.emerald, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
                     }
                     AlanNeuIconButton(Icons.Outlined.Close, p.textSecondary, 34.dp, onClick = onDismiss)
@@ -2610,7 +2610,7 @@ private fun ScannerMultiConfigPickerSheet(
                                 filtered.forEach { (idx, _) -> if (idx !in picked) picked.add(idx) }
                             }
                     ) {
-                        Text("انتخاب همه", color = p.accentGold, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                        Text("Выбрать все", color = p.accentGold, fontWeight = FontWeight.Bold, fontSize = 10.sp)
                     }
                     Box(
                         contentAlignment = Alignment.Center,
@@ -2623,7 +2623,7 @@ private fun ScannerMultiConfigPickerSheet(
                                 filtered.filter { it.second.pingMs > 0 }.forEach { picked.add(it.first) }
                             }
                     ) {
-                        Text("فقط سالم‌ها", color = p.emerald, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                        Text("Только рабочие", color = p.emerald, fontWeight = FontWeight.Bold, fontSize = 10.sp)
                     }
                     Box(
                         contentAlignment = Alignment.Center,
@@ -2633,7 +2633,7 @@ private fun ScannerMultiConfigPickerSheet(
                             .alanNeuInset(cornerRadius = 10.dp)
                             .clickable { picked.clear() }
                     ) {
-                        Text("پاک کردن", color = p.textSecondary, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                        Text("Очистить", color = p.textSecondary, fontWeight = FontWeight.Bold, fontSize = 10.sp)
                     }
                     Box(
                         contentAlignment = Alignment.Center,
@@ -2643,7 +2643,7 @@ private fun ScannerMultiConfigPickerSheet(
                             .alanLiquidGlass(highlighted = true, cornerRadius = 10.dp)
                             .clickable { onOpenCustomImport() }
                     ) {
-                        Text("+ لینک دلخواه", color = p.emerald, fontWeight = FontWeight.ExtraBold, fontSize = 10.sp)
+                        Text("+ Своя ссылка", color = p.emerald, fontWeight = FontWeight.ExtraBold, fontSize = 10.sp)
                     }
                 }
 
@@ -2811,7 +2811,7 @@ private fun ScannerCustomConfigsImportDialog(
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Icon(Icons.Outlined.ContentPaste, null, tint = p.accentGold, modifier = Modifier.size(15.dp))
-                                Text("از کلیپ‌بورد", color = p.textPrimary, fontWeight = FontWeight.Bold, fontSize = 11.5.sp)
+                                Text("Из буфера обмена", color = p.textPrimary, fontWeight = FontWeight.Bold, fontSize = 11.5.sp)
                             }
                         }
 
@@ -2825,7 +2825,7 @@ private fun ScannerCustomConfigsImportDialog(
                                     if (rawLinks.isNotBlank()) onImportRaw(rawLinks.trim())
                                 }
                         ) {
-                            Text("افزودن به صف اسکن", color = p.emerald, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
+                            Text("Добавить в очередь проверки", color = p.emerald, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
                         }
                     }
                 }
