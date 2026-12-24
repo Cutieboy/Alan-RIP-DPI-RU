@@ -1398,6 +1398,371 @@ fun CleanIpScannerScreen(
                     }
                 }
 
+                val detail = inspectedHit
+
+                @Composable
+                fun ExportOptionsDialog() {
+                    if (showExportModal) {
+                                        val countToExport = if (checkedIps.isNotEmpty()) checkedIps.size else cleanIpHits.size
+                                        Dialog(onDismissRequest = { showExportModal = false }) {
+                                            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                                                Surface(
+                                                    shape = RoundedCornerShape(22.dp),
+                                                    color = p.surfaceBg,
+                                                    shadowElevation = 16.dp,
+                                                    modifier = Modifier.fillMaxWidth()
+                                                ) {
+                                                    Column(
+                                                        verticalArrangement = Arrangement.spacedBy(9.dp),
+                                                        modifier = Modifier.padding(16.dp)
+                                                    ) {
+                                                        Row(
+                                                            verticalAlignment = Alignment.CenterVertically,
+                                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                                            modifier = Modifier.fillMaxWidth()
+                                                        ) {
+                                                            Column {
+                                                                Text("Экспорт IP-адресов", color = p.accentGold, fontWeight = FontWeight.ExtraBold, fontSize = 13.5.sp)
+                                                                Text(
+                                                                    text = if (checkedIps.isNotEmpty()) "Выбрано IP-адресов: $countToExport" else "Все рабочие IP-адреса: $countToExport",
+                                                                    color = p.textMuted,
+                                                                    fontSize = 10.sp
+                                                                )
+                                                            }
+                                                            AlanNeuIconButton(Icons.Outlined.Close, p.textSecondary, 30.dp) { showExportModal = false }
+                                                        }
+                    
+                                                        AlanNeuCheckboxRow(
+                                                            title = "Сохранять вместе с портом (IP:Port)",
+                                                            subtitle = "Если выключено, экспортируется только IP-адрес.",
+                                                            checked = exportIncludePort,
+                                                            accentColor = p.accentGold,
+                                                            onCheckedChange = { exportIncludePort = it }
+                                                        )
+                    
+                                                        Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.fillMaxWidth()) {
+                                                            Box(
+                                                                contentAlignment = Alignment.Center,
+                                                                modifier = Modifier
+                                                                    .weight(1f)
+                                                                    .height(40.dp)
+                                                                    .alanInteractiveLiquidGlass(highlighted = true, cornerRadius = 11.dp, accentBorderColor = p.emerald) {
+                                                                        copyPlainTextToClipboard(context, "CleanIPs-Lines", buildExportText(commaSeparated = false))
+                                                                        feedback = "📋 Скопировано IP-адресов: $countToExport (по одному в строке)."
+                                                                        showExportModal = false
+                                                                    }
+                                                            ) {
+                                                                Text("Копировать построчно", color = p.emerald, fontWeight = FontWeight.ExtraBold, fontSize = 11.sp)
+                                                            }
+                                                            Box(
+                                                                contentAlignment = Alignment.Center,
+                                                                modifier = Modifier
+                                                                    .weight(1f)
+                                                                    .height(40.dp)
+                                                                    .alanInteractiveLiquidGlass(highlighted = true, cornerRadius = 11.dp, accentBorderColor = p.accentGold) {
+                                                                        copyPlainTextToClipboard(context, "CleanIPs-CSV", buildExportText(commaSeparated = true))
+                                                                        feedback = "📋 Скопировано IP-адресов: $countToExport (через запятую)."
+                                                                        showExportModal = false
+                                                                    }
+                                                            ) {
+                                                                Text("Копировать через запятую", color = p.accentGold, fontWeight = FontWeight.ExtraBold, fontSize = 11.sp)
+                                                            }
+                                                        }
+                    
+                                                        Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.fillMaxWidth()) {
+                                                            Box(
+                                                                contentAlignment = Alignment.Center,
+                                                                modifier = Modifier
+                                                                    .weight(1f)
+                                                                    .height(38.dp)
+                                                                    .alanGlassCard(cornerRadius = 11.dp)
+                                                                    .clickable {
+                                                                        showExportModal = false
+                                                                        exportTxtLauncher.launch("Alan-CleanIPs.txt")
+                                                                    }
+                                                            ) {
+                                                                Text("TXT-файл (по одному адресу в строке)", color = p.textPrimary, fontWeight = FontWeight.Bold, fontSize = 10.5.sp)
+                                                            }
+                                                            Box(
+                                                                contentAlignment = Alignment.Center,
+                                                                modifier = Modifier
+                                                                    .weight(1f)
+                                                                    .height(38.dp)
+                                                                    .alanGlassCard(cornerRadius = 11.dp)
+                                                                    .clickable {
+                                                                        showExportModal = false
+                                                                        exportCsvLauncher.launch("Alan-CleanIPs.csv")
+                                                                    }
+                                                            ) {
+                                                                Text("CSV-файл (через запятую)", color = p.textPrimary, fontWeight = FontWeight.Bold, fontSize = 10.5.sp)
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                }
+
+                @Composable
+                fun IpDetailsDialog() {
+                    if (detail != null) {
+                                        Dialog(onDismissRequest = { inspectedHit = null }) {
+                                            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                                                Surface(
+                                                    shape = RoundedCornerShape(24.dp),
+                                                    color = p.surfaceBg,
+                                                    shadowElevation = 18.dp,
+                                                    modifier = Modifier.fillMaxWidth()
+                                                ) {
+                                                    Column(
+                                                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                                                        modifier = Modifier
+                                                            .fillMaxWidth()
+                                                            .heightIn(max = 580.dp)
+                                                            .verticalScroll(rememberScrollState())
+                                                            .padding(16.dp)
+                                                    ) {
+                                                        Row(
+                                                            verticalAlignment = Alignment.CenterVertically,
+                                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                                            modifier = Modifier.fillMaxWidth()
+                                                        ) {
+                                                            Column(modifier = Modifier.weight(1f)) {
+                                                                Text("Подробная информация о рабочем IP", color = p.accentGold, fontWeight = FontWeight.ExtraBold, fontSize = 13.5.sp)
+                                                                LtrContent {
+                                                                    Text("${detail.ip}:${detail.port}", color = p.emerald, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
+                                                                }
+                                                            }
+                                                            AlanNeuIconButton(Icons.Outlined.Close, p.textSecondary, 30.dp) { inspectedHit = null }
+                                                        }
+                    
+                                                        @Composable
+                                                        fun DetailKvRow(label: String, value: String, valueColor: Color = p.textPrimary, ltrVal: Boolean = true) {
+                                                            if (value.isBlank()) return
+                                                            Row(
+                                                                verticalAlignment = Alignment.CenterVertically,
+                                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                                modifier = Modifier
+                                                                    .fillMaxWidth()
+                                                                    .alanNeuInset(cornerRadius = 10.dp)
+                                                                    .padding(horizontal = 10.dp, vertical = 7.dp)
+                                                            ) {
+                                                                Text(label, color = p.textMuted, fontSize = 10.sp)
+                                                                Spacer(Modifier.width(8.dp))
+                                                                if (ltrVal) {
+                                                                    LtrContent {
+                                                                        Text(value, color = valueColor, fontWeight = FontWeight.Bold, fontSize = 10.5.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                                                    }
+                                                                } else {
+                                                                    Text(value, color = valueColor, fontWeight = FontWeight.Bold, fontSize = 10.5.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                                                }
+                                                            }
+                                                        }
+                    
+                                                        DetailKvRow("Дата-центр / CDN", detail.platform.ifBlank { "Неизвестно" }, p.accentGold)
+                                                        DetailKvRow("Источник / диапазон CIDR", detail.subnet.ifBlank { "Прямой ввод" })
+                                                        DetailKvRow("Код POP / Colo", detail.colo, p.emerald)
+                                                        DetailKvRow("Общая задержка / TCP / TLS", "${detail.latencyMs}ms  (TCP: ${detail.tcpMs}ms • TLS: ${detail.tlsMs}ms)", p.emerald)
+                                                        if (detail.jitterMs > 0) DetailKvRow("Колебание задержки (Jitter)", "±${detail.jitterMs} ms", p.accentGold)
+                                                        DetailKvRow("Версия протокола", detail.tlsVersion)
+                                                        DetailKvRow("Cipher Suite", detail.cipherSuite)
+                                                        DetailKvRow("Соответствие сертификата (Cert/SNI)", if (detail.certMatched) "Подтверждено ✓" else "Не проверено / обычный режим", if (detail.certMatched) p.emerald else p.textSecondary, ltrVal = false)
+                                                        DetailKvRow("Тема сертификата (CN)", detail.certSubject)
+                                                        DetailKvRow("Издатель (Issuer)", detail.certIssuer)
+                                                        DetailKvRow("Домены SAN", detail.certSans)
+                                                        DetailKvRow("Срок действия сертификата", detail.certExpiry)
+                                                        if (detail.httpStatus > 0) DetailKvRow("Код ответа HTTP", detail.httpStatus.toString())
+                                                        DetailKvRow("Поддержка WebSocket", if (detail.wsSupported) "Подтверждено ✓" else "Не проверено", if (detail.wsSupported) p.emerald else p.textSecondary, ltrVal = false)
+                                                        if (detail.downloadKbps > 0.5 || detail.uploadKbps > 0.5) {
+                                                            DetailKvRow(
+                                                                "Фактическая скорость загрузки",
+                                                                "${"%.1f".format(Locale.US, detail.downloadKbps)} KB/s (${"%.2f".format(Locale.US, detail.downloadKbps * 8.0 / 1000.0)} Mbps • ${detail.dlBytes / 1024} KB)",
+                                                                p.emerald
+                                                            )
+                                                            DetailKvRow(
+                                                                "Фактическая скорость отдачи",
+                                                                if (detail.uploadKbps > 0.5) "${"%.1f".format(Locale.US, detail.uploadKbps)} KB/s (${detail.ulBytes / 1024} KB)" else "Не проверено (нет точки загрузки)",
+                                                                if (detail.uploadKbps > 0.5) p.accentGold else p.textMuted,
+                                                                ltrVal = detail.uploadKbps > 0.5
+                                                            )
+                                                            DetailKvRow("Источник проверки скорости", detail.speedSource, p.textPrimary, ltrVal = false)
+                                                        }
+                                                        if (detail.ignoredGuards.isNotBlank()) {
+                                                            DetailKvRow("Несовместимость с CDN (исключено)", detail.ignoredGuards, Color(0xFFF59E0B), ltrVal = false)
+                                                        }
+                    
+                                                        Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.fillMaxWidth()) {
+                                                            Box(
+                                                                contentAlignment = Alignment.Center,
+                                                                modifier = Modifier
+                                                                    .weight(1f)
+                                                                    .height(38.dp)
+                                                                    .alanGlassCard(cornerRadius = 11.dp)
+                                                                    .clickable {
+                                                                        copyPlainTextToClipboard(context, "CleanIP", detail.ip)
+                                                                        feedback = "Скопировано: ${detail.ip}"
+                                                                        inspectedHit = null
+                                                                    }
+                                                            ) {
+                                                                Text("Копировать IP", color = p.textPrimary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                                                            }
+                                                            Box(
+                                                                contentAlignment = Alignment.Center,
+                                                                modifier = Modifier
+                                                                    .weight(1f)
+                                                                    .height(38.dp)
+                                                                    .alanGlassCard(cornerRadius = 11.dp)
+                                                                    .clickable {
+                                                                        copyPlainTextToClipboard(context, "CleanIPPort", "${detail.ip}:${detail.port}")
+                                                                        feedback = "Скопировано: ${detail.ip}:${detail.port}"
+                                                                        inspectedHit = null
+                                                                    }
+                                                            ) {
+                                                                Text("Копировать IP:Port", color = p.accentGold, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                                                            }
+                                                            Box(
+                                                                contentAlignment = Alignment.Center,
+                                                                modifier = Modifier
+                                                                    .weight(1f)
+                                                                    .height(38.dp)
+                                                                    .alanInteractiveLiquidGlass(highlighted = true, cornerRadius = 11.dp, accentBorderColor = p.emerald) {
+                                                                        singleQuickIp = detail.ip
+                                                                        inspectedHit = null
+                                                                        showApplyModal = true
+                                                                    }
+                                                            ) {
+                                                                Text("Внедрить", color = p.emerald, fontWeight = FontWeight.ExtraBold, fontSize = 11.sp)
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                }
+
+                @Composable
+                fun DatacenterPickerDialog() {
+                    if (showDatacenterPicker) {
+                                        val iranianTags = remember(datacenterOptions) {
+                                            datacenterOptions.filter { it.equals("ARVAN", true) || it.startsWith("IR_", true) }
+                                        }
+                                        val ipv6Tags = remember(datacenterOptions) {
+                                            datacenterOptions.filter { it.endsWith("_IPV6", true) }
+                                        }
+                                        val globalTags = remember(datacenterOptions) {
+                                            datacenterOptions.filter {
+                                                !it.equals("ARVAN", true) && !it.startsWith("IR_", true) && !it.endsWith("_IPV6", true)
+                                            }
+                                        }
+                    
+                                        @Composable
+                                        fun DcPickRow(tag: String) {
+                                            val isSel = selectedPlatform.equals(tag, ignoreCase = true)
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .then(
+                                                        if (isSel) Modifier.alanNeuInset(cornerRadius = 12.dp, accented = true)
+                                                        else Modifier.alanGlassCard(cornerRadius = 12.dp)
+                                                    )
+                                                    .alanSpringClickable {
+                                                        selectedPlatform = tag
+                                                        if (tag.equals("CUSTOM", true)) {
+                                                            sourceMode = "custom"
+                                                        } else if (sourceMode == "custom") {
+                                                            sourceMode = "github"
+                                                        }
+                                                        showDatacenterPicker = false
+                                                    }
+                                                    .padding(horizontal = 12.dp, vertical = 9.dp)
+                                            ) {
+                                                Text(
+                                                    text = CleanIpScannerEngine.datacenterDisplayName(tag),
+                                                    color = if (isSel) p.accentGold else p.textPrimary,
+                                                    fontWeight = if (isSel) FontWeight.ExtraBold else FontWeight.SemiBold,
+                                                    fontSize = 11.8.sp
+                                                )
+                                                if (isSel) {
+                                                    Icon(Icons.Outlined.Check, null, tint = p.emerald, modifier = Modifier.size(16.dp))
+                                                }
+                                            }
+                                        }
+                    
+                                        Dialog(onDismissRequest = { showDatacenterPicker = false }) {
+                                            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                                                Column(
+                                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .heightIn(max = 560.dp)
+                                                        .alanLiquidGlass(highlighted = true, cornerRadius = 24.dp)
+                                                        .padding(14.dp)
+                                                ) {
+                                                    Row(
+                                                        verticalAlignment = Alignment.CenterVertically,
+                                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                                        modifier = Modifier.fillMaxWidth()
+                                                    ) {
+                                                        Text("Выбрать целевой дата-центр", color = p.accentGold, fontWeight = FontWeight.ExtraBold, fontSize = 13.5.sp)
+                                                        AlanNeuIconButton(Icons.Outlined.Close, p.textSecondary, 30.dp) {
+                                                            showDatacenterPicker = false
+                                                        }
+                                                    }
+                                                    Column(
+                                                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                                                        modifier = Modifier
+                                                            .fillMaxWidth()
+                                                            .verticalScroll(rememberScrollState())
+                                                    ) {
+                                                        Text("Глобальные CDN", color = p.textMuted, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                                                        globalTags.forEach { DcPickRow(it) }
+                    
+                                                        if (ipv6Tags.isNotEmpty()) {
+                                                            Spacer(Modifier.height(4.dp))
+                                                            Text("Диапазоны IPv6", color = p.emerald, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                                                            ipv6Tags.forEach { DcPickRow(it) }
+                                                        }
+                    
+                                                        if (iranianTags.isNotEmpty()) {
+                                                            Spacer(Modifier.height(4.dp))
+                                                            Row(
+                                                                verticalAlignment = Alignment.CenterVertically,
+                                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                                modifier = Modifier
+                                                                    .fillMaxWidth()
+                                                                    .alanNeuInset(cornerRadius = 12.dp, accented = showIranianDcGroup)
+                                                                    .clickable { showIranianDcGroup = !showIranianDcGroup }
+                                                                    .padding(horizontal = 12.dp, vertical = 9.dp)
+                                                            ) {
+                                                                Text(
+                                                                    text = "Дата-центры (${iranianTags.size})",
+                                                                    color = p.accentGold,
+                                                                    fontWeight = FontWeight.ExtraBold,
+                                                                    fontSize = 11.5.sp
+                                                                )
+                                                                Icon(
+                                                                    imageVector = if (showIranianDcGroup) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown,
+                                                                    contentDescription = null,
+                                                                    tint = p.accentGold,
+                                                                    modifier = Modifier.size(18.dp)
+                                                                )
+                                                            }
+                                                            if (showIranianDcGroup) {
+                                                                iranianTags.forEach { DcPickRow(it) }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                }
+
+
                 Column(
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                     modifier = Modifier
@@ -1871,360 +2236,12 @@ fun CleanIpScannerScreen(
         }
 
                 // Export IPs Modal (Inline, Comma-Separated, File .txt / .csv)
-                if (showExportModal) {
-                    val countToExport = if (checkedIps.isNotEmpty()) checkedIps.size else cleanIpHits.size
-                    Dialog(onDismissRequest = { showExportModal = false }) {
-                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                            Surface(
-                                shape = RoundedCornerShape(22.dp),
-                                color = p.surfaceBg,
-                                shadowElevation = 16.dp,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Column(
-                                    verticalArrangement = Arrangement.spacedBy(9.dp),
-                                    modifier = Modifier.padding(16.dp)
-                                ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        Column {
-                                            Text("Экспорт IP-адресов", color = p.accentGold, fontWeight = FontWeight.ExtraBold, fontSize = 13.5.sp)
-                                            Text(
-                                                text = if (checkedIps.isNotEmpty()) "Выбрано IP-адресов: $countToExport" else "Все рабочие IP-адреса: $countToExport",
-                                                color = p.textMuted,
-                                                fontSize = 10.sp
-                                            )
-                                        }
-                                        AlanNeuIconButton(Icons.Outlined.Close, p.textSecondary, 30.dp) { showExportModal = false }
-                                    }
-
-                                    AlanNeuCheckboxRow(
-                                        title = "Сохранять вместе с портом (IP:Port)",
-                                        subtitle = "Если выключено, экспортируется только IP-адрес.",
-                                        checked = exportIncludePort,
-                                        accentColor = p.accentGold,
-                                        onCheckedChange = { exportIncludePort = it }
-                                    )
-
-                                    Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.fillMaxWidth()) {
-                                        Box(
-                                            contentAlignment = Alignment.Center,
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .height(40.dp)
-                                                .alanInteractiveLiquidGlass(highlighted = true, cornerRadius = 11.dp, accentBorderColor = p.emerald) {
-                                                    copyPlainTextToClipboard(context, "CleanIPs-Lines", buildExportText(commaSeparated = false))
-                                                    feedback = "📋 Скопировано IP-адресов: $countToExport (по одному в строке)."
-                                                    showExportModal = false
-                                                }
-                                        ) {
-                                            Text("Копировать построчно", color = p.emerald, fontWeight = FontWeight.ExtraBold, fontSize = 11.sp)
-                                        }
-                                        Box(
-                                            contentAlignment = Alignment.Center,
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .height(40.dp)
-                                                .alanInteractiveLiquidGlass(highlighted = true, cornerRadius = 11.dp, accentBorderColor = p.accentGold) {
-                                                    copyPlainTextToClipboard(context, "CleanIPs-CSV", buildExportText(commaSeparated = true))
-                                                    feedback = "📋 Скопировано IP-адресов: $countToExport (через запятую)."
-                                                    showExportModal = false
-                                                }
-                                        ) {
-                                            Text("Копировать через запятую", color = p.accentGold, fontWeight = FontWeight.ExtraBold, fontSize = 11.sp)
-                                        }
-                                    }
-
-                                    Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.fillMaxWidth()) {
-                                        Box(
-                                            contentAlignment = Alignment.Center,
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .height(38.dp)
-                                                .alanGlassCard(cornerRadius = 11.dp)
-                                                .clickable {
-                                                    showExportModal = false
-                                                    exportTxtLauncher.launch("Alan-CleanIPs.txt")
-                                                }
-                                        ) {
-                                            Text("TXT-файл (по одному адресу в строке)", color = p.textPrimary, fontWeight = FontWeight.Bold, fontSize = 10.5.sp)
-                                        }
-                                        Box(
-                                            contentAlignment = Alignment.Center,
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .height(38.dp)
-                                                .alanGlassCard(cornerRadius = 11.dp)
-                                                .clickable {
-                                                    showExportModal = false
-                                                    exportCsvLauncher.launch("Alan-CleanIPs.csv")
-                                                }
-                                        ) {
-                                            Text("CSV-файл (через запятую)", color = p.textPrimary, fontWeight = FontWeight.Bold, fontSize = 10.5.sp)
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
+                ExportOptionsDialog()
 
                 // Deep IP Inspector Modal
-                val detail = inspectedHit
-                if (detail != null) {
-                    Dialog(onDismissRequest = { inspectedHit = null }) {
-                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                            Surface(
-                                shape = RoundedCornerShape(24.dp),
-                                color = p.surfaceBg,
-                                shadowElevation = 18.dp,
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Column(
-                                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .heightIn(max = 580.dp)
-                                        .verticalScroll(rememberScrollState())
-                                        .padding(16.dp)
-                                ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        Column(modifier = Modifier.weight(1f)) {
-                                            Text("Подробная информация о рабочем IP", color = p.accentGold, fontWeight = FontWeight.ExtraBold, fontSize = 13.5.sp)
-                                            LtrContent {
-                                                Text("${detail.ip}:${detail.port}", color = p.emerald, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
-                                            }
-                                        }
-                                        AlanNeuIconButton(Icons.Outlined.Close, p.textSecondary, 30.dp) { inspectedHit = null }
-                                    }
+                IpDetailsDialog()
 
-                                    @Composable
-                                    fun DetailKvRow(label: String, value: String, valueColor: Color = p.textPrimary, ltrVal: Boolean = true) {
-                                        if (value.isBlank()) return
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .alanNeuInset(cornerRadius = 10.dp)
-                                                .padding(horizontal = 10.dp, vertical = 7.dp)
-                                        ) {
-                                            Text(label, color = p.textMuted, fontSize = 10.sp)
-                                            Spacer(Modifier.width(8.dp))
-                                            if (ltrVal) {
-                                                LtrContent {
-                                                    Text(value, color = valueColor, fontWeight = FontWeight.Bold, fontSize = 10.5.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                                }
-                                            } else {
-                                                Text(value, color = valueColor, fontWeight = FontWeight.Bold, fontSize = 10.5.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                            }
-                                        }
-                                    }
-
-                                    DetailKvRow("Дата-центр / CDN", detail.platform.ifBlank { "Неизвестно" }, p.accentGold)
-                                    DetailKvRow("Источник / диапазон CIDR", detail.subnet.ifBlank { "Прямой ввод" })
-                                    DetailKvRow("Код POP / Colo", detail.colo, p.emerald)
-                                    DetailKvRow("Общая задержка / TCP / TLS", "${detail.latencyMs}ms  (TCP: ${detail.tcpMs}ms • TLS: ${detail.tlsMs}ms)", p.emerald)
-                                    if (detail.jitterMs > 0) DetailKvRow("Колебание задержки (Jitter)", "±${detail.jitterMs} ms", p.accentGold)
-                                    DetailKvRow("Версия протокола", detail.tlsVersion)
-                                    DetailKvRow("Cipher Suite", detail.cipherSuite)
-                                    DetailKvRow("Соответствие сертификата (Cert/SNI)", if (detail.certMatched) "Подтверждено ✓" else "Не проверено / обычный режим", if (detail.certMatched) p.emerald else p.textSecondary, ltrVal = false)
-                                    DetailKvRow("Тема сертификата (CN)", detail.certSubject)
-                                    DetailKvRow("Издатель (Issuer)", detail.certIssuer)
-                                    DetailKvRow("Домены SAN", detail.certSans)
-                                    DetailKvRow("Срок действия сертификата", detail.certExpiry)
-                                    if (detail.httpStatus > 0) DetailKvRow("Код ответа HTTP", detail.httpStatus.toString())
-                                    DetailKvRow("Поддержка WebSocket", if (detail.wsSupported) "Подтверждено ✓" else "Не проверено", if (detail.wsSupported) p.emerald else p.textSecondary, ltrVal = false)
-                                    if (detail.downloadKbps > 0.5 || detail.uploadKbps > 0.5) {
-                                        DetailKvRow(
-                                            "Фактическая скорость загрузки",
-                                            "${"%.1f".format(Locale.US, detail.downloadKbps)} KB/s (${"%.2f".format(Locale.US, detail.downloadKbps * 8.0 / 1000.0)} Mbps • ${detail.dlBytes / 1024} KB)",
-                                            p.emerald
-                                        )
-                                        DetailKvRow(
-                                            "Фактическая скорость отдачи",
-                                            if (detail.uploadKbps > 0.5) "${"%.1f".format(Locale.US, detail.uploadKbps)} KB/s (${detail.ulBytes / 1024} KB)" else "Не проверено (нет точки загрузки)",
-                                            if (detail.uploadKbps > 0.5) p.accentGold else p.textMuted,
-                                            ltrVal = detail.uploadKbps > 0.5
-                                        )
-                                        DetailKvRow("Источник проверки скорости", detail.speedSource, p.textPrimary, ltrVal = false)
-                                    }
-                                    if (detail.ignoredGuards.isNotBlank()) {
-                                        DetailKvRow("Несовместимость с CDN (исключено)", detail.ignoredGuards, Color(0xFFF59E0B), ltrVal = false)
-                                    }
-
-                                    Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.fillMaxWidth()) {
-                                        Box(
-                                            contentAlignment = Alignment.Center,
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .height(38.dp)
-                                                .alanGlassCard(cornerRadius = 11.dp)
-                                                .clickable {
-                                                    copyPlainTextToClipboard(context, "CleanIP", detail.ip)
-                                                    feedback = "Скопировано: ${detail.ip}"
-                                                    inspectedHit = null
-                                                }
-                                        ) {
-                                            Text("Копировать IP", color = p.textPrimary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                                        }
-                                        Box(
-                                            contentAlignment = Alignment.Center,
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .height(38.dp)
-                                                .alanGlassCard(cornerRadius = 11.dp)
-                                                .clickable {
-                                                    copyPlainTextToClipboard(context, "CleanIPPort", "${detail.ip}:${detail.port}")
-                                                    feedback = "Скопировано: ${detail.ip}:${detail.port}"
-                                                    inspectedHit = null
-                                                }
-                                        ) {
-                                            Text("Копировать IP:Port", color = p.accentGold, fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                                        }
-                                        Box(
-                                            contentAlignment = Alignment.Center,
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .height(38.dp)
-                                                .alanInteractiveLiquidGlass(highlighted = true, cornerRadius = 11.dp, accentBorderColor = p.emerald) {
-                                                    singleQuickIp = detail.ip
-                                                    inspectedHit = null
-                                                    showApplyModal = true
-                                                }
-                                        ) {
-                                            Text("Внедрить", color = p.emerald, fontWeight = FontWeight.ExtraBold, fontSize = 11.sp)
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                if (showDatacenterPicker) {
-                    val iranianTags = remember(datacenterOptions) {
-                        datacenterOptions.filter { it.equals("ARVAN", true) || it.startsWith("IR_", true) }
-                    }
-                    val ipv6Tags = remember(datacenterOptions) {
-                        datacenterOptions.filter { it.endsWith("_IPV6", true) }
-                    }
-                    val globalTags = remember(datacenterOptions) {
-                        datacenterOptions.filter {
-                            !it.equals("ARVAN", true) && !it.startsWith("IR_", true) && !it.endsWith("_IPV6", true)
-                        }
-                    }
-
-                    @Composable
-                    fun DcPickRow(tag: String) {
-                        val isSel = selectedPlatform.equals(tag, ignoreCase = true)
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .then(
-                                    if (isSel) Modifier.alanNeuInset(cornerRadius = 12.dp, accented = true)
-                                    else Modifier.alanGlassCard(cornerRadius = 12.dp)
-                                )
-                                .alanSpringClickable {
-                                    selectedPlatform = tag
-                                    if (tag.equals("CUSTOM", true)) {
-                                        sourceMode = "custom"
-                                    } else if (sourceMode == "custom") {
-                                        sourceMode = "github"
-                                    }
-                                    showDatacenterPicker = false
-                                }
-                                .padding(horizontal = 12.dp, vertical = 9.dp)
-                        ) {
-                            Text(
-                                text = CleanIpScannerEngine.datacenterDisplayName(tag),
-                                color = if (isSel) p.accentGold else p.textPrimary,
-                                fontWeight = if (isSel) FontWeight.ExtraBold else FontWeight.SemiBold,
-                                fontSize = 11.8.sp
-                            )
-                            if (isSel) {
-                                Icon(Icons.Outlined.Check, null, tint = p.emerald, modifier = Modifier.size(16.dp))
-                            }
-                        }
-                    }
-
-                    Dialog(onDismissRequest = { showDatacenterPicker = false }) {
-                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                            Column(
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .heightIn(max = 560.dp)
-                                    .alanLiquidGlass(highlighted = true, cornerRadius = 24.dp)
-                                    .padding(14.dp)
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Text("Выбрать целевой дата-центр", color = p.accentGold, fontWeight = FontWeight.ExtraBold, fontSize = 13.5.sp)
-                                    AlanNeuIconButton(Icons.Outlined.Close, p.textSecondary, 30.dp) {
-                                        showDatacenterPicker = false
-                                    }
-                                }
-                                Column(
-                                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .verticalScroll(rememberScrollState())
-                                ) {
-                                    Text("Глобальные CDN", color = p.textMuted, fontWeight = FontWeight.Bold, fontSize = 10.sp)
-                                    globalTags.forEach { DcPickRow(it) }
-
-                                    if (ipv6Tags.isNotEmpty()) {
-                                        Spacer(Modifier.height(4.dp))
-                                        Text("Диапазоны IPv6", color = p.emerald, fontWeight = FontWeight.Bold, fontSize = 10.sp)
-                                        ipv6Tags.forEach { DcPickRow(it) }
-                                    }
-
-                                    if (iranianTags.isNotEmpty()) {
-                                        Spacer(Modifier.height(4.dp))
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.SpaceBetween,
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .alanNeuInset(cornerRadius = 12.dp, accented = showIranianDcGroup)
-                                                .clickable { showIranianDcGroup = !showIranianDcGroup }
-                                                .padding(horizontal = 12.dp, vertical = 9.dp)
-                                        ) {
-                                            Text(
-                                                text = "Дата-центры (${iranianTags.size})",
-                                                color = p.accentGold,
-                                                fontWeight = FontWeight.ExtraBold,
-                                                fontSize = 11.5.sp
-                                            )
-                                            Icon(
-                                                imageVector = if (showIranianDcGroup) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown,
-                                                contentDescription = null,
-                                                tint = p.accentGold,
-                                                modifier = Modifier.size(18.dp)
-                                            )
-                                        }
-                                        if (showIranianDcGroup) {
-                                            iranianTags.forEach { DcPickRow(it) }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
+                DatacenterPickerDialog()
             
     }
 
