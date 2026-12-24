@@ -179,7 +179,7 @@ fun ProfilesTabScreen(
     val subscriptionGroups = remember(profiles, subscriptions) {
         val map = LinkedHashMap<String, MutableList<Pair<Int, ProfileItem>>>()
         subscriptions.forEach { sub ->
-            val title = sub.title.trim().ifBlank { "اشتراک" }
+            val title = sub.title.trim().ifBlank { "Подписка" }
             map.putIfAbsent(title, mutableListOf())
         }
         profiles.forEachIndexed { idx, item ->
@@ -283,7 +283,7 @@ fun ProfilesTabScreen(
                             }
                             .padding(horizontal = 10.dp)
                     ) {
-                        Text("انتخاب همه", color = p.accentGold, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                        Text("Выбрать все", color = p.accentGold, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                     }
                     Box(
                         contentAlignment = Alignment.Center,
@@ -296,7 +296,7 @@ fun ProfilesTabScreen(
                             }
                             .padding(horizontal = 9.dp)
                     ) {
-                        Text("لغو", color = p.textSecondary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                        Text("Отмена", color = p.textSecondary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                     }
                 }
 
@@ -427,7 +427,7 @@ fun ProfilesTabScreen(
                     if (grpName != "دستی") {
                         Icon(
                             imageVector = Icons.Outlined.Refresh,
-                            contentDescription = "بروزرسانی این اشتراک",
+                            contentDescription = "Обновить эту подписку",
                             tint = if (isSel) p.accentGold else p.textMuted,
                             modifier = Modifier
                                 .size(15.dp)
@@ -490,7 +490,7 @@ fun ProfilesTabScreen(
                         }
                         .padding(horizontal = 8.dp)
                 ) {
-                    Text("پینگ ساب", color = p.emerald, fontWeight = FontWeight.ExtraBold, fontSize = 9.8.sp)
+                    Text("Проверка задержки подписки", color = p.emerald, fontWeight = FontWeight.ExtraBold, fontSize = 9.8.sp)
                 }
                 Box(
                     contentAlignment = Alignment.Center,
@@ -502,7 +502,7 @@ fun ProfilesTabScreen(
                         }
                         .padding(horizontal = 8.dp)
                 ) {
-                    Text("آزمایشگاه متد", color = p.accentGold, fontWeight = FontWeight.ExtraBold, fontSize = 9.8.sp)
+                    Text("Лаборатория методов", color = p.accentGold, fontWeight = FontWeight.ExtraBold, fontSize = 9.8.sp)
                 }
                 Box(
                     contentAlignment = Alignment.Center,
@@ -513,14 +513,14 @@ fun ProfilesTabScreen(
                         }
                         .padding(horizontal = 8.dp)
                 ) {
-                    Text("بهترین اتصال", color = p.emerald, fontWeight = FontWeight.ExtraBold, fontSize = 9.8.sp)
+                    Text("Лучшее подключение", color = p.emerald, fontWeight = FontWeight.ExtraBold, fontSize = 9.8.sp)
                 }
             }
         }
 
         // 4. Clean Single-Line v2rayNG Search Field
         AlanSheetTextField(
-            label = "جستجو در کانفیگ‌ها...",
+            label = "Поиск конфигураций...",
             value = searchQuery,
             onValueChange = { searchQuery = it },
             ltr = false,
@@ -642,7 +642,7 @@ fun ProfilesTabScreen(
                     multiSelectMode = !multiSelectMode
                     if (!multiSelectMode) selectedIndices.clear()
                 },
-                (if (selectedGroupFilter != "ALL" && selectedGroupFilter != "دستی") "بروزرسانی این اشتراک" else "بروزرسانی همه اشتراک‌ها") to {
+                (if (selectedGroupFilter != "ALL" && selectedGroupFilter != "دستی") "Обновить эту подписку" else "بروزرسانی همه اشتراک‌ها") to {
                     if (selectedGroupFilter != "ALL" && selectedGroupFilter != "دستی") {
                         onRefreshSingleSub(selectedGroupFilter)
                         feedback = "در حال بروزرسانی اشتراک «$selectedGroupFilter»..."
@@ -1018,7 +1018,7 @@ private fun BatchTextImportDialog(
                     }
 
                     AlanSheetTextField(
-                        label = "لینک‌های vless / vmess / trojan / ss / anyconnect / ikev2 / l2tp یا Base64...",
+                        label = "Ссылки vless / vmess / trojan / ss / anyconnect / ikev2 / l2tp или Base64...",
                         value = rawLinks,
                         onValueChange = { rawLinks = it },
                         ltr = true,
@@ -1037,7 +1037,7 @@ private fun BatchTextImportDialog(
                                 .alanNeuInset(cornerRadius = 12.dp)
                                 .clickable { onDismiss() }
                         ) {
-                            Text("انصراف", color = p.textSecondary, fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
+                            Text("Отмена", color = p.textSecondary, fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
                         }
                         Box(
                             contentAlignment = Alignment.Center,
@@ -1052,7 +1052,7 @@ private fun BatchTextImportDialog(
                                     }
                                 }
                         ) {
-                            Text("افزودن به مخزن", color = p.onAccent, fontWeight = FontWeight.ExtraBold, fontSize = 12.5.sp)
+                            Text("Добавить в набор", color = p.onAccent, fontWeight = FontWeight.ExtraBold, fontSize = 12.5.sp)
                         }
                     }
                 }
@@ -1143,7 +1143,7 @@ fun SubscriptionManagerSheet(
                                 }
                                 .padding(horizontal = 10.dp)
                         ) {
-                            Text("بروزرسانی همه", color = p.accentGold, fontWeight = FontWeight.ExtraBold, fontSize = 11.sp)
+                            Text("Обновить все", color = p.accentGold, fontWeight = FontWeight.ExtraBold, fontSize = 11.sp)
                         }
                         AlanNeuIconButton(Icons.Outlined.Close, p.textSecondary, 33.dp, onClick = onDismiss)
                     }
@@ -1158,13 +1158,13 @@ fun SubscriptionManagerSheet(
                         .padding(11.dp)
                 ) {
                     AlanSheetTextField(
-                        label = "نام دلخواه اشتراک (اختیاری — نام تکراری مجاز است)",
+                        label = "Название подписки (необязательно, повторы разрешены)",
                         value = subTitle,
                         onValueChange = { subTitle = it },
                         ltr = false
                     )
                     AlanSheetTextField(
-                        label = "یک یا چند لینک اشتراک (هر لینک در یک خط)",
+                        label = "Одна или несколько ссылок подписки, каждая с новой строки",
                         value = subUrl,
                         onValueChange = { subUrl = it },
                         ltr = true,
@@ -1199,7 +1199,7 @@ fun SubscriptionManagerSheet(
                                 }
                                 .padding(horizontal = 9.dp, vertical = 4.dp)
                         ) {
-                            Text("پیست از کلیپ‌بورد", color = p.emerald, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                            Text("Вставить из буфера обмена", color = p.emerald, fontWeight = FontWeight.Bold, fontSize = 10.sp)
                         }
                     }
 
@@ -1332,7 +1332,7 @@ fun SubscriptionManagerSheet(
                                 ) {
                                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                         Icon(Icons.Outlined.Edit, null, tint = p.accentGold, modifier = Modifier.size(13.dp))
-                                        Text("ویرایش / تنظیمات", color = p.accentGold, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                                        Text("Изменить / настройки", color = p.accentGold, fontWeight = FontWeight.Bold, fontSize = 10.sp)
                                     }
                                 }
                                 SmallTactileActionBtn(Icons.Outlined.Refresh, p.emerald) {
@@ -1384,7 +1384,7 @@ fun SubscriptionManagerSheet(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text("ویرایش و تنظیمات اشتراک", color = p.accentGold, fontWeight = FontWeight.ExtraBold, fontSize = 13.5.sp)
+                            Text("Изменение и настройки подписки", color = p.accentGold, fontWeight = FontWeight.ExtraBold, fontSize = 13.5.sp)
                             AlanNeuIconButton(Icons.Outlined.Close, p.textSecondary, 30.dp) { editingSub = null }
                         }
 
@@ -1401,7 +1401,7 @@ fun SubscriptionManagerSheet(
                                 .clickable { edEnabled = !edEnabled }
                                 .padding(horizontal = 11.dp, vertical = 8.dp)
                         ) {
-                            Text("اشتراک فعال باشد", color = p.textPrimary, fontWeight = FontWeight.SemiBold, fontSize = 11.5.sp)
+                            Text("Подписка активна", color = p.textPrimary, fontWeight = FontWeight.SemiBold, fontSize = 11.5.sp)
                             AlanPillSwitch(checked = edEnabled, onCheckedChange = { edEnabled = it })
                         }
 
@@ -1414,7 +1414,7 @@ fun SubscriptionManagerSheet(
                                 .clickable { edAutoUpdate = !edAutoUpdate }
                                 .padding(horizontal = 11.dp, vertical = 8.dp)
                         ) {
-                            Text("بروزرسانی همراه با «بروزرسانی همه»", color = p.textPrimary, fontWeight = FontWeight.SemiBold, fontSize = 11.5.sp)
+                            Text("Обновлять вместе с командой «Обновить все»", color = p.textPrimary, fontWeight = FontWeight.SemiBold, fontSize = 11.5.sp)
                             AlanPillSwitch(checked = edAutoUpdate, onCheckedChange = { edAutoUpdate = it })
                         }
 
@@ -1427,7 +1427,7 @@ fun SubscriptionManagerSheet(
                                     .alanGlassCard(cornerRadius = 11.dp)
                                     .clickable { editingSub = null }
                             ) {
-                                Text("انصراف", color = p.textSecondary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                Text("Отмена", color = p.textSecondary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                             }
                             Box(
                                 contentAlignment = Alignment.Center,
@@ -1441,7 +1441,7 @@ fun SubscriptionManagerSheet(
                                         editingSub = null
                                     }
                             ) {
-                                Text("ذخیره تغییرات", color = p.emerald, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
+                                Text("Сохранить изменения", color = p.emerald, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
                             }
                         }
                     }
@@ -1521,13 +1521,13 @@ fun ConfigEditorSheet(
                         .clickable { useRawUri = !useRawUri }
                         .padding(horizontal = 13.dp, vertical = 11.dp)
                 ) {
-                    Text("وارد کردن مستقیم لینک خام", color = p.textPrimary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    Text("Добавить ссылку конфигурации вручную", color = p.textPrimary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                     AlanPillSwitch(checked = useRawUri, onCheckedChange = { useRawUri = it })
                 }
 
                 if (useRawUri) {
                     AlanSheetTextField(
-                        label = "لینک کانفیگ (vless / vmess / trojan / ss / anyconnect / ikev2 / l2tp)",
+                        label = "Ссылка конфигурации (vless / vmess / trojan / ss / anyconnect / ikev2 / l2tp)",
                         value = rawUri,
                         onValueChange = { rawUri = it },
                         ltr = true,
@@ -1535,7 +1535,7 @@ fun ConfigEditorSheet(
                     )
                 } else {
                     AlanSheetTextField(
-                        label = "نام کانفیگ (Remark)",
+                        label = "Название профиля",
                         value = name,
                         onValueChange = { name = it },
                         ltr = false
@@ -1543,7 +1543,7 @@ fun ConfigEditorSheet(
 
                     Row(horizontalArrangement = Arrangement.spacedBy(9.dp), modifier = Modifier.fillMaxWidth()) {
                         AlanCustomSelectBox(
-                            label = "پروتکل",
+                            label = "Протокол",
                             selectedValue = protocol.lowercase(Locale.US),
                             options = listOf(
                                 SelectOptionItem("vless", "VLESS"),
@@ -1566,7 +1566,7 @@ fun ConfigEditorSheet(
                         )
                         if (!isEnterprise) {
                             AlanCustomSelectBox(
-                                label = "نوع شبکه",
+                                label = "Тип транспорта",
                                 selectedValue = network,
                                 options = listOf("ws", "tcp", "grpc", "httpupgrade", "xhttp").map { SelectOptionItem(it, it.uppercase()) },
                                 onSelect = { network = it },
@@ -1574,7 +1574,7 @@ fun ConfigEditorSheet(
                             )
                         } else {
                             AlanCustomSelectBox(
-                                label = "متد عبور ضد DPI",
+                                label = "Метод обхода DPI",
                                 selectedValue = preferredVectorId,
                                 options = vectorOptions,
                                 onSelect = { preferredVectorId = it },
@@ -1585,14 +1585,14 @@ fun ConfigEditorSheet(
 
                     Row(horizontalArrangement = Arrangement.spacedBy(9.dp), modifier = Modifier.fillMaxWidth()) {
                         AlanSheetTextField(
-                            label = "آدرس سرور (Host / IP)",
+                            label = "Адрес сервера (имя узла / IP)",
                             value = address,
                             onValueChange = { address = it },
                             ltr = true,
                             modifier = Modifier.weight(1.6f)
                         )
                         AlanSheetTextField(
-                            label = "پورت",
+                            label = "Порт",
                             value = portText,
                             onValueChange = { portText = it.filter(Char::isDigit) },
                             ltr = true,
@@ -1603,7 +1603,7 @@ fun ConfigEditorSheet(
 
                     if (isEnterprise) {
                         AlanSheetTextField(
-                            label = "نام کاربری و رمز عبور (فرمت user:password)",
+                            label = "Логин и пароль (формат user:password)",
                             value = uuidOrPassword,
                             onValueChange = { uuidOrPassword = it },
                             ltr = true
@@ -1617,7 +1617,7 @@ fun ConfigEditorSheet(
                                 modifier = Modifier.weight(1f)
                             )
                             AlanSheetTextField(
-                                label = "گروه / کلید مشترک (Group / PSK)",
+                                label = "Группа / общий ключ (PSK)",
                                 value = hostHeader,
                                 onValueChange = { hostHeader = it },
                                 ltr = true,
@@ -1626,7 +1626,7 @@ fun ConfigEditorSheet(
                         }
                     } else {
                         AlanSheetTextField(
-                            label = "شناسه UUID / رمز عبور",
+                            label = "UUID / пароль",
                             value = uuidOrPassword,
                             onValueChange = { uuidOrPassword = it },
                             ltr = true
@@ -1634,14 +1634,14 @@ fun ConfigEditorSheet(
 
                         Row(horizontalArrangement = Arrangement.spacedBy(9.dp), modifier = Modifier.fillMaxWidth()) {
                             AlanCustomSelectBox(
-                                label = "امنیت",
+                                label = "Безопасность",
                                 selectedValue = security,
                                 options = listOf("tls", "reality", "none").map { SelectOptionItem(it, it.uppercase()) },
                                 onSelect = { security = it },
                                 modifier = Modifier.weight(1f)
                             )
                             AlanCustomSelectBox(
-                                label = "متد عبور ضد DPI",
+                                label = "Метод обхода DPI",
                                 selectedValue = preferredVectorId,
                                 options = vectorOptions,
                                 onSelect = { preferredVectorId = it },
@@ -1682,7 +1682,7 @@ fun ConfigEditorSheet(
                             .alanNeuInset(cornerRadius = 12.dp)
                             .clickable { onDismiss() }
                     ) {
-                        Text("انصراف", color = p.textSecondary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Text("Отмена", color = p.textSecondary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     }
                     Box(
                         contentAlignment = Alignment.Center,
@@ -1716,7 +1716,7 @@ fun ConfigEditorSheet(
                                 )
                             }
                     ) {
-                        Text("ذخیره تغییرات", color = p.onAccent, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
+                        Text("Сохранить изменения", color = p.onAccent, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
                     }
                 }
             }
