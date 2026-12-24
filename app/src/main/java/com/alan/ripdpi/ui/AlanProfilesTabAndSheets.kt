@@ -120,7 +120,7 @@ fun ProfilesTabScreen(
     onQuickCloneCleanIp: (Int, Int) -> Unit = { _, _ -> },
     onUpsertSubscriptionsBatch: (rawUrls: String, title: String, userAgent: String) -> SubUpsertResult = { u, t, _ ->
         onAddSubscription(u, t)
-        SubUpsertResult(addedCount = 1, summary = "اشتراک ثبت شد.")
+        SubUpsertResult(addedCount = 1, summary = "Подписка добавлена.")
     },
     onUpdateSubscription: (subId: String, title: String, url: String, userAgent: String, autoUpdate: Boolean, enabled: Boolean) -> SubUpsertResult = { _, _, _, _, _, _ -> SubUpsertResult() },
     onRefreshSubById: (String) -> Unit = { _ -> onRefreshSubscriptions() },
@@ -147,9 +147,9 @@ fun ProfilesTabScreen(
         val qrText = result.contents?.trim().orEmpty()
         if (qrText.isNotEmpty()) {
             val count = onImportQrPayload(qrText)
-            feedback = "اسکن QR انجام شد ($count مورد اضافه شد)."
+            feedback = "QR-код обработан. Добавлено элементов: $count."
         } else {
-            feedback = "اسکن QR لغو شد."
+            feedback = "Сканирование QR-кода отменено."
         }
     }
 
@@ -158,9 +158,9 @@ fun ProfilesTabScreen(
             val decoded = decodeQrFromGalleryUri(context, uri)
             if (!decoded.isNullOrBlank()) {
                 val count = onImportQrPayload(decoded)
-                feedback = "کد QR از تصویر خوانده شد ($count مورد اضافه شد)."
+                feedback = "QR-код распознан на изображении. Добавлено элементов: $count."
             } else {
-                feedback = "کد QR معتبری در تصویر انتخابی پیدا نشد."
+                feedback = "На выбранном изображении не найден корректный QR-код."
             }
         }
     }
@@ -168,8 +168,8 @@ fun ProfilesTabScreen(
     val normalizeGroup: (ProfileItem) -> String = remember {
         { item ->
             val raw = item.groupName.trim()
-            if (raw.isEmpty() || raw.equals("Manual", ignoreCase = true) || raw == "دستی") {
-                "دستی"
+            if (raw.isEmpty() || raw.equals("Manual", ignoreCase = true) || raw == "Вручную") {
+                "Вручную"
             } else {
                 raw
             }
@@ -222,15 +222,15 @@ fun ProfilesTabScreen(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "پروفایل‌ها و اشتراک‌ها (${profiles.size})",
+                    text = "Профили и подписки (${profiles.size})",
                     color = p.textPrimary,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 14.5.sp
                 )
                 Text(
                     text = feedback.ifBlank {
-                        if (multiSelectMode) "${selectedIndices.size} کانفیگ انتخاب شده"
-                        else "مدیریت استاندارد ساب‌ها، پینگ واقعی و متد ضد DPI"
+                        if (multiSelectMode) "Выбрано профилей: ${selectedIndices.size}"
+                        else "Управление подписками, реальная задержка и методы обхода DPI"
                     },
                     color = if (feedback.isNotBlank()) p.emerald else p.textSecondary,
                     fontSize = 10.5.sp,
@@ -319,7 +319,7 @@ fun ProfilesTabScreen(
                         onClick = {
                             if (selectedIndices.isNotEmpty()) {
                                 onRealTunnelPingConfigs(selectedIndices.toList(), false)
-                                feedback = "تست پینگ واقعی ${selectedIndices.size} کانفیگ آغاز شد..."
+                                feedback = "Начата проверка реальной задержки для профилей: ${selectedIndices.size}..."
                             }
                         }
                     )
@@ -332,7 +332,7 @@ fun ProfilesTabScreen(
                                 val exported = onShareOrExportSelected(selectedIndices.toList(), false)
                                 if (exported.isNotBlank()) {
                                     copyPlainTextToClipboard(context, "SelectedConfigs", exported)
-                                    feedback = "${selectedIndices.size} کانفیگ در کلیپ‌بورد کپی شد."
+                                    feedback = "Скопировано профилей: ${selectedIndices.size}."
                                 }
                             }
                         }
@@ -360,7 +360,7 @@ fun ProfilesTabScreen(
                                 onDeleteSelectedConfigs(selectedIndices.toList())
                                 selectedIndices.clear()
                                 multiSelectMode = false
-                                feedback = "$cnt کانفیگ انتخابی حذف شد."
+                                feedback = "Удалено выбранных профилей: $cnt."
                             }
                         }
                     )
@@ -392,7 +392,7 @@ fun ProfilesTabScreen(
                     .padding(horizontal = 13.dp)
             ) {
                 Text(
-                    text = "همه (${profiles.size})",
+                    text = "Все (${profiles.size})",
                     color = if (allSelected) p.accentGold else p.textSecondary,
                     fontWeight = if (allSelected) FontWeight.ExtraBold else FontWeight.SemiBold,
                     fontSize = 11.sp
@@ -424,7 +424,7 @@ fun ProfilesTabScreen(
                         fontWeight = if (isSel) FontWeight.ExtraBold else FontWeight.SemiBold,
                         fontSize = 11.sp
                     )
-                    if (grpName != "دستی") {
+                    if (grpName != "Вручную") {
                         Icon(
                             imageVector = Icons.Outlined.Refresh,
                             contentDescription = "Обновить эту подписку",
@@ -433,7 +433,7 @@ fun ProfilesTabScreen(
                                 .size(15.dp)
                                 .clickable {
                                     onRefreshSingleSub(grpName)
-                                    feedback = "در حال بروزرسانی اشتراک «$grpName»..."
+                                    feedback = "Обновление подписки «$grpName»..."
                                 }
                         )
                     }
@@ -449,7 +449,7 @@ fun ProfilesTabScreen(
                     .padding(horizontal = 12.dp)
             ) {
                 Text(
-                    text = "+ اشتراک‌ها (${subscriptions.size})",
+                    text = "+ Подписки (${subscriptions.size})",
                     color = p.accentGold,
                     fontWeight = FontWeight.Bold,
                     fontSize = 11.sp
@@ -460,7 +460,7 @@ fun ProfilesTabScreen(
         /* SUB_GROUP_ACTION_BAR_V280 */
         // 3.5. Contextual Subscription / Group Quick Actions Bar (Ping Sub | Method Lab Sub | Auto-Connect Best in Sub)
         if (indexedFiltered.isNotEmpty()) {
-            val activeGrpLabel = if (selectedGroupFilter == "ALL") "کل مخزن" else selectedGroupFilter
+            val activeGrpLabel = if (selectedGroupFilter == "ALL") "Весь набор" else selectedGroupFilter
             val grpIndices = remember(indexedFiltered) { indexedFiltered.map { it.first } }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -486,7 +486,7 @@ fun ProfilesTabScreen(
                         .alanGlassCard(cornerRadius = 8.dp)
                         .clickable {
                             onRealTunnelPingConfigs(grpIndices, false)
-                            feedback = "پویش پینگ واقعی «$activeGrpLabel» (${grpIndices.size} کانفیگ) آغاز شد..."
+                            feedback = "Начата проверка реальной задержки группы «$activeGrpLabel» (${grpIndices.size} профилей)..."
                         }
                         .padding(horizontal = 8.dp)
                 ) {
@@ -547,9 +547,9 @@ fun ProfilesTabScreen(
                     ) {
                         Text(
                             text = if (profiles.isEmpty()) {
-                                "کانفیگی ثبت نشده است؛ از دکمه + یا اشتراک‌ها اضافه کنید."
+                                "Профилей пока нет. Добавьте их кнопкой «+» или через подписку."
                             } else {
-                                "کانفیگی در این گروه یا جستجو یافت نشد."
+                                "В этой группе или по запросу ничего не найдено."
                             },
                             color = p.textMuted,
                             fontSize = 12.sp
@@ -576,7 +576,7 @@ fun ProfilesTabScreen(
                         },
                         onPingSingle = {
                             onPingSingleConfig(origIdx, true)
-                            feedback = "تست پینگ «${item.name.take(18)}» آغاز شد..."
+                            feedback = "Проверка задержки «${item.name.take(18)}» началась..."
                         },
                         onShowQr = { qrPreviewProfile = item },
                         onOpenActions = { itemMoreMenuIdx = origIdx }
@@ -590,106 +590,106 @@ fun ProfilesTabScreen(
     if (activeModalMenu.isNotEmpty()) {
         val actions: List<Pair<String, () -> Unit>> = when (activeModalMenu) {
             "ADD" -> listOf(
-                "اسکن QR Code با دوربین" to {
+                "Сканировать QR-код камерой" to {
                     val options = ScanOptions().apply {
                         setDesiredBarcodeFormats(ScanOptions.QR_CODE)
-                        setPrompt("اسکن QR کانفیگ یا لینک اشتراک")
+                        setPrompt("Сканировать QR-код профиля или ссылки подписки")
                         setBeepEnabled(false)
                         setOrientationLocked(true)
                     }
                     qrCameraLauncher.launch(options)
                 },
-                "خواندن QR Code از تصویر گالری" to {
+                "Распознать QR-код на изображении из галереи" to {
                     qrGalleryLauncher.launch("image/*")
                 },
-                "افزودن از کلیپ‌بورد" to {
+                "Добавить из буфера обмена" to {
                     onImportFromClipboard()
-                    feedback = "از کلیپ‌بورد وارد شد."
+                    feedback = "Импортировано из буфера обмена."
                 },
-                "وارد کردن متنی / لینک گروهی" to {
+                "Импорт текста или списка ссылок" to {
                     showBatchImportDialog = true
                 },
-                "ساخت کانفیگ دستی (v2ray / SOCKS5 / AnyConnect / IKEv2 / L2TP)" to {
+                "Создать профиль вручную (v2ray / SOCKS5 / AnyConnect / IKEv2 / L2TP)" to {
                     editingIndex = -1
                 },
-                "مدیریت لینک‌های اشتراک (Subscriptions)" to {
+                "Управление ссылками подписок" to {
                     showSubsSheet = true
                 }
             )
             "PING" -> listOf(
-                "اتصال خودکار به بهترین کانفیگ شخصی" to {
+                "Автоподключение к лучшему личному профилю" to {
                     onConnectBestUserConfig(applyDpiOnUserAuto, selectedGroupFilter)
                 },
-                "تغییر حالت اتصال شخصی (ضد DPI / خالص v2ray)" to {
+                "Переключить режим личного подключения (обход DPI / обычный v2ray)" to {
                     onToggleApplyDpiOnUserAuto(!applyDpiOnUserAuto)
-                    feedback = if (!applyDpiOnUserAuto) "متد ضد DPI برای اتصال شخصی فعال شد." else "حالت خالص v2ray فعال شد."
+                    feedback = if (!applyDpiOnUserAuto) "Для личного подключения включён обход DPI." else "Включён обычный режим v2ray."
                 },
-                "تست پینگ واقعی تونل (Real-Ping)" to {
+                "Проверить реальную задержку туннеля" to {
                     val targets = if (multiSelectMode && selectedIndices.isNotEmpty()) selectedIndices.toList() else indexedFiltered.map { it.first }
                     onRealTunnelPingConfigs(targets, false)
-                    feedback = "پینگ واقعی آغاز شد..."
+                    feedback = "Проверка реальной задержки началась..."
                 },
-                "پینگ سریع TCP همه کانفیگ‌ها" to {
+                "Быстрая проверка TCP всех профилей" to {
                     onQuickPingAll()
-                    feedback = "پینگ سریع آغاز شد..."
+                    feedback = "Быстрая проверка задержки началась..."
                 },
-                "ارسال کل مخزن به آزمایشگاه متد ضد DPI" to {
+                "Отправить все профили в лабораторию методов обхода DPI" to {
                     onSendAllToDpiLab()
                 }
             )
             else -> listOf(
-                (if (multiSelectMode) "غیرفعال کردن انتخاب چندتایی" else "انتخاب چندتایی (Multi-Select)") to {
+                (if (multiSelectMode) "Отключить множественный выбор" else "Множественный выбор") to {
                     multiSelectMode = !multiSelectMode
                     if (!multiSelectMode) selectedIndices.clear()
                 },
-                (if (selectedGroupFilter != "ALL" && selectedGroupFilter != "دستی") "Обновить эту подписку" else "بروزرسانی همه اشتراک‌ها") to {
-                    if (selectedGroupFilter != "ALL" && selectedGroupFilter != "دستی") {
+                (if (selectedGroupFilter != "ALL" && selectedGroupFilter != "Вручную") "Обновить эту подписку" else "Обновить все подписки") to {
+                    if (selectedGroupFilter != "ALL" && selectedGroupFilter != "Вручную") {
                         onRefreshSingleSub(selectedGroupFilter)
-                        feedback = "در حال بروزرسانی اشتراک «$selectedGroupFilter»..."
+                        feedback = "Обновление подписки «$selectedGroupFilter»..."
                     } else {
                         onRefreshSubscriptions()
-                        feedback = "در حال بروزرسانی تمام اشتراک‌ها..."
+                        feedback = "Обновление всех подписок..."
                     }
                 },
-                "مرتب‌سازی بر اساس پینگ (سریع‌ترین)" to {
+                "Сортировать по задержке (сначала быстрые)" to {
                     onSortConfigs("ping")
-                    feedback = "بر اساس پینگ مرتب شد."
+                    feedback = "Отсортировано по задержке."
                 },
-                "مرتب‌سازی بر اساس گروه اشتراک" to {
+                "Сортировать по группе подписки" to {
                     onSortConfigs("group")
-                    feedback = "بر اساس گروه اشتراک مرتب شد."
+                    feedback = "Отсортировано по группе подписки."
                 },
-                "مرتب‌سازی بر اساس پروتکل" to {
+                "Сортировать по протоколу" to {
                     onSortConfigs("protocol")
-                    feedback = "بر اساس پروتکل مرتب شد."
+                    feedback = "Отсортировано по протоколу."
                 },
-                "حذف کانفیگ‌های تکراری" to {
+                "Удалить повторяющиеся профили" to {
                     onDeduplicate()
-                    feedback = "کانفیگ‌های تکراری حذف شدند."
+                    feedback = "Повторяющиеся профили удалены."
                 },
-                "حذف کانفیگ‌های ازکارافتاده (DEAD)" to {
+                "Удалить неработающие профили (DEAD)" to {
                     onRemoveDead()
-                    feedback = "سرورهای ازکارافتاده حذف شدند."
+                    feedback = "Неработающие серверы удалены."
                 },
-                "خروجی Base64 همه کانفیگ‌ها" to {
+                "Экспорт всех профилей в Base64" to {
                     val b64 = onShareOrExportSelected(emptyList(), true)
                     if (b64.isNotBlank()) {
                         copyPlainTextToClipboard(context, "Base64Sub", b64)
-                        feedback = "خروجی Base64 در کلیپ‌بورد کپی شد."
+                        feedback = "Строка Base64 скопирована в буфер обмена."
                     }
                 },
-                "حذف همه کانفیگ‌ها" to {
+                "Удалить все профили" to {
                     onClearAll()
-                    feedback = "تمام کانفیگ‌ها پاک شدند."
+                    feedback = "Все профили удалены."
                 }
             )
         }
 
         DarkActionMenuDialog(
             title = when (activeModalMenu) {
-                "ADD" -> "افزودن کانفیگ یا اشتراک"
-                "PING" -> "تست پینگ و آزمایشگاه DPI"
-                else -> "ابزارها و مرتب‌سازی مخزن"
+                "ADD" -> "Добавить профиль или подписку"
+                "PING" -> "Проверка задержки и лаборатория DPI"
+                else -> "Инструменты и сортировка набора"
             },
             actions = actions,
             onDismiss = { activeModalMenu = "" }
@@ -702,20 +702,20 @@ fun ProfilesTabScreen(
         DarkActionMenuDialog(
             title = targetItem.name.take(28),
             actions = listOf(
-                "ویرایش کامل کانفیگ" to { editingIndex = menuTargetIdx },
-                "کلون سریع با IP تمیز کلادفلر" to { cloneTargetIdx = menuTargetIdx },
-                "ارسال به آزمایشگاه متد ضد DPI" to { onSendToMethodScanner(menuTargetIdx) },
-                "نمایش QR Code کانفیگ" to { qrPreviewProfile = targetItem },
-                "کپی لینک کانفیگ" to {
+                "Полное редактирование профиля" to { editingIndex = menuTargetIdx },
+                "Быстрое клонирование с рабочим IP Cloudflare" to { cloneTargetIdx = menuTargetIdx },
+                "Отправить в лабораторию методов обхода DPI" to { onSendToMethodScanner(menuTargetIdx) },
+                "Показать QR-код профиля" to { qrPreviewProfile = targetItem },
+                "Копировать ссылку профиля" to {
                     copyPlainTextToClipboard(context, targetItem.name, targetItem.uri)
-                    feedback = "لینک کانفیگ کپی شد."
+                    feedback = "Ссылка профиля скопирована."
                 },
-                "اشتراک‌گذاری متنی" to {
+                "Поделиться текстом" to {
                     sharePlainText(context, targetItem.name, targetItem.uri)
                 },
-                "حذف کانفیگ" to {
+                "Удалить профиль" to {
                     onDeleteConfig(menuTargetIdx)
-                    feedback = "کانفیگ حذف شد."
+                    feedback = "Профиль удалён."
                 }
             ),
             onDismiss = { itemMoreMenuIdx = null }
@@ -738,7 +738,7 @@ fun ProfilesTabScreen(
             onImport = { rawText ->
                 showBatchImportDialog = false
                 onImportConfigsRaw(rawText)
-                feedback = "لینک‌های گروهی بررسی و وارد شدند."
+                feedback = "Ссылки проверены и импортированы."
             }
         )
     }
@@ -764,17 +764,17 @@ fun ProfilesTabScreen(
         DarkActionMenuDialog(
             title = "تزریق IP تمیز و کلون: ${targetProf.name.take(22)}",
             actions = listOf(
-                "شکار ۳ آی‌پی تمیز و ساخت ۳ کلون" to {
+                "Найти 3 рабочих IP и создать 3 копии профиля" to {
                     onQuickCloneCleanIp(quickCloneIdx, 3)
-                    feedback = "در حال ساخت ۳ کلون مجهز به IP تمیز..."
+                    feedback = "Создание 3 копий с рабочими IP..."
                 },
-                "شکار ۵ آی‌پی تمیز و ساخت ۵ کلون" to {
+                "Найти 5 рабочих IP и создать 5 копий профиля" to {
                     onQuickCloneCleanIp(quickCloneIdx, 5)
-                    feedback = "در حال ساخت ۵ کلون مجهز به IP تمیز..."
+                    feedback = "Создание 5 копий с рабочими IP..."
                 },
-                "شکار ۸ آی‌پی تمیز و ساخت ۸ کلون" to {
+                "Найти 8 рабочих IP и создать 8 копий профиля" to {
                     onQuickCloneCleanIp(quickCloneIdx, 8)
-                    feedback = "در حال ساخت ۸ کلون مجهز به IP تمیز..."
+                    feedback = "Создание 8 копий с рабочими IP..."
                 }
             ),
             onDismiss = { cloneTargetIdx = null }
@@ -792,7 +792,7 @@ fun ProfilesTabScreen(
             onSave = { fields ->
                 onSaveEditable(editIdx, fields)
                 editingIndex = null
-                feedback = "کانفیگ با موفقیت ذخیره شد."
+                feedback = "Профиль успешно сохранён."
             }
         )
     }
@@ -846,7 +846,7 @@ private fun V2ServerRowCard(
     val pingText = when {
         item.status.equals("DEAD", true) || item.pingMs < 0 -> "timeout"
         item.pingMs > 0 -> "${item.pingMs} ms"
-        else -> "تست"
+        else -> "Проверка"
     }
     val vectorTag = item.cachedVectorId.ifBlank { item.preferredVectorId.takeIf { it != "AUTO" }.orEmpty() }
     val cleanTitle = remember(item.name, item.protocol, item.host) {
@@ -1009,7 +1009,7 @@ private fun BatchTextImportDialog(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            text = "وارد کردن لینک یا متن گروهی",
+                            text = "Импорт ссылки или списка ссылок",
                             color = p.accentGold,
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 14.sp
@@ -1069,7 +1069,7 @@ fun SubscriptionManagerSheet(
     onAdd: (url: String, title: String) -> Unit,
     onUpsertBatch: (rawUrls: String, title: String, userAgent: String) -> SubUpsertResult = { u, t, _ ->
         onAdd(u, t)
-        SubUpsertResult(addedCount = 1, summary = "اشتراک ثبت شد.")
+        SubUpsertResult(addedCount = 1, summary = "Подписка добавлена.")
     },
     onUpdateSub: (subId: String, title: String, url: String, userAgent: String, autoUpdate: Boolean, enabled: Boolean) -> SubUpsertResult = { _, _, _, _, _, _ -> SubUpsertResult() },
     onRefreshAll: () -> Unit,
@@ -1120,13 +1120,13 @@ fun SubscriptionManagerSheet(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "مدیریت کامل اشتراک‌ها (Sub)",
+                            text = "Полное управление подписками",
                             color = p.textPrimary,
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 14.5.sp
                         )
                         Text(
-                            text = "${subscriptions.size} اشتراک • نام آزاد، یکتاسازی هوشمند بر اساس لینک",
+                            text = "Подписок: ${subscriptions.size} • Названия произвольные, дубли определяются по ссылкам",
                             color = p.textMuted,
                             fontSize = 9.6.sp
                         )
@@ -1139,7 +1139,7 @@ fun SubscriptionManagerSheet(
                                 .alanGlassCard(cornerRadius = 10.dp)
                                 .alanSpringClickable {
                                     onRefreshAll()
-                                    feedbackMsg = "بروزرسانی همه اشتراک‌های فعال آغاز شد..."
+                                    feedbackMsg = "Начато обновление всех активных подписок..."
                                 }
                                 .padding(horizontal = 10.dp)
                         ) {
@@ -1177,7 +1177,7 @@ fun SubscriptionManagerSheet(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            text = if (showAddAdvanced) "پنهان کردن User-Agent سفارشی" else "+ تنظیم User-Agent سفارشی",
+                            text = if (showAddAdvanced) "Скрыть пользовательский User-Agent" else "+ Настроить User-Agent",
                             color = p.textSecondary,
                             fontWeight = FontWeight.Bold,
                             fontSize = 10.2.sp,
@@ -1192,9 +1192,9 @@ fun SubscriptionManagerSheet(
                                     val clip = cm?.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty().trim()
                                     if (clip.isNotBlank()) {
                                         subUrl = clip
-                                        feedbackMsg = "لینک(ها) از کلیپ‌بورد پیست شد."
+                                        feedbackMsg = "Ссылка(-и) вставлена(-ы) из буфера обмена."
                                     } else {
-                                        feedbackMsg = "کلیپ‌بورد خالی است."
+                                        feedbackMsg = "Буфер обмена пуст."
                                     }
                                 }
                                 .padding(horizontal = 9.dp, vertical = 4.dp)
@@ -1237,7 +1237,7 @@ fun SubscriptionManagerSheet(
                             }
                     ) {
                         Text(
-                            text = "افزودن / به‌روزرسانی اشتراک",
+                            text = "Добавить / обновить подписку",
                             color = p.accentGold,
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 12.5.sp
@@ -1302,14 +1302,14 @@ fun SubscriptionManagerSheet(
                                         )
                                     }
                                     val meta = buildString {
-                                        if (sub.profileCount > 0) append("${sub.profileCount} کانفیگ")
+                                        if (sub.profileCount > 0) append("Профилей: ${sub.profileCount}")
                                         if (sub.updatedAt.isNotBlank()) {
                                             if (isNotEmpty()) append(" • ")
-                                            append("آپدیت: ${sub.updatedAt}")
+                                            append("Обновлено: ${sub.updatedAt}")
                                         }
-                                        if (!sub.enabled) append(" • غیرفعال")
-                                        if (!sub.autoUpdate) append(" • آپدیت دستی")
-                                        if (sub.userAgent.isNotBlank()) append(" • UA سفارشی")
+                                        if (!sub.enabled) append(" • выключена")
+                                        if (!sub.autoUpdate) append(" • ручное обновление")
+                                        if (sub.userAgent.isNotBlank()) append(" • свой UA")
                                     }
                                     if (meta.isNotBlank()) {
                                         Text(meta, color = p.accentGold, fontSize = 9.3.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -1338,15 +1338,15 @@ fun SubscriptionManagerSheet(
                                 SmallTactileActionBtn(Icons.Outlined.Refresh, p.emerald) {
                                     onRefreshById(sub.id)
                                     highlightedSubId = sub.id
-                                    feedbackMsg = "در حال بروزرسانی '${sub.title}'..."
+                                    feedbackMsg = "Обновление '${sub.title}'..."
                                 }
                                 SmallTactileActionBtn(Icons.Outlined.ContentCopy, p.textSecondary) {
                                     copyPlainTextToClipboard(context, "SubURL", sub.url)
-                                    feedbackMsg = "لینک اشتراک کپی شد."
+                                    feedbackMsg = "Ссылка подписки скопирована."
                                 }
                                 SmallTactileActionBtn(Icons.Outlined.DeleteOutline, p.danger) {
                                     if (sub.id.isNotBlank()) onDeleteById(sub.id) else onDelete(idx)
-                                    feedbackMsg = "اشتراک '${sub.title}' حذف شد."
+                                    feedbackMsg = "Подписка '${sub.title}' удалена."
                                 }
                             }
                         }
@@ -1388,9 +1388,9 @@ fun SubscriptionManagerSheet(
                             AlanNeuIconButton(Icons.Outlined.Close, p.textSecondary, 30.dp) { editingSub = null }
                         }
 
-                        AlanSheetTextField("نام اشتراک (تکراری مجاز است)", edTitle, { edTitle = it }, ltr = false)
-                        AlanSheetTextField("لینک اشتراک (URL)", edUrl, { edUrl = it }, ltr = true)
-                        AlanSheetTextField("User-Agent سفارشی (خالی = پیش‌فرض)", edUa, { edUa = it }, ltr = true)
+                        AlanSheetTextField("Название подписки (повторы разрешены)", edTitle, { edTitle = it }, ltr = false)
+                        AlanSheetTextField("Ссылка подписки (URL)", edUrl, { edUrl = it }, ltr = true)
+                        AlanSheetTextField("Пользовательский User-Agent (пусто = по умолчанию)", edUa, { edUa = it }, ltr = true)
 
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -1485,7 +1485,7 @@ fun ConfigEditorSheet(
     val isEnterprise = protocol.lowercase(Locale.US) in setOf("anyconnect", "openconnect", "ikev2", "l2tp")
 
     val vectorOptions = remember(vectors) {
-        listOf(SelectOptionItem("AUTO", "خودکار (Auto)")) +
+        listOf(SelectOptionItem("AUTO", "Автоматически (Auto)")) +
             vectors.map { SelectOptionItem(it.id, it.name) }
     }
 
@@ -1506,7 +1506,7 @@ fun ConfigEditorSheet(
                     .padding(horizontal = 18.dp, vertical = 10.dp)
             ) {
                 Text(
-                    text = if (index < 0) "ساخت کانفیگ جدید" else "ویرایش کامل کانفیگ",
+                    text = if (index < 0) "Создать новый профиль" else "Полное редактирование профиля",
                     color = p.textPrimary,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 15.sp
