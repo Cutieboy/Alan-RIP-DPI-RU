@@ -121,11 +121,11 @@ fun StatusPillBadge(status: String) {
     val p = LocalAlanPalette.current
     val up = status.uppercase(Locale.US)
     val (label, col) = when (up) {
-        "ONLINE", "CONNECTED" -> "متصل" to p.emerald
-        "VERIFIED", "HEALTHY" -> "تایید شده" to p.emerald
-        "PROBING", "TESTING" -> "در حال تست" to p.accentGold
-        "DEAD", "ERROR", "FAILED" -> "بدون پینگ" to p.danger
-        else -> "تست‌نشده" to p.textMuted
+        "ONLINE", "CONNECTED" -> "Подключено" to p.emerald
+        "VERIFIED", "HEALTHY" -> "Подтверждено" to p.emerald
+        "PROBING", "TESTING" -> "Проверка..." to p.accentGold
+        "DEAD", "ERROR", "FAILED" -> "Нет ответа" to p.danger
+        else -> "Не проверено" to p.textMuted
     }
 
     Box(
@@ -224,11 +224,11 @@ fun CenterPowerOrbButton(
     val blobPath = remember { Path() }
 
     val centerLabel = when {
-        isDisconnecting -> "در حال قطع..."
-        isConnecting -> "لغو اتصال"
-        isConnected -> "قطع اتصال"
-        isError -> "تلاش مجدد"
-        else -> "اتصال"
+        isDisconnecting -> "Отключение..."
+        isConnecting -> "Отменить подключение"
+        isConnected -> "Отключить"
+        isError -> "Повторить"
+        else -> "Подключить"
     }
 
     val appliedModifier = if (modifier === Modifier) {
@@ -440,17 +440,17 @@ fun JustifiedCountryFlagsBar(
             .alanGlassCard(highlighted = isConnected, cornerRadius = 16.dp)
             .padding(horizontal = 12.dp, vertical = 8.dp)
     ) {
-        Text(text = "مبدا: ${originCountryName.ifBlank { "ایران" }}", color = p.textPrimary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+        Text(text = "Источник: ${originCountryName.ifBlank { "Россия" }}", color = p.textPrimary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Icon(Icons.Outlined.Lock, null, tint = capsuleColor, modifier = Modifier.size(12.dp))
             Text(
-                text = if (isConnected && pingMs > 0) "$pingMs ms" else if (isConnected) "متصل" else "آماده",
+                text = if (isConnected && pingMs > 0) "$pingMs ms" else if (isConnected) "Подключено" else "Готово",
                 color = capsuleColor,
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = 10.5.sp
             )
         }
-        Text(text = "مقصد: ${destCountryName.ifBlank { "خودکار" }}", color = p.textPrimary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+        Text(text = "Назначение: ${destCountryName.ifBlank { "Автоматически" }}", color = p.textPrimary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
     }
 }
 
