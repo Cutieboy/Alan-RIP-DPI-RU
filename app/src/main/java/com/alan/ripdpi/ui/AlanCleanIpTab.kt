@@ -407,7 +407,7 @@ fun CleanIpScannerScreen(
                                     .clickable { showAddDohModal = !showAddDohModal }
                                     .padding(horizontal = 10.dp)
                             ) {
-                                Text(if (showAddDohModal) "Закрыть" else "+ افزودن دستی", color = p.accentGold, fontWeight = FontWeight.Bold, fontSize = 10.5.sp)
+                                Text(if (showAddDohModal) "Закрыть" else "+ Добавить вручную", color = p.accentGold, fontWeight = FontWeight.Bold, fontSize = 10.5.sp)
                             }
                         }
                     }
@@ -1245,7 +1245,7 @@ fun CleanIpScannerScreen(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text("Дополнительные настройки", color = p.accentGold, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
-                                Text("FinalMask، Worker، Timeout، Probe، Delay و سقف نتایج", color = p.textMuted, fontSize = 9.4.sp)
+                                Text("FinalMask, потоки, тайм-аут, проверки, задержка и лимит результатов", color = p.textMuted, fontSize = 9.4.sp)
                             }
                             Icon(
                                 imageVector = if (showAdvancedTuning) Icons.Outlined.KeyboardArrowUp else Icons.Outlined.KeyboardArrowDown,
@@ -1257,8 +1257,8 @@ fun CleanIpScannerScreen(
 
                         if (showAdvancedTuning) {
                             AlanNeuCheckboxRow(
-                                title = "فرگمنت اختیاری (FinalMask)",
-                                subtitle = "فعال‌سازی فقط برای کانفیگ‌های فرگمنت‌دار (پیش‌فرض خاموش)",
+                                title = "Дополнительная фрагментация (FinalMask)",
+                                subtitle = "Включать только для профилей с поддержкой фрагментации (по умолчанию выключено)",
                                 checked = fragmentEnabled,
                                 accentColor = Color(0xFFF43F5E),
                                 onCheckedChange = { fragmentEnabled = it }
@@ -1462,7 +1462,7 @@ fun CleanIpScannerScreen(
                                 .padding(horizontal = 10.dp, vertical = 6.dp)
                         ) {
                             Column(verticalArrangement = Arrangement.spacedBy(1.dp), modifier = Modifier.weight(1f)) {
-                                Text("دیتاسنتر / منبع IP", color = p.textMuted, fontSize = 8.8.sp)
+                                Text("Дата-центр / источник IP", color = p.textMuted, fontSize = 8.8.sp)
                                 Text(
                                     text = CleanIpScannerEngine.datacenterDisplayName(selectedPlatform),
                                     color = p.accentGold,
@@ -1491,7 +1491,7 @@ fun CleanIpScannerScreen(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             AlanSheetTextField(
-                                label = "لینک subnets.txt",
+                                label = "Ссылка на subnets.txt",
                                 value = repoUrlDraft,
                                 onValueChange = { repoUrlDraft = it },
                                 ltr = true,
@@ -1508,7 +1508,7 @@ fun CleanIpScannerScreen(
                                     }
                                     .padding(horizontal = 11.dp)
                             ) {
-                                Text("ثبت", color = p.accentGold, fontWeight = FontWeight.ExtraBold, fontSize = 11.sp)
+                                Text("Применить", color = p.accentGold, fontWeight = FontWeight.ExtraBold, fontSize = 11.sp)
                             }
                         }
                     }
@@ -1558,7 +1558,7 @@ fun CleanIpScannerScreen(
 
                     if (sourceMode == "custom" || sourceMode == "file" || selectedPlatform.equals("CUSTOM", true)) {
                         AlanSheetTextField(
-                            label = "IP / رنج / دامنه",
+                            label = "IP / диапазон / домен",
                             value = customRangesText,
                             onValueChange = { customRangesText = it },
                             ltr = true,
