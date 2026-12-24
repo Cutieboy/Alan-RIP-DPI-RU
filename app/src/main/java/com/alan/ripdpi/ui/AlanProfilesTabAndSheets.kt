@@ -762,7 +762,7 @@ fun ProfilesTabScreen(
     if (quickCloneIdx != null && quickCloneIdx in profiles.indices) {
         val targetProf = profiles[quickCloneIdx]
         DarkActionMenuDialog(
-            title = "تزریق IP تمیز و کلون: ${targetProf.name.take(22)}",
+            title = "Применить рабочие IP и создать копии: ${targetProf.name.take(22)}",
             actions = listOf(
                 "Найти 3 рабочих IP и создать 3 копии профиля" to {
                     onQuickCloneCleanIp(quickCloneIdx, 3)
@@ -953,7 +953,7 @@ private fun V2ServerRowCard(
 
                 Icon(
                     imageVector = Icons.Outlined.MoreVert,
-                    contentDescription = "منو",
+                    contentDescription = "Меню",
                     tint = p.textSecondary,
                     modifier = Modifier
                         .size(28.dp)
@@ -1205,7 +1205,7 @@ fun SubscriptionManagerSheet(
 
                     if (showAddAdvanced) {
                         AlanSheetTextField(
-                            label = "User-Agent سفارشی (خالی = v2rayNG/1.8.38)",
+                            label = "Пользовательский User-Agent (пусто = v2rayNG/1.8.38)",
                             value = subUserAgent,
                             onValueChange = { subUserAgent = it },
                             ltr = true
@@ -1610,7 +1610,7 @@ fun ConfigEditorSheet(
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(9.dp), modifier = Modifier.fillMaxWidth()) {
                             AlanSheetTextField(
-                                label = "SNI / شناسه سرور (Peer ID)",
+                                label = "SNI / идентификатор сервера (Peer ID)",
                                 value = sni,
                                 onValueChange = { sni = it },
                                 ltr = true,
@@ -1655,7 +1655,7 @@ fun ConfigEditorSheet(
                         }
 
                         Row(horizontalArrangement = Arrangement.spacedBy(9.dp), modifier = Modifier.fillMaxWidth()) {
-                            AlanSheetTextField("مسیر (Path)", path, { path = it }, ltr = true, modifier = Modifier.weight(1.2f))
+                            AlanSheetTextField("Путь (Path)", path, { path = it }, ltr = true, modifier = Modifier.weight(1.2f))
                             AlanCustomSelectBox(
                                 label = "Fingerprint",
                                 selectedValue = fingerprint,
