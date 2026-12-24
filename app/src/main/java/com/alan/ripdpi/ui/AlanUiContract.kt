@@ -49,7 +49,7 @@ data class TelemetrySnapshot(
     val activeProtocol: String = "—",
     val layerHost: String = "—",
     val originCountryCode: String = "IR",
-    val originCountryName: String = "Россия",
+    val originCountryName: String = "Иран",
     val originFlagEmoji: String = CountryPaletteRegistry.IRAN_SPEC.flagEmoji,
     val countryCode: String = "UN",
     val countryName: String = "Международные",
