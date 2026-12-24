@@ -457,7 +457,7 @@ fun GeneralSettingsScreen(
             }
             Row(horizontalArrangement = Arrangement.spacedBy(9.dp), modifier = Modifier.fillMaxWidth()) {
                 AlanSheetTextField(
-                    label = "پورت SOCKS5",
+                    label = "Порт SOCKS5",
                     value = socksPortText,
                     onValueChange = { socksPortText = it.filter(Char::isDigit) },
                     ltr = true,
@@ -465,7 +465,7 @@ fun GeneralSettingsScreen(
                     modifier = Modifier.weight(1f)
                 )
                 AlanSheetTextField(
-                    label = "پورت HTTP",
+                    label = "Порт HTTP",
                     value = httpPortText,
                     onValueChange = { httpPortText = it.filter(Char::isDigit) },
                     ltr = true,
@@ -778,7 +778,7 @@ fun XraySettingsScreen(
                     }
 
                     AlanSheetTextField(
-                        label = "قالب JSON FinalMask (آرایه tcp با type: fragment)",
+                        label = "Шаблон JSON FinalMask (массив tcp с type: fragment)",
                         value = finalmaskJsonDraft,
                         onValueChange = { finalmaskJsonDraft = it },
                         ltr = true,
@@ -837,7 +837,7 @@ fun XraySettingsScreen(
                     listOf(
                         "AUTO" to "خودکار",
                         "FAST" to "سریع",
-                        "OFF" to "خاموش"
+                        "OFF" to "Выключено"
                     ).forEach { (wKey, wLabel) ->
                         val isSel = curWarm == wKey
                         Box(
@@ -908,7 +908,7 @@ fun XraySettingsScreen(
                         savedMsg = "تنظیمات Xray ذخیره شد."
                     }
             ) {
-                Text("ذخیره تنظیمات Xray", color = p.onAccent, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
+                Text("Сохранить настройки Xray", color = p.onAccent, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
             }
         }
     }
@@ -998,7 +998,7 @@ fun RoutingAndDnsSettingsSection(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             Icon(Icons.Outlined.Public, null, tint = p.emerald, modifier = Modifier.size(18.dp))
-            Text("تنظیمات پیشرفته DNS و نگهبان حافظه", color = p.textPrimary, fontWeight = FontWeight.ExtraBold, fontSize = 13.5.sp)
+            Text("Расширенные настройки DNS и контроль памяти", color = p.textPrimary, fontWeight = FontWeight.ExtraBold, fontSize = 13.5.sp)
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
@@ -1009,7 +1009,7 @@ fun RoutingAndDnsSettingsSection(
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             AlanSheetTextField("Fallback DNS", fallbackDns, { fallbackDns = it }, ltr = true, modifier = Modifier.weight(1f))
             AlanCustomSelectBox(
-                label = "استراتژی IP",
+                label = "Стратегия IP",
                 selectedValue = settings.dnsQueryStrategy,
                 options = listOf(
                     SelectOptionItem("UseIPv4", "UseIPv4 (پایدار)"),
@@ -1022,7 +1022,7 @@ fun RoutingAndDnsSettingsSection(
         }
 
         AlanCustomSelectBox(
-            label = "بازه پاکسازی سبک کش و سوکت‌های مرده",
+            label = "Интервал лёгкой очистки кэша и неактивных сокетов",
             selectedValue = settings.memoryAuditIntervalMin.toString(),
             options = listOf(
                 SelectOptionItem("10", "هر ۱۰ دقیقه"),
@@ -1043,7 +1043,7 @@ fun RoutingAndDnsSettingsSection(
                 .clickable { onPatchSettings(mapOf("disableDnsCache" to !settings.disableDnsCache)) }
                 .padding(horizontal = 12.dp, vertical = 9.dp)
         ) {
-            Text("غیرفعال کردن کش داخلی DNS", color = p.textPrimary, fontWeight = FontWeight.Bold, fontSize = 11.5.sp)
+            Text("Отключить внутренний кэш DNS", color = p.textPrimary, fontWeight = FontWeight.Bold, fontSize = 11.5.sp)
             AlanPillSwitch(checked = settings.disableDnsCache, onCheckedChange = { onPatchSettings(mapOf("disableDnsCache" to it)) })
         }
 
