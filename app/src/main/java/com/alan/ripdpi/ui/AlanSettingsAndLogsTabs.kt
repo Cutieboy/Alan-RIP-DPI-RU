@@ -1430,7 +1430,7 @@ fun PerAppProxySplitTunnelDialog(
     }
 
     Dialog(onDismissRequest = onDismiss) {
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Surface(
                 shape = RoundedCornerShape(24.dp),
                 color = p.surfaceBg,
