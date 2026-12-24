@@ -11,12 +11,12 @@ import java.util.concurrent.TimeUnit
 data class AppUpdateInfo(
     val available: Boolean = false,
     val latestTag: String = "",
-    val releaseUrl: String = "https://github.com/DrAlanK/Alan-RIP-Dpi-Android/releases/latest",
+    val releaseUrl: String = "https://github.com/Cutieboy/Alan-RIP-DPI-RU/releases/latest",
     val releaseNotes: String = ""
 )
 
 object AlanAppUpdater {
-    private const val RELEASES_API = "https://api.github.com/repos/DrAlanK/Alan-RIP-Dpi-Android/releases?per_page=15"
+    private const val RELEASES_API = "https://api.github.com/repos/Cutieboy/Alan-RIP-DPI-RU/releases?per_page=15"
 
     private val httpClient: OkHttpClient by lazy {
         OkHttpClient.Builder()
@@ -65,7 +65,7 @@ object AlanAppUpdater {
                 }
                 val chosen = best ?: arr.getJSONObject(0)
                 val tag = chosen.optString("tag_name", "").trim()
-                val url = chosen.optString("html_url", "https://github.com/DrAlanK/Alan-RIP-Dpi-Android/releases/latest").trim()
+                val url = chosen.optString("html_url", "https://github.com/Cutieboy/Alan-RIP-DPI-RU/releases/latest").trim()
                 val body = chosen.optString("body", "").trim()
 
                 if (tag.isNotBlank() && isRemoteVersionNewer(tag, APP_VERSION)) {
