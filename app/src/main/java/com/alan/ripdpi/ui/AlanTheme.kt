@@ -80,6 +80,8 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.SolidColor
@@ -183,14 +185,24 @@ data class AlanThemePresetSpec(
 
 val LocalAlanGlassLevel = staticCompositionLocalOf { 1 }
 
+data class AlanThemeStyleConfig(
+    val toneIntensity: Float = 0.50f,
+    val borderIntensity: Float = 0.30f,
+    val neuDepth: Float = 0.80f,
+    val glassAmount: Float = 0.20f,
+    val syncConnectColor: Boolean = true
+)
+
+val LocalAlanThemeStyle = staticCompositionLocalOf { AlanThemeStyleConfig() }
+
 object AlanThemeRegistry {
     val PRESETS: List<AlanThemePresetSpec> = listOf(
-        AlanThemePresetSpec("GOLD_OBSIDIAN", "طلایی مشکی", Color(0xFF1E232E), Color(0xFFE6ECF5), Color(0xFFF5C451)),
-        AlanThemePresetSpec("EMERALD_CYBER", "زمرد سایبری", Color(0xFF10201C), Color(0xFFE3F3EE), Color(0xFF10B981)),
-        AlanThemePresetSpec("OCEAN_GLASS", "آبی اقیانوسی", Color(0xFF111C2D), Color(0xFFE2EEFA), Color(0xFF38BDF8)),
-        AlanThemePresetSpec("ROYAL_AMETHYST", "بنفش شیشه‌ای", Color(0xFF1B152B), Color(0xFFEDE8F9), Color(0xFFA78BFA)),
-        AlanThemePresetSpec("CRIMSON_FORGE", "یاقوتی تیره", Color(0xFF24141A), Color(0xFFF8E7EC), Color(0xFFFB7185)),
-        AlanThemePresetSpec("FROST_SILVER", "نقره یخی", Color(0xFF181C22), Color(0xFFEAEFF5), Color(0xFFCBD5E1))
+        AlanThemePresetSpec("GOLD_OBSIDIAN", "طلایی مشکی", Color(0xFF1E232E), Color(0xFFEBE4D4), Color(0xFFF5C451)),
+        AlanThemePresetSpec("EMERALD_CYBER", "زمرد سایبری", Color(0xFF10201C), Color(0xFFD5EDE4), Color(0xFF10B981)),
+        AlanThemePresetSpec("OCEAN_GLASS", "آبی اقیانوسی", Color(0xFF111C2D), Color(0xFFD4E6FA), Color(0xFF38BDF8)),
+        AlanThemePresetSpec("ROYAL_AMETHYST", "بنفش شیشه‌ای", Color(0xFF1B152B), Color(0xFFE2D8F8), Color(0xFFA78BFA)),
+        AlanThemePresetSpec("CRIMSON_FORGE", "یاقوتی تیره", Color(0xFF24141A), Color(0xFFF5D8E1), Color(0xFFFB7185)),
+        AlanThemePresetSpec("FROST_SILVER", "نقره یخی", Color(0xFF181C22), Color(0xFFE0E7F0), Color(0xFFCBD5E1))
     )
 
     val ACCENT_SWATCHES: List<Pair<String, Color>> = listOf(
@@ -204,6 +216,25 @@ object AlanThemeRegistry {
         "#E2E8F0" to Color(0xFFE2E8F0)
     )
 
+    fun blendColor(a: Color, b: Color, t: Float): Color {
+        val f = t.coerceIn(0f, 1f)
+        return Color(
+            red = a.red + (b.red - a.red) * f,
+            green = a.green + (b.green - a.green) * f,
+            blue = a.blue + (b.blue - a.blue) * f,
+            alpha = a.alpha + (b.alpha - a.alpha) * f
+        )
+    }
+
+    fun shiftLuminance(c: Color, factor: Float): Color {
+        return Color(
+            red = (c.red * factor).coerceIn(0f, 1f),
+            green = (c.green * factor).coerceIn(0f, 1f),
+            blue = (c.blue * factor).coerceIn(0f, 1f),
+            alpha = c.alpha
+        )
+    }
+
     private fun parseHexColorOrNull(hex: String): Color? {
         val clean = hex.trim().removePrefix("#")
         if (clean.length != 6 && clean.length != 8) return null
@@ -215,203 +246,281 @@ object AlanThemeRegistry {
         }
     }
 
-    private fun shiftLuminance(c: Color, factor: Float): Color {
-        return Color(
-            red = (c.red * factor).coerceIn(0f, 1f),
-            green = (c.green * factor).coerceIn(0f, 1f),
-            blue = (c.blue * factor).coerceIn(0f, 1f),
-            alpha = c.alpha
-        )
-    }
-
     fun resolvePalette(
         darkTheme: Boolean,
         presetId: String,
         customAccentHex: String,
-        glassStyleLevel: Int
+        glassStyleLevel: Int = 1,
+        toneIntensity: Float = 0.50f,
+        syncConnectColor: Boolean = true
     ): AlanPalette {
-        val base = when (presetId.trim().uppercase(java.util.Locale.US)) {
+        val id = presetId.trim().uppercase(java.util.Locale.US)
+        val base = when (id) {
             "EMERALD_CYBER" -> if (darkTheme) {
                 DarkAlanPalette.copy(
-                    rootBg = Color(0xFF111D1B),
-                    surfaceBg = Color(0xFF162623),
-                    cardBg = Color(0xFF142320),
-                    subtleBg = Color(0xFF0D1715),
-                    cardBorder = Color(0xFF233C36),
-                    glowBorder = Color(0x9910B981),
+                    rootBg = Color(0xFF101E1B),
+                    surfaceBg = Color(0xFF162824),
+                    cardBg = Color(0xFF142420),
+                    subtleBg = Color(0xFF0C1714),
+                    cardBorder = Color(0xFF26453D),
+                    glowBorder = Color(0x992DD4BF),
                     accentGold = Color(0xFF2DD4BF),
                     accentAmber = Color(0xFF10B981),
                     accentSoftBg = Color(0x262DD4BF),
-                    onAccent = Color(0xFF081412),
-                    emerald = Color(0xFF34D399),
+                    onAccent = Color(0xFF061512),
+                    emerald = Color(0xFF2DD4BF),
                     cyan = Color(0xFF38BDF8)
                 )
             } else {
                 LightAlanPalette.copy(
-                    rootBg = Color(0xFFE3F2EE),
-                    surfaceBg = Color(0xFFECF7F4),
-                    cardBg = Color(0xFFE3F2EE),
-                    subtleBg = Color(0xFFD0E7E0),
-                    cardBorder = Color(0xFFA9CFC4),
+                    rootBg = Color(0xFFD2ECE3),
+                    surfaceBg = Color(0xFFE3F5EE),
+                    cardBg = Color(0xFFDAF0E8),
+                    subtleBg = Color(0xFFBFDFD4),
+                    cardBorder = Color(0xFF8CC4B3),
                     glowBorder = Color(0x99047857),
                     accentGold = Color(0xFF047857),
                     accentAmber = Color(0xFF065F46),
-                    accentSoftBg = Color(0x22047857),
-                    onAccent = Color.White
+                    accentSoftBg = Color(0x28047857),
+                    onAccent = Color.White,
+                    emerald = Color(0xFF059669),
+                    textPrimary = Color(0xFF09241C),
+                    textSecondary = Color(0xFF1F4B3E),
+                    textMuted = Color(0xFF426E60)
                 )
             }
 
             "OCEAN_GLASS" -> if (darkTheme) {
                 DarkAlanPalette.copy(
-                    rootBg = Color(0xFF111A2B),
-                    surfaceBg = Color(0xFF172338),
-                    cardBg = Color(0xFF141F33),
-                    subtleBg = Color(0xFF0D1422),
-                    cardBorder = Color(0xFF243554),
+                    rootBg = Color(0xFF101A2C),
+                    surfaceBg = Color(0xFF16243C),
+                    cardBg = Color(0xFF142136),
+                    subtleBg = Color(0xFF0B1322),
+                    cardBorder = Color(0xFF253C61),
                     glowBorder = Color(0x9938BDF8),
                     accentGold = Color(0xFF38BDF8),
                     accentAmber = Color(0xFF0EA5E9),
                     accentSoftBg = Color(0x2638BDF8),
-                    onAccent = Color(0xFF08131F),
-                    emerald = Color(0xFF22C55E),
+                    onAccent = Color(0xFF071320),
+                    emerald = Color(0xFF38BDF8),
                     cyan = Color(0xFF7DD3FC)
                 )
             } else {
                 LightAlanPalette.copy(
-                    rootBg = Color(0xFFE2EDF9),
-                    surfaceBg = Color(0xFFECF4FC),
-                    cardBg = Color(0xFFE2EDF9),
-                    subtleBg = Color(0xFFCFE0F4),
-                    cardBorder = Color(0xFFAEC7E6),
+                    rootBg = Color(0xFFD2E5FA),
+                    surfaceBg = Color(0xFFE4F0FC),
+                    cardBg = Color(0xFFDBEAF9),
+                    subtleBg = Color(0xFFBED7F2),
+                    cardBorder = Color(0xFF8FB7E3),
                     glowBorder = Color(0x990284C7),
-                    accentGold = Color(0xFF0284C7),
+                    accentGold = Color(0xFF0277BD),
                     accentAmber = Color(0xFF0369A1),
-                    accentSoftBg = Color(0x220284C7),
-                    onAccent = Color.White
+                    accentSoftBg = Color(0x280277BD),
+                    onAccent = Color.White,
+                    emerald = Color(0xFF0284C7),
+                    textPrimary = Color(0xFF0B1D33),
+                    textSecondary = Color(0xFF214266),
+                    textMuted = Color(0xFF47698E)
                 )
             }
 
             "ROYAL_AMETHYST" -> if (darkTheme) {
                 DarkAlanPalette.copy(
-                    rootBg = Color(0xFF1A1629),
-                    surfaceBg = Color(0xFF231D36),
-                    cardBg = Color(0xFF1F1A30),
-                    subtleBg = Color(0xFF13101F),
-                    cardBorder = Color(0xFF342B4F),
+                    rootBg = Color(0xFF1A142B),
+                    surfaceBg = Color(0xFF241C3A),
+                    cardBg = Color(0xFF201934),
+                    subtleBg = Color(0xFF120E20),
+                    cardBorder = Color(0xFF3B2E5C),
                     glowBorder = Color(0x99A78BFA),
                     accentGold = Color(0xFFA78BFA),
                     accentAmber = Color(0xFF8B5CF6),
-                    accentSoftBg = Color(0x26A78BFA),
-                    onAccent = Color(0xFF130E22),
-                    emerald = Color(0xFF10B981),
-                    cyan = Color(0xFF67E8F9)
+                    accentSoftBg = Color(0x28A78BFA),
+                    onAccent = Color(0xFF120B24),
+                    emerald = Color(0xFFA78BFA),
+                    cyan = Color(0xFF818CF8)
                 )
             } else {
                 LightAlanPalette.copy(
-                    rootBg = Color(0xFFECE8F8),
-                    surfaceBg = Color(0xFFF3F0FC),
-                    cardBg = Color(0xFFECE8F8),
-                    subtleBg = Color(0xFFDDD5F3),
-                    cardBorder = Color(0xFFC1B4E6),
-                    glowBorder = Color(0x997C3AED),
-                    accentGold = Color(0xFF7C3AED),
-                    accentAmber = Color(0xFF6D28D9),
-                    accentSoftBg = Color(0x227C3AED),
-                    onAccent = Color.White
+                    rootBg = Color(0xFFE0D6F8),
+                    surfaceBg = Color(0xFFEEE7FC),
+                    cardBg = Color(0xFFE7DFFA),
+                    subtleBg = Color(0xFFCFC1F0),
+                    cardBorder = Color(0xFFA894DE),
+                    glowBorder = Color(0x996D28D9),
+                    accentGold = Color(0xFF6D28D9),
+                    accentAmber = Color(0xFF5B21B6),
+                    accentSoftBg = Color(0x286D28D9),
+                    onAccent = Color.White,
+                    emerald = Color(0xFF7C3AED),
+                    textPrimary = Color(0xFF1B1038),
+                    textSecondary = Color(0xFF3C2869),
+                    textMuted = Color(0xFF614E8C)
                 )
             }
 
             "CRIMSON_FORGE" -> if (darkTheme) {
                 DarkAlanPalette.copy(
-                    rootBg = Color(0xFF21151B),
-                    surfaceBg = Color(0xFF2B1B23),
-                    cardBg = Color(0xFF26181F),
-                    subtleBg = Color(0xFF170F13),
-                    cardBorder = Color(0xFF422935),
+                    rootBg = Color(0xFF221319),
+                    surfaceBg = Color(0xFF2E1A22),
+                    cardBg = Color(0xFF29171E),
+                    subtleBg = Color(0xFF170C11),
+                    cardBorder = Color(0xFF4C2A37),
                     glowBorder = Color(0x99FB7185),
                     accentGold = Color(0xFFFB7185),
                     accentAmber = Color(0xFFF43F5E),
-                    accentSoftBg = Color(0x26FB7185),
-                    onAccent = Color(0xFF1E0B10),
-                    emerald = Color(0xFF10B981),
-                    cyan = Color(0xFF38BDF8)
+                    accentSoftBg = Color(0x28FB7185),
+                    onAccent = Color(0xFF1E090F),
+                    emerald = Color(0xFFFB7185),
+                    cyan = Color(0xFFFDA4AF)
                 )
             } else {
                 LightAlanPalette.copy(
-                    rootBg = Color(0xFFF7E8EC),
-                    surfaceBg = Color(0xFFFBF0F3),
-                    cardBg = Color(0xFFF7E8EC),
-                    subtleBg = Color(0xFFECD5DC),
-                    cardBorder = Color(0xFFDAB6C1),
-                    glowBorder = Color(0x99E11D48),
+                    rootBg = Color(0xFFF5D7E0),
+                    surfaceBg = Color(0xFFFBE9EE),
+                    cardBg = Color(0xFFF8E0E7),
+                    subtleBg = Color(0xFFE9C0CC),
+                    cardBorder = Color(0xFFD695A8),
+                    glowBorder = Color(0x99BE123C),
                     accentGold = Color(0xFFBE123C),
                     accentAmber = Color(0xFF9F1239),
-                    accentSoftBg = Color(0x22BE123C),
-                    onAccent = Color.White
+                    accentSoftBg = Color(0x28BE123C),
+                    onAccent = Color.White,
+                    emerald = Color(0xFFE11D48),
+                    textPrimary = Color(0xFF320B17),
+                    textSecondary = Color(0xFF632135),
+                    textMuted = Color(0xFF8C465A)
                 )
             }
 
             "FROST_SILVER" -> if (darkTheme) {
                 DarkAlanPalette.copy(
-                    rootBg = Color(0xFF171A20),
-                    surfaceBg = Color(0xFF20242C),
-                    cardBg = Color(0xFF1B1F26),
-                    subtleBg = Color(0xFF111419),
-                    cardBorder = Color(0xFF303744),
+                    rootBg = Color(0xFF161A20),
+                    surfaceBg = Color(0xFF20252E),
+                    cardBg = Color(0xFF1C2028),
+                    subtleBg = Color(0xFF101318),
+                    cardBorder = Color(0xFF343C4A),
                     glowBorder = Color(0x99CBD5E1),
                     accentGold = Color(0xFFE2E8F0),
                     accentAmber = Color(0xFF94A3B8),
                     accentSoftBg = Color(0x24E2E8F0),
                     onAccent = Color(0xFF0F172A),
-                    emerald = Color(0xFF10B981),
-                    cyan = Color(0xFF38BDF8)
+                    emerald = Color(0xFFCBD5E1),
+                    cyan = Color(0xFF94A3B8)
                 )
             } else {
                 LightAlanPalette.copy(
-                    rootBg = Color(0xFFE9EEF4),
-                    surfaceBg = Color(0xFFF1F5F9),
-                    cardBg = Color(0xFFE9EEF4),
-                    subtleBg = Color(0xFFD9E1EC),
-                    cardBorder = Color(0xFFBAC6D6),
+                    rootBg = Color(0xFFDFE6F0),
+                    surfaceBg = Color(0xFFEDF1F7),
+                    cardBg = Color(0xFFE6ECF4),
+                    subtleBg = Color(0xFFCCD6E4),
+                    cardBorder = Color(0xFFA3B3C8),
                     glowBorder = Color(0x99334155),
                     accentGold = Color(0xFF334155),
                     accentAmber = Color(0xFF1E293B),
-                    accentSoftBg = Color(0x20334155),
-                    onAccent = Color.White
+                    accentSoftBg = Color(0x24334155),
+                    onAccent = Color.White,
+                    emerald = Color(0xFF475569),
+                    textPrimary = Color(0xFF0F172A),
+                    textSecondary = Color(0xFF334155),
+                    textMuted = Color(0xFF5A6B82)
                 )
             }
 
-            else -> if (darkTheme) DarkAlanPalette else LightAlanPalette
+            else -> if (darkTheme) {
+                DarkAlanPalette.copy(
+                    emerald = if (syncConnectColor) Color(0xFFF5C451) else DarkAlanPalette.emerald
+                )
+            } else {
+                LightAlanPalette.copy(
+                    rootBg = Color(0xFFEDE4D3),
+                    surfaceBg = Color(0xFFF6F0E4),
+                    cardBg = Color(0xFFF1E9DA),
+                    subtleBg = Color(0xFFE0D4BE),
+                    cardBorder = Color(0xFFC9B591),
+                    glowBorder = Color(0x99B45309),
+                    accentGold = Color(0xFFB4690E),
+                    accentAmber = Color(0xFF92400E),
+                    accentSoftBg = Color(0x28D97706),
+                    onAccent = Color.White,
+                    emerald = if (syncConnectColor) Color(0xFFB4690E) else LightAlanPalette.emerald,
+                    textPrimary = Color(0xFF261A0A),
+                    textSecondary = Color(0xFF574020),
+                    textMuted = Color(0xFF7D6543)
+                )
+            }
         }
 
+        // Apply Tone / Darkness-Opacity Intensity Slider (0.0 = lighter/airier, 0.5 = balanced, 1.0 = deep/muted/rich)
+        val tone = toneIntensity.coerceIn(0f, 1f)
+        val toned = if (darkTheme) {
+            if (tone >= 0.5f) {
+                val f = (tone - 0.5f) * 1.15f // deepen toward dark obsidian tint
+                val deepFloor = Color(0xFF050609)
+                base.copy(
+                    rootBg = blendColor(base.rootBg, deepFloor, f * 0.72f),
+                    surfaceBg = blendColor(base.surfaceBg, deepFloor, f * 0.62f),
+                    cardBg = blendColor(base.cardBg, deepFloor, f * 0.65f),
+                    subtleBg = blendColor(base.subtleBg, deepFloor, f * 0.78f),
+                    cardBorder = blendColor(base.cardBorder, deepFloor, f * 0.35f)
+                )
+            } else {
+                val f = (0.5f - tone) * 0.90f // soften toward lighter matte slate
+                val softLift = blendColor(base.surfaceBg, Color.White, 0.16f)
+                base.copy(
+                    rootBg = blendColor(base.rootBg, softLift, f * 0.55f),
+                    surfaceBg = blendColor(base.surfaceBg, softLift, f * 0.55f),
+                    cardBg = blendColor(base.cardBg, softLift, f * 0.55f),
+                    subtleBg = blendColor(base.subtleBg, softLift, f * 0.45f)
+                )
+            }
+        } else {
+            if (tone >= 0.5f) {
+                // Deeper/more muted & colorful daytime tone (reduces bright white glare!)
+                val f = (tone - 0.5f) * 1.10f
+                val mutedShade = blendColor(base.subtleBg, base.accentGold, 0.16f)
+                base.copy(
+                    rootBg = blendColor(base.rootBg, mutedShade, f * 0.65f),
+                    surfaceBg = blendColor(base.surfaceBg, mutedShade, f * 0.58f),
+                    cardBg = blendColor(base.cardBg, mutedShade, f * 0.60f),
+                    subtleBg = blendColor(base.subtleBg, blendColor(mutedShade, Color.Black, 0.12f), f * 0.55f),
+                    cardBorder = blendColor(base.cardBorder, base.accentGold, f * 0.28f)
+                )
+            } else {
+                // Brighter/crisper daylight tone
+                val f = (0.5f - tone) * 0.90f
+                val brightTop = Color(0xFFFDFEFF)
+                base.copy(
+                    rootBg = blendColor(base.rootBg, brightTop, f * 0.52f),
+                    surfaceBg = blendColor(base.surfaceBg, brightTop, f * 0.55f),
+                    cardBg = blendColor(base.cardBg, brightTop, f * 0.52f),
+                    subtleBg = blendColor(base.subtleBg, brightTop, f * 0.40f)
+                )
+            }
+        }
+
+        // Apply optional Custom Accent override
         val customAccent = parseHexColorOrNull(customAccentHex)
         val withAccent = if (customAccent != null) {
             val accentLuma = 0.299f * customAccent.red + 0.587f * customAccent.green + 0.114f * customAccent.blue
-            val adjustedAccent = if (!darkTheme && accentLuma > 0.72f) shiftLuminance(customAccent, 0.58f) else customAccent
+            val adjustedAccent = if (!darkTheme && accentLuma > 0.68f) shiftLuminance(customAccent, 0.55f) else customAccent
             val onAcc = if (accentLuma > 0.56f && darkTheme) Color(0xFF0F172A) else if (!darkTheme) Color.White else Color(0xFFF8FAFC)
-            base.copy(
+            toned.copy(
                 accentGold = adjustedAccent,
                 accentAmber = shiftLuminance(adjustedAccent, 0.84f),
-                accentSoftBg = adjustedAccent.copy(alpha = if (darkTheme) 0.16f else 0.14f),
-                glowBorder = adjustedAccent.copy(alpha = 0.62f),
-                onAccent = onAcc
+                accentSoftBg = adjustedAccent.copy(alpha = if (darkTheme) 0.18f else 0.16f),
+                glowBorder = adjustedAccent.copy(alpha = 0.64f),
+                onAccent = onAcc,
+                emerald = if (syncConnectColor) adjustedAccent else if (darkTheme) DarkAlanPalette.emerald else LightAlanPalette.emerald
             )
         } else {
-            base
+            if (!syncConnectColor) {
+                toned.copy(emerald = if (darkTheme) DarkAlanPalette.emerald else LightAlanPalette.emerald)
+            } else {
+                toned
+            }
         }
 
-        return when (glassStyleLevel.coerceIn(0, 2)) {
-            0 -> withAccent.copy(
-                cardBg = if (darkTheme) shiftLuminance(withAccent.cardBg, 0.88f) else shiftLuminance(withAccent.cardBg, 0.98f),
-                cardBorder = withAccent.cardBorder.copy(alpha = 1f)
-            )
-            2 -> withAccent.copy(
-                cardBg = withAccent.surfaceBg.copy(alpha = if (darkTheme) 0.86f else 0.88f),
-                cardBorder = withAccent.accentGold.copy(alpha = if (darkTheme) 0.26f else 0.28f),
-                glowBorder = withAccent.accentGold.copy(alpha = 0.78f)
-            )
-            else -> withAccent
-        }
+        return withAccent
     }
 }
 
@@ -837,13 +946,27 @@ fun AlanCyberTheme(
     themePreset: String = "GOLD_OBSIDIAN",
     customAccentHex: String = "",
     glassStyleLevel: Int = 1,
+    toneIntensity: Float = 0.50f,
+    borderIntensity: Float = 0.30f,
+    neuDepth: Float = 0.80f,
+    glassAmount: Float = 0.20f,
+    syncConnectColor: Boolean = true,
     content: @Composable () -> Unit
 ) {
     val palette = AlanThemeRegistry.resolvePalette(
         darkTheme = darkTheme,
         presetId = themePreset,
         customAccentHex = customAccentHex,
-        glassStyleLevel = glassStyleLevel
+        glassStyleLevel = glassStyleLevel,
+        toneIntensity = toneIntensity,
+        syncConnectColor = syncConnectColor
+    )
+    val styleCfg = AlanThemeStyleConfig(
+        toneIntensity = toneIntensity.coerceIn(0f, 1f),
+        borderIntensity = borderIntensity.coerceIn(0f, 1f),
+        neuDepth = neuDepth.coerceIn(0f, 1f),
+        glassAmount = glassAmount.coerceIn(0f, 1f),
+        syncConnectColor = syncConnectColor
     )
     val materialScheme = if (darkTheme) {
         darkColorScheme(
@@ -869,7 +992,11 @@ fun AlanCyberTheme(
         )
     }
 
-    CompositionLocalProvider(LocalAlanPalette provides palette, LocalAlanGlassLevel provides glassStyleLevel) {
+    CompositionLocalProvider(
+        LocalAlanPalette provides palette,
+        LocalAlanGlassLevel provides glassStyleLevel,
+        LocalAlanThemeStyle provides styleCfg
+    ) {
         MaterialTheme(
             colorScheme = materialScheme,
             typography = AlanVazirmatnTypography
@@ -950,85 +1077,112 @@ fun Modifier.alanLiquidGlass(
     accentBorderColor: Color? = null
 ): Modifier = composed {
     val p = LocalAlanPalette.current
+    val style = LocalAlanThemeStyle.current
     val isDark = p.isDark
     val shape = remember(cornerRadius) { RoundedCornerShape(cornerRadius) }
     val accentCol = accentBorderColor ?: p.accentGold
 
-    // Atmospheric glass body tuned to Alan-RIP-Dpi's deep obsidian/gold & sapphire-pearl palette (zero washed-out white/gray!)
-    val glassFill = remember(isDark, highlighted, accentCol) {
-        if (isDark) {
-            Brush.linearGradient(
-                colors = listOf(
-                    if (highlighted) Color(0xD4232C40) else Color(0xC21B2233),
-                    Color(0xAD141A26),
-                    Color(0xC4101520)
-                )
-            )
-        } else {
-            Brush.linearGradient(
-                colors = listOf(
-                    if (highlighted) Color(0xE8F1F6FF) else Color(0xD6EBF2FC),
-                    Color(0xC4DCE7F7),
-                    Color(0xD4D1DEF2)
-                )
-            )
-        }
+    val neuFactor = style.neuDepth.coerceIn(0f, 1f)
+    val glassFactor = style.glassAmount.coerceIn(0f, 1f)
+    val borderFactor = style.borderIntensity.coerceIn(0f, 1f)
+
+    // 80% Neumorphic extruded foundation derived directly from active theme palette
+    val lightShadow = remember(p.cardBg, isDark, highlighted, neuFactor) {
+        val baseCol = if (isDark) AlanThemeRegistry.blendColor(p.surfaceBg, Color.White, 0.14f) else Color.White
+        baseCol.copy(alpha = ((if (highlighted) 0.88f else 0.72f) * neuFactor).coerceIn(0f, 1f))
+    }
+    val darkShadow = remember(p.rootBg, isDark, highlighted, neuFactor) {
+        val baseCol = if (isDark) Color.Black else AlanThemeRegistry.blendColor(p.rootBg, Color.Black, 0.24f)
+        baseCol.copy(alpha = ((if (highlighted) 0.78f else 0.64f) * neuFactor).coerceIn(0f, 0.92f))
     }
 
-    // Subtle atmospheric catchlight sheen (warm champagne/emerald tint instead of harsh white fog)
-    val atmosphericSheen = remember(isDark, highlighted, accentCol) {
+    val surfaceTop = remember(p.surfaceBg, p.cardBg, isDark, glassFactor) {
+        AlanThemeRegistry.blendColor(p.surfaceBg, Color.White, (if (isDark) 0.06f else 0.34f) * (0.5f + glassFactor))
+    }
+    val surfaceBottom = remember(p.cardBg, p.rootBg, isDark) {
+        AlanThemeRegistry.blendColor(p.cardBg, p.rootBg, if (isDark) 0.55f else 0.38f)
+    }
+    val bgBrush = remember(surfaceTop, p.cardBg, surfaceBottom) {
+        Brush.linearGradient(listOf(surfaceTop, p.cardBg, surfaceBottom))
+    }
+
+    // 20% Subtle Glass specular sheen
+    val glassSheen = remember(isDark, highlighted, accentCol, glassFactor) {
+        val topAlpha = ((if (isDark) 0.14f else 0.42f) * glassFactor).coerceIn(0f, 0.55f)
+        val midAlpha = ((if (isDark) 0.04f else 0.12f) * glassFactor).coerceIn(0f, 0.22f)
         Brush.verticalGradient(
-            colors = listOf(
-                if (isDark) (if (highlighted) accentCol.copy(alpha = 0.09f) else Color(0xFFB8CBE6).copy(alpha = 0.07f))
-                else Color(0xFFF7FAFF).copy(alpha = if (highlighted) 0.72f else 0.55f),
-                if (isDark) Color(0xFF475A7D).copy(alpha = 0.04f) else Color(0xFF9AB0D1).copy(alpha = 0.03f),
+            listOf(
+                if (highlighted) AlanThemeRegistry.blendColor(Color.White, accentCol, 0.35f).copy(alpha = topAlpha)
+                else Color.White.copy(alpha = topAlpha),
+                accentCol.copy(alpha = midAlpha),
                 Color.Transparent
             )
         )
     }
 
-    // Crisp refractive glass edge rim
-    val refractiveRim = remember(isDark, highlighted, accentCol) {
-        if (isDark) {
-            Brush.linearGradient(
-                colors = listOf(
-                    if (highlighted) accentCol.copy(alpha = 0.52f) else Color(0xFF8CA2C4).copy(alpha = 0.34f),
-                    Color(0xFF4C5E80).copy(alpha = 0.26f),
-                    Color(0xFF0E131E).copy(alpha = 0.45f),
-                    if (highlighted) accentCol.copy(alpha = 0.30f) else accentCol.copy(alpha = 0.14f)
-                )
-            )
-        } else {
-            Brush.linearGradient(
-                colors = listOf(
-                    Color(0xFFFDFEFF).copy(alpha = 0.92f),
-                    if (highlighted) accentCol.copy(alpha = 0.38f) else Color(0xFF9EB3D2).copy(alpha = 0.34f),
-                    Color(0xFF9EB3D2).copy(alpha = 0.46f),
-                    Color(0xFFF7FAFF).copy(alpha = 0.78f)
-                )
-            )
+    val tintOverlay = remember(highlighted, accentCol, isDark, glassFactor) {
+        if (highlighted) accentCol.copy(alpha = (if (isDark) 0.08f else 0.07f) + glassFactor * 0.06f)
+        else Color.Transparent
+    }
+
+    val rimColor = remember(highlighted, accentCol, p.cardBorder, borderFactor, isDark) {
+        val raw = if (highlighted) accentCol else p.cardBorder
+        val baseAlpha = if (highlighted) (if (isDark) 0.58f else 0.62f) else (if (isDark) 0.46f else 0.54f)
+        raw.copy(alpha = (baseAlpha * borderFactor * 1.45f).coerceIn(0f, 0.95f))
+    }
+
+    val blurRad = (10f + 7f * neuFactor).coerceAtLeast(2f)
+    val darkPaint = remember(darkShadow, blurRad) {
+        Paint().asFrameworkPaint().apply {
+            isAntiAlias = true
+            color = darkShadow.toArgb()
+            maskFilter = BlurMaskFilter(blurRad, BlurMaskFilter.Blur.NORMAL)
+        }
+    }
+    val lightPaint = remember(lightShadow, blurRad) {
+        Paint().asFrameworkPaint().apply {
+            isAntiAlias = true
+            color = lightShadow.toArgb()
+            maskFilter = BlurMaskFilter(blurRad, BlurMaskFilter.Blur.NORMAL)
         }
     }
 
-    val tintOverlay = if (highlighted) {
-        accentCol.copy(alpha = if (isDark) 0.06f else 0.045f)
-    } else {
-        accentCol.copy(alpha = if (isDark) 0.008f else 0.008f)
-    }
-
     this
-        .shadow(
-            elevation = if (highlighted) 9.dp else 5.dp,
-            shape = shape,
-            clip = false,
-            ambientColor = if (isDark) Color.Black.copy(alpha = 0.60f) else Color(0xFF8CA1C2).copy(alpha = 0.34f),
-            spotColor = if (highlighted) accentCol.copy(alpha = 0.26f) else Color.Black.copy(alpha = 0.44f)
-        )
+        .graphicsLayer { clip = false }
+        .drawBehind {
+            if (neuFactor > 0.03f && size.width > 4f && size.height > 4f) {
+                val cr = cornerRadius.toPx()
+                val off = ((if (highlighted) 3.8f else 3.0f) * neuFactor).dp.toPx()
+                val inset = 1.dp.toPx()
+                drawIntoCanvas { canvas ->
+                    canvas.nativeCanvas.drawRoundRect(
+                        inset + off, inset + off,
+                        size.width - inset + off, size.height - inset + off,
+                        cr, cr, darkPaint
+                    )
+                    canvas.nativeCanvas.drawRoundRect(
+                        inset - off, inset - off,
+                        size.width - inset - off, size.height - inset - off,
+                        cr, cr, lightPaint
+                    )
+                }
+            }
+        }
         .clip(shape)
-        .background(glassFill)
-        .background(atmosphericSheen)
+        .background(bgBrush)
+        .background(glassSheen)
         .background(tintOverlay)
-        .border(width = if (highlighted) 1.3.dp else 1.dp, brush = refractiveRim, shape = shape)
+        .then(
+            if (borderFactor > 0.02f) {
+                Modifier.border(
+                    width = if (highlighted) (0.75f + borderFactor * 0.75f).dp else (0.55f + borderFactor * 0.55f).dp,
+                    color = rimColor,
+                    shape = shape
+                )
+            } else {
+                Modifier
+            }
+        )
 }
 
 /**
@@ -1176,28 +1330,58 @@ fun Modifier.alanGlassCard(
     accentBorderColor: Color? = null
 ): Modifier = composed {
     val p = LocalAlanPalette.current
+    val style = LocalAlanThemeStyle.current
     val isDark = p.isDark
-    val lightShadow = if (isDark) {
-        Color(0xFF2D3546).copy(alpha = if (highlighted) 0.90f else 0.74f)
-    } else {
-        Color(0xFFFFFFFF).copy(alpha = if (highlighted) 1.0f else 0.94f)
+    val shape = remember(cornerRadius) { RoundedCornerShape(cornerRadius) }
+    val accentCol = accentBorderColor ?: p.accentGold
+
+    val neuFactor = style.neuDepth.coerceIn(0f, 1f)
+    val glassFactor = style.glassAmount.coerceIn(0f, 1f)
+    val borderFactor = style.borderIntensity.coerceIn(0f, 1f)
+
+    // 80% Tactile Neumorphism derived dynamically from active theme (never hardcoded obsidian-blue!)
+    val lightShadow = remember(p.surfaceBg, isDark, highlighted, neuFactor) {
+        val baseCol = if (isDark) AlanThemeRegistry.blendColor(p.surfaceBg, Color.White, 0.13f) else Color.White
+        baseCol.copy(alpha = ((if (highlighted) 0.90f else 0.76f) * neuFactor).coerceIn(0f, 1f))
     }
-    val darkShadow = if (isDark) {
-        Color(0xFF0D1016).copy(alpha = if (highlighted) 0.95f else 0.86f)
-    } else {
-        Color(0xFFB5C2D6).copy(alpha = if (highlighted) 0.90f else 0.78f)
+    val darkShadow = remember(p.rootBg, isDark, highlighted, neuFactor) {
+        val baseCol = if (isDark) Color.Black else AlanThemeRegistry.blendColor(p.rootBg, Color.Black, 0.25f)
+        baseCol.copy(alpha = ((if (highlighted) 0.80f else 0.66f) * neuFactor).coerceIn(0f, 0.92f))
     }
 
-    val surfaceTop = if (isDark) Color(0xFF252C3B) else Color(0xFFF2F6FD)
-    val surfaceBottom = if (isDark) Color(0xFF191E28) else Color(0xFFDEE6F3)
+    val surfaceTop = remember(p.surfaceBg, isDark, glassFactor) {
+        AlanThemeRegistry.blendColor(p.surfaceBg, Color.White, (if (isDark) 0.05f else 0.30f) * (0.5f + glassFactor * 0.7f))
+    }
+    val surfaceBottom = remember(p.cardBg, p.rootBg, isDark) {
+        AlanThemeRegistry.blendColor(p.cardBg, p.rootBg, if (isDark) 0.50f else 0.42f)
+    }
+    val bgBrush = remember(surfaceTop, p.cardBg, surfaceBottom) {
+        Brush.linearGradient(listOf(surfaceTop, p.cardBg, surfaceBottom))
+    }
+
+    // 20% Subtle Glass top catchlight sheen (harmonizes seamlessly with alanLiquidGlass)
+    val glassSheen = remember(isDark, glassFactor) {
+        val topAlpha = ((if (isDark) 0.09f else 0.34f) * glassFactor).coerceIn(0f, 0.45f)
+        Brush.verticalGradient(
+            listOf(
+                Color.White.copy(alpha = topAlpha),
+                Color.Transparent
+            )
+        )
+    }
     val tintOverlay = if (highlighted) {
-        (accentBorderColor ?: p.accentGold).copy(alpha = if (isDark) 0.08f else 0.06f)
+        accentCol.copy(alpha = if (isDark) 0.08f else 0.07f)
     } else {
         Color.Transparent
     }
-    val shape = remember(cornerRadius) { RoundedCornerShape(cornerRadius) }
-    val bgBrush = remember(isDark) { Brush.linearGradient(listOf(surfaceTop, p.cardBg, surfaceBottom)) }
-    val blurRad = if (highlighted) 16f else 13f
+
+    val rimColor = remember(highlighted, accentCol, p.cardBorder, borderFactor, isDark) {
+        val raw = if (highlighted) accentCol else p.cardBorder
+        val baseAlpha = if (highlighted) (if (isDark) 0.52f else 0.58f) else (if (isDark) 0.38f else 0.46f)
+        raw.copy(alpha = (baseAlpha * borderFactor * 1.35f).coerceIn(0f, 0.90f))
+    }
+
+    val blurRad = (9f + 7f * neuFactor).coerceAtLeast(2f)
     val darkPaint = remember(darkShadow, blurRad) {
         Paint().asFrameworkPaint().apply {
             isAntiAlias = true
@@ -1216,9 +1400,9 @@ fun Modifier.alanGlassCard(
     this
         .graphicsLayer { clip = false }
         .drawBehind {
-            if (size.width > 4f && size.height > 4f) {
+            if (neuFactor > 0.03f && size.width > 4f && size.height > 4f) {
                 val cr = cornerRadius.toPx()
-                val off = (if (highlighted) 4.2.dp else 3.4.dp).toPx()
+                val off = ((if (highlighted) 3.8f else 3.1f) * neuFactor).dp.toPx()
                 val inset = 1.dp.toPx()
                 drawIntoCanvas { canvas ->
                     canvas.nativeCanvas.drawRoundRect(
@@ -1236,7 +1420,19 @@ fun Modifier.alanGlassCard(
         }
         .clip(shape)
         .background(bgBrush)
+        .background(glassSheen)
         .background(tintOverlay)
+        .then(
+            if (borderFactor > 0.02f) {
+                Modifier.border(
+                    width = if (highlighted) (0.7f + borderFactor * 0.65f).dp else (0.5f + borderFactor * 0.45f).dp,
+                    color = rimColor,
+                    shape = shape
+                )
+            } else {
+                Modifier
+            }
+        )
 }
 
 fun Modifier.alanNeuInset(
@@ -1244,29 +1440,41 @@ fun Modifier.alanNeuInset(
     accented: Boolean = false
 ): Modifier = composed {
     val p = LocalAlanPalette.current
+    val style = LocalAlanThemeStyle.current
     val isDark = p.isDark
-    val darkInner = if (isDark) Color(0xFF0C0F14).copy(alpha = 0.92f) else Color(0xFFB5C2D6).copy(alpha = 0.88f)
-    val lightInner = if (isDark) Color(0xFF2C3444).copy(alpha = 0.58f) else Color(0xFFFFFFFF).copy(alpha = 0.96f)
+    val neuFactor = style.neuDepth.coerceIn(0f, 1f)
+    val borderFactor = style.borderIntensity.coerceIn(0f, 1f)
+
+    val darkInner = remember(p.rootBg, isDark, neuFactor) {
+        val base = if (isDark) Color.Black else AlanThemeRegistry.blendColor(p.subtleBg, Color.Black, 0.24f)
+        base.copy(alpha = (0.76f * neuFactor).coerceIn(0f, 0.88f))
+    }
+    val lightInner = remember(p.surfaceBg, isDark, neuFactor) {
+        val base = if (isDark) AlanThemeRegistry.blendColor(p.surfaceBg, Color.White, 0.14f) else Color.White
+        base.copy(alpha = ((if (isDark) 0.48f else 0.90f) * neuFactor).coerceIn(0f, 0.95f))
+    }
     val shape = remember(cornerRadius) { RoundedCornerShape(cornerRadius) }
-    val bgCol = if (accented) {
-        if (isDark) Color(0xFF131720) else Color(0xFFD0DBEC)
-    } else {
-        p.subtleBg
+    val bgCol = remember(p.subtleBg, p.accentGold, accented, isDark) {
+        if (accented) {
+            AlanThemeRegistry.blendColor(p.subtleBg, p.accentGold, if (isDark) 0.12f else 0.14f)
+        } else {
+            p.subtleBg
+        }
     }
     val darkPaint = remember(darkInner) {
         Paint().asFrameworkPaint().apply {
             isAntiAlias = true
-            style = android.graphics.Paint.Style.STROKE
+            this.style = android.graphics.Paint.Style.STROKE
             color = darkInner.toArgb()
-            maskFilter = BlurMaskFilter(10f, BlurMaskFilter.Blur.NORMAL)
+            maskFilter = BlurMaskFilter(9f, BlurMaskFilter.Blur.NORMAL)
         }
     }
     val lightPaint = remember(lightInner) {
         Paint().asFrameworkPaint().apply {
             isAntiAlias = true
-            style = android.graphics.Paint.Style.STROKE
+            this.style = android.graphics.Paint.Style.STROKE
             color = lightInner.toArgb()
-            maskFilter = BlurMaskFilter(10f, BlurMaskFilter.Blur.NORMAL)
+            maskFilter = BlurMaskFilter(9f, BlurMaskFilter.Blur.NORMAL)
         }
     }
     val clipPath = remember { android.graphics.Path() }
@@ -1275,10 +1483,10 @@ fun Modifier.alanNeuInset(
         .clip(shape)
         .background(bgCol)
         .drawBehind {
-            if (size.width > 4f && size.height > 4f) {
+            if (neuFactor > 0.03f && size.width > 4f && size.height > 4f) {
                 val cr = cornerRadius.toPx()
-                val strokeW = (if (accented) 3.6.dp else 3.0.dp).toPx()
-                val shift = 1.8.dp.toPx()
+                val strokeW = (if (accented) 3.4.dp else 2.8.dp).toPx()
+                val shift = (1.6f * neuFactor).dp.toPx()
                 darkPaint.strokeWidth = strokeW
                 lightPaint.strokeWidth = strokeW
                 clipPath.reset()
@@ -1299,6 +1507,17 @@ fun Modifier.alanNeuInset(
                 }
             }
         }
+        .then(
+            if (accented && borderFactor > 0.04f) {
+                Modifier.border(
+                    width = (0.55f + borderFactor * 0.55f).dp,
+                    color = p.accentGold.copy(alpha = (0.45f * borderFactor + 0.12f).coerceIn(0f, 0.85f)),
+                    shape = shape
+                )
+            } else {
+                Modifier
+            }
+        )
 }
 
 @Composable
@@ -1337,45 +1556,86 @@ fun AlanPillSwitch(
     onCheckedChange: (Boolean) -> Unit
 ) {
     val p = LocalAlanPalette.current
-    val thumbOffset by animateDpAsState(
-        targetValue = if (checked) 20.dp else 3.dp,
-        animationSpec = tween(180),
-        label = "swThumb"
+    val accent = p.accentGold
+    val borderColor by animateColorAsState(
+        targetValue = if (checked) accent.copy(alpha = 0.90f) else p.cardBorder.copy(alpha = 0.72f),
+        animationSpec = tween(170),
+        label = "neuSwitchBorder"
     )
-    val trackTint by animateColorAsState(
-        targetValue = if (checked) p.emerald.copy(alpha = if (p.isDark) 0.22f else 0.16f) else Color.Transparent,
-        animationSpec = tween(180),
-        label = "swTrack"
-    )
-    val thumbColor by animateColorAsState(
-        targetValue = if (checked) p.emerald else p.textMuted,
-        animationSpec = tween(180),
-        label = "swThumbCol"
-    )
+    val bgBrush = if (checked) {
+        Brush.linearGradient(listOf(accent, accent.copy(alpha = 0.76f)))
+    } else {
+        Brush.linearGradient(listOf(p.subtleBg, p.cardBg))
+    }
 
-    LtrContent {
-        Box(
-            contentAlignment = Alignment.CenterStart,
-            modifier = Modifier
-                .width(44.dp)
-                .height(25.dp)
-                .alanNeuInset(cornerRadius = 13.dp, accented = checked)
-                .background(trackTint)
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null
-                ) { onCheckedChange(!checked) }
-        ) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(26.dp)
+            .then(
+                if (checked) Modifier.alanGlassCard(highlighted = true, cornerRadius = 8.dp, accentBorderColor = accent)
+                else Modifier.alanNeuInset(cornerRadius = 8.dp)
+            )
+            .clip(RoundedCornerShape(8.dp))
+            .background(bgBrush)
+            .border(
+                width = if (checked) 1.25.dp else 0.9.dp,
+                color = borderColor,
+                shape = RoundedCornerShape(8.dp)
+            )
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null
+            ) { onCheckedChange(!checked) }
+    ) {
+        if (checked) {
+            Icon(
+                imageVector = Icons.Outlined.Check,
+                contentDescription = null,
+                tint = p.onAccent,
+                modifier = Modifier.size(16.dp)
+            )
+        } else {
             Box(
                 modifier = Modifier
-                    .offset(x = thumbOffset)
-                    .size(19.dp)
+                    .size(5.dp)
                     .clip(CircleShape)
-                    .background(thumbColor)
+                    .background(p.textMuted.copy(alpha = 0.45f))
             )
         }
     }
 }
+
+fun Modifier.alanSmoothVerticalFade(
+    topFadeDp: Dp = 10.dp,
+    bottomFadeDp: Dp = 18.dp
+): Modifier = this
+    .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+    .drawWithContent {
+        drawContent()
+        val h = size.height
+        if (h > 4f) {
+            val topFrac = (topFadeDp.toPx() / h).coerceIn(0f, 0.25f)
+            val botFrac = (bottomFadeDp.toPx() / h).coerceIn(0f, 0.25f)
+            val stops = ArrayList<Pair<Float, Color>>(4)
+            if (topFrac > 0.001f) {
+                stops.add(0f to Color.Transparent)
+                stops.add(topFrac to Color.Black)
+            } else {
+                stops.add(0f to Color.Black)
+            }
+            if (botFrac > 0.001f) {
+                stops.add((1f - botFrac).coerceAtLeast(topFrac) to Color.Black)
+                stops.add(1f to Color.Transparent)
+            } else {
+                stops.add(1f to Color.Black)
+            }
+            drawRect(
+                brush = Brush.verticalGradient(*stops.toTypedArray()),
+                blendMode = BlendMode.DstIn
+            )
+        }
+    }
 
 @Composable
 fun AlanSheetTextField(

@@ -176,7 +176,12 @@ data class EngineSettings(
     val preferredAutoUserGroup: String = "ALL",
     val themePreset: String = "GOLD_OBSIDIAN",
     val customAccentHex: String = "",
-    val glassStyleLevel: Int = 1
+    val glassStyleLevel: Int = 1,
+    val themeToneIntensity: Float = 0.50f,
+    val themeBorderIntensity: Float = 0.30f,
+    val themeNeuDepth: Float = 0.80f,
+    val themeGlassAmount: Float = 0.20f,
+    val themeSyncConnectColor: Boolean = true
 )
 
 data class VectorSpec(

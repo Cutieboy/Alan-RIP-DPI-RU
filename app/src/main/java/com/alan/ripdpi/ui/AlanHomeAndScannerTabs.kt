@@ -1750,7 +1750,7 @@ fun ScannerTabScreen(
 
     val dynamicSummaryText = when {
         isTunnelConnected && scanRows.isNotEmpty() ->
-            "✅ متصل شد روی ${activeVectorId.ifBlank { scanRows.first().boundVector }}${if (activePingMs > 0) " (${activePingMs}ms)" else ""}"
+            "متصل شد روی ${activeVectorId.ifBlank { scanRows.first().boundVector }}${if (activePingMs > 0) " (${activePingMs}ms)" else ""}"
         isAutoConnectingNow ->
             "⚡ در حال اتصال خودکار به بهترین متد..."
         !isTunnelConnected && !isTunnelConnecting && (scanState.mode == "auto_connecting" || scanState.mode == "connected") ->
@@ -1778,7 +1778,7 @@ fun ScannerTabScreen(
         verticalArrangement = Arrangement.spacedBy(9.dp),
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 14.dp, vertical = 8.dp)
+            .padding(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 0.dp)
     ) {
         // Scope Switcher (Neumorphic inset track + Liquid Glass active pill)
         Row(
@@ -2118,15 +2118,10 @@ fun ScannerTabScreen(
         }
 
         // Results List: Rank-1 / Connected in Liquid Glass, others in clean Neumorphism
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .clip(RoundedCornerShape(18.dp))
-        ) {
+        Box(modifier = Modifier.fillMaxWidth().weight(1f).alanSmoothVerticalFade(topFadeDp = 10.dp, bottomFadeDp = 22.dp)) {
             LazyColumn(
             verticalArrangement = Arrangement.spacedBy(8.dp),
-            contentPadding = PaddingValues(top = 10.dp, bottom = 76.dp),
+            contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp),
             modifier = Modifier
                 
                 .fillMaxSize()
@@ -2366,28 +2361,7 @@ fun ScannerTabScreen(
                 }
             }
         }
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(16.dp)
-                    .align(Alignment.TopCenter)
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(p.rootBg, p.rootBg.copy(alpha = 0.62f), Color.Transparent)
-                        )
-                    )
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(20.dp)
-                    .align(Alignment.BottomCenter)
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(Color.Transparent, p.rootBg.copy(alpha = 0.62f), p.rootBg)
-                        )
-                    )
-            )
+
         }
     }
 

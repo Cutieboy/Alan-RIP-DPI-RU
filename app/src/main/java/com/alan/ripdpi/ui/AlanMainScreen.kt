@@ -187,7 +187,12 @@ fun AlanMainScreen(
         darkTheme = darkTheme,
         themePreset = settings.themePreset,
         customAccentHex = settings.customAccentHex,
-        glassStyleLevel = settings.glassStyleLevel
+        glassStyleLevel = settings.glassStyleLevel,
+        toneIntensity = settings.themeToneIntensity,
+        borderIntensity = settings.themeBorderIntensity,
+        neuDepth = settings.themeNeuDepth,
+        glassAmount = settings.themeGlassAmount,
+        syncConnectColor = settings.themeSyncConnectColor
     ) {
         val p = LocalAlanPalette.current
         val isRtl = AlanI18n.lang != "en"
@@ -207,15 +212,15 @@ fun AlanMainScreen(
         val activeNav = navItems.firstOrNull { it.index == currentTab } ?: navItems.first()
 
         // Soft static ambient glow behind Liquid Glass surfaces (0% ongoing CPU!)
-        val ambientTopCol = remember(darkTheme, telemetry.isConnected) {
+        val ambientTopCol = remember(darkTheme, telemetry.isConnected, p.emerald, p.accentGold) {
             if (telemetry.isConnected) {
-                p.emerald.copy(alpha = if (darkTheme) 0.14f else 0.10f)
+                p.emerald.copy(alpha = if (darkTheme) 0.14f else 0.13f)
             } else {
-                p.accentGold.copy(alpha = if (darkTheme) 0.065f else 0.05f)
+                p.accentGold.copy(alpha = if (darkTheme) 0.08f else 0.10f)
             }
         }
-        val ambientBottomCol = remember(darkTheme) {
-            if (darkTheme) Color(0xFF38BDF8).copy(alpha = 0.08f) else Color(0xFF60A5FA).copy(alpha = 0.09f)
+        val ambientBottomCol = remember(darkTheme, p.accentAmber, p.accentGold) {
+            p.accentAmber.copy(alpha = if (darkTheme) 0.07f else 0.09f)
         }
 
         CompositionLocalProvider(
@@ -300,7 +305,7 @@ fun AlanMainScreen(
                                             isOrbDockedInHeader && !isDraggingOrb && glassDockExpanded -> Modifier
                                                 .shadow(elevation = 6.dp, shape = RoundedCornerShape(13.dp), clip = false)
                                                 .clip(RoundedCornerShape(13.dp))
-                                                .background(if (darkTheme) Color(0xFF171C26) else p.surfaceBg)
+                                                .background(p.surfaceBg)
                                                 .border(
                                                     width = 1.dp,
                                                     color = p.cardBorder,
@@ -712,7 +717,7 @@ fun AlanMainScreen(
                                             Modifier
                                                 .shadow(elevation = 6.dp, shape = RoundedCornerShape(13.dp), clip = false)
                                                 .clip(RoundedCornerShape(13.dp))
-                                                .background(if (darkTheme) Color(0xFF171C26) else p.surfaceBg)
+                                                .background(p.surfaceBg)
                                                 .border(
                                                     width = 1.dp,
                                                     color = if (telemetry.isConnected) p.emerald.copy(alpha = 0.45f) else p.cardBorder,

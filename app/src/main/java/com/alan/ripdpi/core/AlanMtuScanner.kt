@@ -160,7 +160,7 @@ object AlanMtuScanner {
 
         // Recommended TUN MTU leaves ~20-40B headroom for tunnel/IPv4/NAT overhead (clamped 1280..1500)
         val recTun = if (best >= 1460) (best - 20).coerceIn(1280, 1500) else best.coerceIn(1280, 1500)
-        emit("[MTU] ✅ کشف کامل شد: Path MTU=$best • TUN MTU پیشنهادی=$recTun", best, 100)
+        emit("[MTU] کشف کامل شد: Path MTU=$best • TUN MTU پیشنهادی=$recTun", best, 100)
 
         MtuScanResult(
             target = targetIp,

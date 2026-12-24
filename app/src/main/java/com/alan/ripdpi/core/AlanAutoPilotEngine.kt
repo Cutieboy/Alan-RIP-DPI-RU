@@ -1545,6 +1545,11 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                     "themePreset" -> cur = cur.copy(themePreset = (v as? String)?.trim()?.ifBlank { "GOLD_OBSIDIAN" } ?: cur.themePreset)
                     "customAccentHex" -> cur = cur.copy(customAccentHex = (v as? String)?.trim() ?: cur.customAccentHex)
                     "glassStyleLevel" -> cur = cur.copy(glassStyleLevel = ((v as? Number)?.toInt() ?: cur.glassStyleLevel).coerceIn(0, 2))
+                    "themeToneIntensity" -> cur = cur.copy(themeToneIntensity = ((v as? Number)?.toFloat() ?: cur.themeToneIntensity).coerceIn(0f, 1f))
+                    "themeBorderIntensity" -> cur = cur.copy(themeBorderIntensity = ((v as? Number)?.toFloat() ?: cur.themeBorderIntensity).coerceIn(0f, 1f))
+                    "themeNeuDepth" -> cur = cur.copy(themeNeuDepth = ((v as? Number)?.toFloat() ?: cur.themeNeuDepth).coerceIn(0f, 1f))
+                    "themeGlassAmount" -> cur = cur.copy(themeGlassAmount = ((v as? Number)?.toFloat() ?: cur.themeGlassAmount).coerceIn(0f, 1f))
+                    "themeSyncConnectColor" -> cur = cur.copy(themeSyncConnectColor = v as? Boolean ?: cur.themeSyncConnectColor)
                 "activeDohUrl" -> cur = cur.copy(activeDohUrl = v.toString())
                 "autoConnectSource" -> cur = cur.copy(autoConnectSource = v.toString())
                 "splitTunnelMode" -> cur = cur.copy(splitTunnelMode = v.toString())
@@ -5619,7 +5624,7 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                 isRunning = false,
                 mode = "connected",
                 percent = 100,
-                summary = "✅ اتصال روی ${vector.vectorId} (${finalPing}ms) برقرار شد."
+                summary = "اتصال روی ${vector.vectorId} (${finalPing}ms) برقرار شد."
             )
         }
         _telemetry.update {
@@ -6848,6 +6853,11 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                     themePreset = j.optString("themePreset", "GOLD_OBSIDIAN").ifBlank { "GOLD_OBSIDIAN" },
                     customAccentHex = j.optString("customAccentHex", ""),
                     glassStyleLevel = j.optInt("glassStyleLevel", 1).coerceIn(0, 2),
+                    themeToneIntensity = j.optDouble("themeToneIntensity", 0.50).toFloat().coerceIn(0f, 1f),
+                    themeBorderIntensity = j.optDouble("themeBorderIntensity", 0.30).toFloat().coerceIn(0f, 1f),
+                    themeNeuDepth = j.optDouble("themeNeuDepth", 0.80).toFloat().coerceIn(0f, 1f),
+                    themeGlassAmount = j.optDouble("themeGlassAmount", 0.20).toFloat().coerceIn(0f, 1f),
+                    themeSyncConnectColor = j.optBoolean("themeSyncConnectColor", true),
                     activeDohUrl = j.optString("activeDohUrl", "https://cloudflare-dns.com/dns-query"),
                     autoConnectSource = j.optString("autoConnectSource", "CLOUD_REPO"),
                     applyDpiOnUserAuto = j.optBoolean("applyDpiOnUserAuto", appContext.getSharedPreferences("alan_rip_dpi_prefs", Context.MODE_PRIVATE).getBoolean("applyDpiOnUserAuto", true)),
@@ -7045,6 +7055,11 @@ class AlanAutoPilotEngine private constructor(context: Context) : AlanEngineCont
                 put("themePreset", s.themePreset)
                 put("customAccentHex", s.customAccentHex)
                 put("glassStyleLevel", s.glassStyleLevel)
+                put("themeToneIntensity", s.themeToneIntensity.toDouble())
+                put("themeBorderIntensity", s.themeBorderIntensity.toDouble())
+                put("themeNeuDepth", s.themeNeuDepth.toDouble())
+                put("themeGlassAmount", s.themeGlassAmount.toDouble())
+                put("themeSyncConnectColor", s.themeSyncConnectColor)
                     put("activeDohUrl", s.activeDohUrl)
                     put("autoConnectSource", s.autoConnectSource)
                     put("applyDpiOnUserAuto", s.applyDpiOnUserAuto)

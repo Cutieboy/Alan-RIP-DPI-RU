@@ -335,7 +335,7 @@ fun CleanIpScannerScreen(
                     if (uri != null && pendingDnsExportText.isNotBlank()) {
                         try {
                             context.contentResolver.openOutputStream(uri)?.use { it.write(pendingDnsExportText.toByteArray(Charsets.UTF_8)) }
-                            dnsFeedback = "✅ لیست سرورهای DNS در فایل TXT ذخیره شد."
+                            dnsFeedback = "لیست سرورهای DNS در فایل TXT ذخیره شد."
                         } catch (t: Throwable) {
                             dnsFeedback = "خطا در ذخیره فایل: ${t.javaClass.simpleName}"
                         }
@@ -467,7 +467,7 @@ fun CleanIpScannerScreen(
                                             onAddCustomDnsWithScheme(customDohInput, dnsImportScheme)
                                             customDohInput = ""
                                             showAddDohModal = false
-                                            dnsFeedback = "✅ سرورهای DNS با فرمت ${dnsImportScheme.uppercase(Locale.US)} ذخیره شدند."
+                                            dnsFeedback = "سرورهای DNS با فرمت ${dnsImportScheme.uppercase(Locale.US)} ذخیره شدند."
                                         }
                                     }
                             ) {
@@ -480,7 +480,7 @@ fun CleanIpScannerScreen(
                         title = "زنجیره ضد-DPI بدون سرور (VEC / FinalMask + DNS)",
                         subtitle = "در تونل DNS ترافیک مستقیم از متد ضد-DPI عبور می‌کند (مناسب بدون سرور و رفع نشت DNS)",
                         checked = dnsChainAntiDpi,
-                        accentColor = Color(0xFF38BDF8),
+                        accentColor = p.accentGold,
                         onCheckedChange = { dnsChainAntiDpi = it }
                     )
 
@@ -609,7 +609,7 @@ fun CleanIpScannerScreen(
                                     if (src.isNotEmpty()) {
                                         val txt = src.joinToString("\n") { it.url }
                                         copyCleanIpTextToClipboard(context, "AlanDNS", txt)
-                                        dnsFeedback = "✅ ${src.size} سرور DNS در کلیپ‌بورد کپی شد."
+                                        dnsFeedback = "${src.size} سرور DNS در کلیپ‌بورد کپی شد."
                                     }
                                 }
                         ) {
@@ -625,7 +625,7 @@ fun CleanIpScannerScreen(
                                     if (filteredDns.isNotEmpty()) {
                                         val txt = filteredDns.joinToString("\n") { it.url }
                                         copyCleanIpTextToClipboard(context, "AlanDNSAll", txt)
-                                        dnsFeedback = "✅ تمام ${filteredDns.size} سرور لیست کپی شد."
+                                        dnsFeedback = "تمام ${filteredDns.size} سرور لیست کپی شد."
                                     }
                                 }
                         ) {
@@ -910,7 +910,7 @@ fun CleanIpScannerScreen(
                                         .background(p.accentGold)
                                         .clickable {
                                             onApplyTunMtu(res.recommendedTunMtu)
-                                            mtuAppliedMsg = "✅ مقدار TUN MTU روی ${res.recommendedTunMtu} ذخیره شد."
+                                            mtuAppliedMsg = "مقدار TUN MTU روی ${res.recommendedTunMtu} ذخیره شد."
                                         }
                                         .padding(horizontal = 11.dp)
                                 ) {
@@ -949,7 +949,7 @@ fun CleanIpScannerScreen(
                                 Text(
                                     text = line,
                                     color = when {
-                                        line.contains("✓") || line.contains("✅") -> p.emerald
+                                        line.contains("✓") || line.contains("") -> p.emerald
                                         line.contains("✕") -> p.danger
                                         else -> p.textSecondary
                                     },
@@ -996,7 +996,7 @@ fun CleanIpScannerScreen(
                             title = "تطبیق گواهی با SNI (Check Certificate)",
                             subtitle = "تطبیق SAN و CN گواهی TLS با SNI واردشده",
                             checked = requireCertMatch,
-                            accentColor = Color(0xFF38BDF8),
+                            accentColor = p.accentGold,
                             onCheckedChange = { requireCertMatch = it }
                         )
 
@@ -1004,7 +1004,7 @@ fun CleanIpScannerScreen(
                             title = "الزام Colo معتبر (Require Colo)",
                             subtitle = "فقط IPهای دارای کد دیتاسنتر معتبر",
                             checked = requireColo,
-                            accentColor = Color(0xFF10B981),
+                            accentColor = p.emerald,
                             onCheckedChange = { requireColo = it }
                         )
 
@@ -1012,7 +1012,7 @@ fun CleanIpScannerScreen(
                             title = "الزام WebSocket (Require WS)",
                             subtitle = "بررسی واقعی هدر Upgrade: websocket",
                             checked = requireWs,
-                            accentColor = Color(0xFFA78BFA),
+                            accentColor = p.accentGold,
                             onCheckedChange = { requireWs = it }
                         )
                     }
@@ -1029,7 +1029,7 @@ fun CleanIpScannerScreen(
                             title = "تست سرعت و دیتافلو (↓ DL / ↑ UL)",
                             subtitle = "حذف IPهای بدون عبور دیتا روی دانلود و آپلود واقعی",
                             checked = enableSpeedTest,
-                            accentColor = Color(0xFFF59E0B),
+                            accentColor = p.accentGold,
                             onCheckedChange = { enableSpeedTest = it }
                         )
 
@@ -1134,7 +1134,7 @@ fun CleanIpScannerScreen(
                             title = "حالت ملایم ضدبلاک (Gentle Mode)",
                             subtitle = "وورکر پایین و تاخیر تصادفی برای جلوگیری از بلاک ISP",
                             checked = gentleModeEnabled,
-                            accentColor = Color(0xFF10B981),
+                            accentColor = p.emerald,
                             onCheckedChange = { on ->
                                 gentleModeEnabled = on
                                 if (on) {
@@ -1298,7 +1298,7 @@ fun CleanIpScannerScreen(
                                 )
 
                                 Text(
-                                    text = if (fmValidation.first) "✅ ${fmValidation.second}" else "⚠️ ${fmValidation.second}",
+                                    text = if (fmValidation.first) "${fmValidation.second}" else "⚠️ ${fmValidation.second}",
                                     color = if (fmValidation.first) p.emerald else p.danger,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 9.8.sp
@@ -1406,7 +1406,7 @@ fun CleanIpScannerScreen(
                         try {
                             val txt = buildExportText(commaSeparated = false)
                             context.contentResolver.openOutputStream(uri)?.use { it.write(txt.toByteArray(Charsets.UTF_8)) }
-                            feedback = "✅ فایل TXT ذخیره شد."
+                            feedback = "فایل TXT ذخیره شد."
                         } catch (t: Throwable) {
                             feedback = "خطا در ذخیره فایل: ${t.javaClass.simpleName}"
                         }
@@ -1420,7 +1420,7 @@ fun CleanIpScannerScreen(
                         try {
                             val csv = buildExportText(commaSeparated = true)
                             context.contentResolver.openOutputStream(uri)?.use { it.write(csv.toByteArray(Charsets.UTF_8)) }
-                            feedback = "✅ فایل CSV ذخیره شد."
+                            feedback = "فایل CSV ذخیره شد."
                         } catch (t: Throwable) {
                             feedback = "خطا در ذخیره فایل: ${t.javaClass.simpleName}"
                         }
@@ -1940,7 +1940,7 @@ fun CleanIpScannerScreen(
                                         title = "ذخیره همراه با پورت (IP:Port)",
                                         subtitle = "در صورت خاموش بودن فقط آدرس IP خروجی گرفته می‌شود",
                                         checked = exportIncludePort,
-                                        accentColor = Color(0xFF38BDF8),
+                                        accentColor = p.accentGold,
                                         onCheckedChange = { exportIncludePort = it }
                                     )
 
@@ -2726,7 +2726,7 @@ fun AlanNeuColorfulCheckbox(
             Icon(
                 imageVector = Icons.Outlined.Check,
                 contentDescription = null,
-                tint = Color.White,
+                tint = p.onAccent,
                 modifier = Modifier.size(15.dp)
             )
         } else {
@@ -2800,33 +2800,10 @@ internal fun SmoothScrollFadeBox(
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit
 ) {
-    val p = LocalAlanPalette.current
     Box(
-        modifier = modifier.clip(RoundedCornerShape(18.dp))
+        modifier = modifier.alanSmoothVerticalFade(topFadeDp = 10.dp, bottomFadeDp = 22.dp)
     ) {
         content()
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(16.dp)
-                .align(Alignment.TopCenter)
-                .background(
-                    Brush.verticalGradient(
-                        listOf(p.rootBg, p.rootBg.copy(alpha = 0.62f), Color.Transparent)
-                    )
-                )
-        )
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(20.dp)
-                .align(Alignment.BottomCenter)
-                .background(
-                    Brush.verticalGradient(
-                        listOf(Color.Transparent, p.rootBg.copy(alpha = 0.62f), p.rootBg)
-                    )
-                )
-        )
     }
 }
 

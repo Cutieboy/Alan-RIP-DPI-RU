@@ -106,8 +106,9 @@ fun GeneralSettingsScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier
             .fillMaxSize()
+            .alanSmoothVerticalFade(topFadeDp = 10.dp, bottomFadeDp = 20.dp)
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 14.dp, vertical = 12.dp)
+            .padding(horizontal = 10.dp, vertical = 12.dp)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -519,7 +520,7 @@ fun GeneralSettingsScreen(
                             backupCtx.contentResolver.openOutputStream(uri)?.use { out ->
                                 out.write(json.toByteArray(Charsets.UTF_8))
                             }
-                            backupStatus = "✅ بکاپ کامل (کانفیگ‌ها، تنظیمات و یادگیری اپراتور) ذخیره شد."
+                            backupStatus = "بکاپ کامل (کانفیگ‌ها، تنظیمات و یادگیری اپراتور) ذخیره شد."
                         }
                     } catch (t: Throwable) {
                         backupStatus = "خطا در ذخیره فایل: ${t.javaClass.simpleName}"
@@ -534,7 +535,7 @@ fun GeneralSettingsScreen(
                     try {
                         val raw = backupCtx.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
                         val (ok, msg) = onImportFullBackup(raw)
-                        backupStatus = if (ok) "✅ $msg" else "⚠️ $msg"
+                        backupStatus = if (ok) "$msg" else "⚠️ $msg"
                     } catch (t: Throwable) {
                         backupStatus = "خطا در خواندن فایل بکاپ: ${t.javaClass.simpleName}"
                     }
@@ -603,7 +604,7 @@ fun GeneralSettingsScreen(
                                 backupStatus = "کلیپ‌بورد خالی است."
                             } else {
                                 val (ok, msg) = onImportFullBackup(clipTxt)
-                                backupStatus = if (ok) "✅ $msg" else "⚠️ $msg"
+                                backupStatus = if (ok) "$msg" else "⚠️ $msg"
                             }
                         }
                 ) {
@@ -614,7 +615,7 @@ fun GeneralSettingsScreen(
             if (backupStatus.isNotBlank()) {
                 Text(
                     text = backupStatus,
-                    color = if (backupStatus.startsWith("✅") || backupStatus.startsWith("📋")) p.emerald else p.accentGold,
+                    color = if (backupStatus.contains("ذخیره") || backupStatus.contains("موفق") || backupStatus.startsWith("📋")) p.emerald else p.accentGold,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 10.8.sp
                 )
@@ -643,8 +644,9 @@ fun XraySettingsScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier
             .fillMaxSize()
+            .alanSmoothVerticalFade(topFadeDp = 10.dp, bottomFadeDp = 20.dp)
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 14.dp, vertical = 12.dp)
+            .padding(horizontal = 10.dp, vertical = 12.dp)
     ) {
         Text("تنظیمات هسته Xray", color = p.textPrimary, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
 
@@ -789,7 +791,7 @@ fun XraySettingsScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            text = if (fmCheck.first) "✅ ${fmCheck.second}" else "⚠️ ${fmCheck.second}",
+                            text = if (fmCheck.first) "${fmCheck.second}" else "⚠️ ${fmCheck.second}",
                             color = if (fmCheck.first) p.emerald else p.danger,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 10.sp,
@@ -980,7 +982,7 @@ fun RoutingAndDnsSettingsSection(
             try {
                 val rawText = context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
                 val added = onImportBypassFile(activeImportTarget, rawText, false)
-                routingFeedback = if (added > 0) "✅ $added دامنه/آی‌پی از فایل با موفقیت اضافه شد." else "دامنه یا آی‌پی معتبری در فایل پیدا نشد."
+                routingFeedback = if (added > 0) "$added دامنه/آی‌پی از فایل با موفقیت اضافه شد." else "دامنه یا آی‌پی معتبری در فایل پیدا نشد."
             } catch (t: Throwable) {
                 routingFeedback = "خطا در خواندن فایل: ${t.javaClass.simpleName}"
             }
@@ -1059,7 +1061,7 @@ fun RoutingAndDnsSettingsSection(
                                 "fallbackDns" to fallbackDns.trim().ifBlank { "8.8.8.8" }
                             )
                         )
-                        routingFeedback = "✅ تنظیمات DNS ذخیره شد."
+                        routingFeedback = "تنظیمات DNS ذخیره شد."
                     }
             ) {
                 Text("ذخیره سرورهای DNS", color = p.emerald, fontWeight = FontWeight.ExtraBold, fontSize = 11.5.sp)
@@ -1241,7 +1243,7 @@ fun RoutingAndDnsSettingsSection(
                             "customBlockedDomains" to blockedDomains.trim()
                         )
                     )
-                    routingFeedback = "✅ قوانین مسیریابی و لیست‌های بایپس ذخیره شدند."
+                    routingFeedback = "قوانین مسیریابی و لیست‌های بایپس ذخیره شدند."
                 }
         ) {
             Text("ذخیره قوانین مسیریابی و بایپس", color = p.accentGold, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
@@ -1269,7 +1271,7 @@ fun LogsTabScreen(
                     os.write(fullText.toByteArray(Charsets.UTF_8))
                     os.flush()
                 }
-                feedback = "✅ فایل لاگ ذخیره شد (${fullText.lines().size} خط)."
+                feedback = "فایل لاگ ذخیره شد (${fullText.lines().size} خط)."
             } catch (t: Throwable) {
                 feedback = "خطا در ذخیره فایل: ${t.javaClass.simpleName}"
             }
@@ -1557,7 +1559,7 @@ fun PerAppProxySplitTunnelDialog(
                                             val installedNames = installedApps.map { it.packageName }.toSet()
                                             val matchedCount = parsedPkgs.count { it in installedNames }
                                             val modeFa = if (mode == "EXCLUDE") "عبور مستقیم" else "فقط انتخابی‌ها"
-                                            v2rayPasteFeedback = "✅ ${parsedPkgs.size} پکیج وارد شد ($matchedCount نصب‌شده روی گوشی) • حالت: $modeFa"
+                                            v2rayPasteFeedback = "${parsedPkgs.size} پکیج وارد شد ($matchedCount نصب‌شده روی گوشی) • حالت: $modeFa"
                                         }
                                     }
                                 }

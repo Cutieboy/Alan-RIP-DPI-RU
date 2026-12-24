@@ -37,10 +37,16 @@ import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.RestartAlt
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -51,6 +57,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
 
 @Composable
 fun AlanFloatingThemeOverlay(
@@ -60,6 +67,7 @@ fun AlanFloatingThemeOverlay(
     onPatchSettings: (Map<String, Any>) -> Unit
 ) {
     val p = LocalAlanPalette.current
+    var studioTab by remember { mutableIntStateOf(0) } // 0 = Palettes & Colors, 1 = Fine Sliders
 
     AnimatedVisibility(
         visible = visible,
@@ -69,14 +77,14 @@ fun AlanFloatingThemeOverlay(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = if (settings.darkTheme) 0.42f else 0.24f))
+                .background(Color.Black.copy(alpha = if (settings.darkTheme) 0.34f else 0.18f))
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null
                 ) { onDismiss() }
                 .statusBarsPadding()
                 .navigationBarsPadding()
-                .padding(horizontal = 14.dp, vertical = 14.dp)
+                .padding(horizontal = 12.dp, vertical = 12.dp)
         ) {
             AnimatedVisibility(
                 visible = visible,
@@ -86,21 +94,21 @@ fun AlanFloatingThemeOverlay(
                         stiffness = Spring.StiffnessMediumLow
                     ),
                     initialOffsetY = { it / 4 }
-                ) + scaleIn(tween(190), initialScale = 0.93f) + fadeIn(tween(160)),
-                exit = slideOutVertically(tween(150), targetOffsetY = { it / 5 }) +
-                    scaleOut(tween(140), targetScale = 0.95f) + fadeOut(tween(130)),
+                ) + scaleIn(tween(185), initialScale = 0.94f) + fadeIn(tween(150)),
+                exit = slideOutVertically(tween(145), targetOffsetY = { it / 5 }) +
+                    scaleOut(tween(135), targetScale = 0.95f) + fadeOut(tween(125)),
                 modifier = Modifier.align(Alignment.BottomCenter)
             ) {
                 Column(
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(9.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null
-                        ) { /* consume touches on floating pods */ }
+                        ) { /* keep overlay open on pod tap */ }
                 ) {
-                    // FLOATING POD 1: Header + Light/Dark Switch + Glass Style Level
+                    // POD 1: Compact Header + Mode Switch + Studio Sub-Tabs
                     FloatingThemePodCard(p = p) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -114,12 +122,12 @@ fun AlanFloatingThemeOverlay(
                                 Box(
                                     contentAlignment = Alignment.Center,
                                     modifier = Modifier
-                                        .size(32.dp)
+                                        .size(30.dp)
                                         .clip(RoundedCornerShape(10.dp))
                                         .background(p.accentSoftBg)
                                         .border(1.dp, p.accentGold.copy(alpha = 0.45f), RoundedCornerShape(10.dp))
                                 ) {
-                                    Icon(Icons.Outlined.Palette, null, tint = p.accentGold, modifier = Modifier.size(17.dp))
+                                    Icon(Icons.Outlined.Palette, null, tint = p.accentGold, modifier = Modifier.size(16.dp))
                                 }
                                 Column {
                                     Text(
@@ -127,13 +135,13 @@ fun AlanFloatingThemeOverlay(
                                         color = p.textPrimary,
                                         fontFamily = VazirmatnFontFamily,
                                         fontWeight = FontWeight.ExtraBold,
-                                        fontSize = 13.sp
+                                        fontSize = 12.6.sp
                                     )
                                     Text(
-                                        text = "تغییرات همان لحظه روی برنامه اعمال می‌شود",
+                                        text = "نئو ${(settings.themeNeuDepth * 100).roundToInt()}% • گلس ${(settings.themeGlassAmount * 100).roundToInt()}% • حاشیه ${(settings.themeBorderIntensity * 100).roundToInt()}%",
                                         color = p.textMuted,
                                         fontFamily = VazirmatnFontFamily,
-                                        fontSize = 9.5.sp
+                                        fontSize = 9.2.sp
                                     )
                                 }
                             }
@@ -141,46 +149,51 @@ fun AlanFloatingThemeOverlay(
                                 Box(
                                     contentAlignment = Alignment.Center,
                                     modifier = Modifier
-                                        .size(32.dp)
-                                        .alanNeuInset(cornerRadius = 10.dp)
+                                        .size(30.dp)
+                                        .alanNeuInset(cornerRadius = 9.dp)
                                         .clickable {
                                             onPatchSettings(
                                                 mapOf(
                                                     "darkTheme" to true,
                                                     "themePreset" to "GOLD_OBSIDIAN",
                                                     "customAccentHex" to "",
-                                                    "glassStyleLevel" to 1
+                                                    "glassStyleLevel" to 1,
+                                                    "themeToneIntensity" to 0.50f,
+                                                    "themeBorderIntensity" to 0.30f,
+                                                    "themeNeuDepth" to 0.80f,
+                                                    "themeGlassAmount" to 0.20f,
+                                                    "themeSyncConnectColor" to true
                                                 )
                                             )
                                         }
                                 ) {
-                                    Icon(Icons.Outlined.RestartAlt, null, tint = p.textSecondary, modifier = Modifier.size(16.dp))
+                                    Icon(Icons.Outlined.RestartAlt, null, tint = p.textSecondary, modifier = Modifier.size(15.dp))
                                 }
                                 Box(
                                     contentAlignment = Alignment.Center,
                                     modifier = Modifier
-                                        .size(32.dp)
-                                        .alanNeuInset(cornerRadius = 10.dp, accented = true)
+                                        .size(30.dp)
+                                        .alanNeuInset(cornerRadius = 9.dp, accented = true)
                                         .clickable { onDismiss() }
                                 ) {
-                                    Icon(Icons.Outlined.Close, null, tint = p.accentGold, modifier = Modifier.size(16.dp))
+                                    Icon(Icons.Outlined.Close, null, tint = p.accentGold, modifier = Modifier.size(15.dp))
                                 }
                             }
                         }
 
-                        Spacer(Modifier.height(9.dp))
+                        Spacer(Modifier.height(8.dp))
 
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                            // Dark/Light Mode Pill
+                        Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.fillMaxWidth()) {
+                            // Dark / Light toggle
                             Row(
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                horizontalArrangement = Arrangement.spacedBy(3.dp),
                                 modifier = Modifier
                                     .weight(1f)
-                                    .alanNeuInset(cornerRadius = 12.dp)
+                                    .alanNeuInset(cornerRadius = 11.dp)
                                     .padding(3.dp)
                             ) {
                                 ModeMiniChip(
-                                    label = "تاریک",
+                                    label = "شب",
                                     icon = Icons.Outlined.DarkMode,
                                     selected = settings.darkTheme,
                                     p = p,
@@ -188,7 +201,7 @@ fun AlanFloatingThemeOverlay(
                                     onClick = { onPatchSettings(mapOf("darkTheme" to true)) }
                                 )
                                 ModeMiniChip(
-                                    label = "روشن",
+                                    label = "روز",
                                     icon = Icons.Outlined.LightMode,
                                     selected = !settings.darkTheme,
                                     p = p,
@@ -197,185 +210,213 @@ fun AlanFloatingThemeOverlay(
                                 )
                             }
 
-                            // Surface / Glass Style Pills
+                            // Tab switcher: Palettes vs Precision Sliders
                             Row(
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                horizontalArrangement = Arrangement.spacedBy(3.dp),
                                 modifier = Modifier
-                                    .weight(1.25f)
-                                    .alanNeuInset(cornerRadius = 12.dp)
+                                    .weight(1.35f)
+                                    .alanNeuInset(cornerRadius = 11.dp)
                                     .padding(3.dp)
                             ) {
-                                listOf(0 to "مات", 1 to "متعادل", 2 to "شیشه‌ای").forEach { (lvl, lbl) ->
-                                    val sel = settings.glassStyleLevel == lvl
-                                    Box(
-                                        contentAlignment = Alignment.Center,
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .height(30.dp)
-                                            .clip(RoundedCornerShape(9.dp))
-                                            .background(if (sel) p.accentGold else Color.Transparent)
-                                            .clickable { onPatchSettings(mapOf("glassStyleLevel" to lvl)) }
-                                    ) {
-                                        Text(
-                                            text = lbl,
-                                            color = if (sel) p.onAccent else p.textSecondary,
-                                            fontFamily = VazirmatnFontFamily,
-                                            fontWeight = if (sel) FontWeight.ExtraBold else FontWeight.SemiBold,
-                                            fontSize = 9.8.sp,
-                                            maxLines = 1
-                                        )
-                                    }
-                                }
+                                ModeMiniChip(
+                                    label = "پالت و رنگ",
+                                    icon = Icons.Outlined.Palette,
+                                    selected = studioTab == 0,
+                                    p = p,
+                                    modifier = Modifier.weight(1f),
+                                    onClick = { studioTab = 0 }
+                                )
+                                ModeMiniChip(
+                                    label = "نوارهای تنظیم",
+                                    icon = Icons.Outlined.Tune,
+                                    selected = studioTab == 1,
+                                    p = p,
+                                    modifier = Modifier.weight(1f),
+                                    onClick = { studioTab = 1 }
+                                )
                             }
                         }
                     }
 
-                    // FLOATING POD 2: 6 Curated Color Theme Presets (2x3 Grid)
-                    FloatingThemePodCard(p = p) {
-                        Text(
-                            text = "پالت رنگی تم (۶ تم اختصاصی)",
-                            color = p.textSecondary,
-                            fontFamily = VazirmatnFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 11.sp
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        val rows = remember { AlanThemeRegistry.PRESETS.chunked(3) }
-                        Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                            rows.forEach { rowPresets ->
-                                Row(
-                                    horizontalArrangement = Arrangement.spacedBy(7.dp),
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    rowPresets.forEach { preset ->
-                                        val isActive = settings.themePreset.equals(preset.id, ignoreCase = true)
-                                        val previewSurface = if (settings.darkTheme) preset.previewBgDark else preset.previewBgLight
-                                        Column(
-                                            horizontalAlignment = Alignment.CenterHorizontally,
-                                            verticalArrangement = Arrangement.spacedBy(5.dp),
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .clip(RoundedCornerShape(14.dp))
-                                                .background(
-                                                    if (isActive) p.accentSoftBg else p.subtleBg.copy(alpha = 0.72f)
-                                                )
-                                                .border(
-                                                    width = if (isActive) 1.5.dp else 1.dp,
-                                                    color = if (isActive) p.accentGold else p.cardBorder.copy(alpha = 0.7f),
-                                                    shape = RoundedCornerShape(14.dp)
-                                                )
-                                                .clickable {
-                                                    onPatchSettings(
-                                                        mapOf(
-                                                            "themePreset" to preset.id,
-                                                            "customAccentHex" to ""
-                                                        )
-                                                    )
-                                                }
-                                                .padding(vertical = 8.dp, horizontal = 6.dp)
-                                        ) {
-                                            Box(
-                                                contentAlignment = Alignment.Center,
+                    if (studioTab == 0) {
+                        // POD 2: 6 Curated Themes (2x3 Grid)
+                        FloatingThemePodCard(p = p) {
+                            val rows = remember { AlanThemeRegistry.PRESETS.chunked(3) }
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                rows.forEach { rowPresets ->
+                                    Row(
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        rowPresets.forEach { preset ->
+                                            val isActive = settings.themePreset.equals(preset.id, ignoreCase = true)
+                                            val previewSurface = if (settings.darkTheme) preset.previewBgDark else preset.previewBgLight
+                                            Column(
+                                                horizontalAlignment = Alignment.CenterHorizontally,
+                                                verticalArrangement = Arrangement.spacedBy(4.dp),
                                                 modifier = Modifier
-                                                    .size(30.dp)
-                                                    .clip(CircleShape)
+                                                    .weight(1f)
+                                                    .clip(RoundedCornerShape(13.dp))
                                                     .background(
-                                                        Brush.linearGradient(
-                                                            listOf(previewSurface, preset.previewAccent)
+                                                        if (isActive) p.accentSoftBg else p.subtleBg.copy(alpha = 0.72f)
+                                                    )
+                                                    .border(
+                                                        width = if (isActive) 1.4.dp else 0.8.dp,
+                                                        color = if (isActive) p.accentGold else p.cardBorder.copy(alpha = 0.6f),
+                                                        shape = RoundedCornerShape(13.dp)
+                                                    )
+                                                    .clickable {
+                                                        onPatchSettings(
+                                                            mapOf(
+                                                                "themePreset" to preset.id,
+                                                                "customAccentHex" to ""
+                                                            )
                                                         )
-                                                    )
-                                                    .border(1.4.dp, Color.White.copy(alpha = 0.45f), CircleShape)
+                                                    }
+                                                    .padding(vertical = 7.dp, horizontal = 5.dp)
                                             ) {
-                                                if (isActive) {
-                                                    Icon(
-                                                        imageVector = Icons.Outlined.Check,
-                                                        contentDescription = null,
-                                                        tint = Color.White,
-                                                        modifier = Modifier.size(16.dp)
-                                                    )
+                                                Box(
+                                                    contentAlignment = Alignment.Center,
+                                                    modifier = Modifier
+                                                        .size(26.dp)
+                                                        .clip(CircleShape)
+                                                        .background(
+                                                            Brush.linearGradient(
+                                                                listOf(previewSurface, preset.previewAccent)
+                                                            )
+                                                        )
+                                                        .border(1.2.dp, Color.White.copy(alpha = 0.45f), CircleShape)
+                                                ) {
+                                                    if (isActive) {
+                                                        Icon(
+                                                            imageVector = Icons.Outlined.Check,
+                                                            contentDescription = null,
+                                                            tint = Color.White,
+                                                            modifier = Modifier.size(14.dp)
+                                                        )
+                                                    }
                                                 }
+                                                Text(
+                                                    text = preset.titleFa,
+                                                    color = if (isActive) p.accentGold else p.textPrimary,
+                                                    fontFamily = VazirmatnFontFamily,
+                                                    fontWeight = if (isActive) FontWeight.ExtraBold else FontWeight.SemiBold,
+                                                    fontSize = 9.8.sp,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
                                             }
-                                            Text(
-                                                text = preset.titleFa,
-                                                color = if (isActive) p.accentGold else p.textPrimary,
-                                                fontFamily = VazirmatnFontFamily,
-                                                fontWeight = if (isActive) FontWeight.ExtraBold else FontWeight.SemiBold,
-                                                fontSize = 10.sp,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
                                         }
                                     }
                                 }
                             }
                         }
-                    }
 
-                    // FLOATING POD 3: Custom Accent Color Orbs (Mix & Match on Any Theme)
-                    FloatingThemePodCard(p = p) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(
-                                text = "رنگ تاکیدی دلخواه (Accent)",
-                                color = p.textSecondary,
-                                fontFamily = VazirmatnFontFamily,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 11.sp
-                            )
-                            Text(
-                                text = if (settings.customAccentHex.isBlank()) "خودکار تم" else settings.customAccentHex,
-                                color = p.accentGold,
-                                fontFamily = VazirmatnFontFamily,
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 10.sp
-                            )
-                        }
-                        Spacer(Modifier.height(8.dp))
-                        Row(
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            AlanThemeRegistry.ACCENT_SWATCHES.forEach { (hex, swatchColor) ->
-                                val isAuto = hex.isEmpty()
-                                val selected = if (isAuto) {
-                                    settings.customAccentHex.isBlank()
-                                } else {
-                                    settings.customAccentHex.equals(hex, ignoreCase = true)
-                                }
-                                Box(
-                                    contentAlignment = Alignment.Center,
-                                    modifier = Modifier
-                                        .size(32.dp)
-                                        .clip(CircleShape)
-                                        .background(
-                                            if (isAuto) {
-                                                Brush.sweepGradient(
-                                                    listOf(Color(0xFFF5C451), Color(0xFF10B981), Color(0xFF38BDF8), Color(0xFFA78BFA), Color(0xFFFB7185), Color(0xFFF5C451))
-                                                )
-                                            } else {
-                                                Brush.linearGradient(listOf(swatchColor, swatchColor.copy(alpha = 0.78f)))
-                                            }
-                                        )
-                                        .border(
-                                            width = if (selected) 2.4.dp else 1.dp,
-                                            color = if (selected) p.textPrimary else Color.White.copy(alpha = 0.28f),
-                                            shape = CircleShape
-                                        )
-                                        .clickable { onPatchSettings(mapOf("customAccentHex" to hex)) }
-                                ) {
-                                    if (selected) {
-                                        Icon(
-                                            imageVector = if (isAuto) Icons.Outlined.AutoAwesome else Icons.Outlined.Check,
-                                            contentDescription = null,
-                                            tint = if (hex == "#E2E8F0" || hex == "#F5C451") Color(0xFF0F172A) else Color.White,
-                                            modifier = Modifier.size(15.dp)
-                                        )
+                        // POD 3: Custom Accent Swatches + Sync Connect Color Checkbox
+                        FloatingThemePodCard(p = p) {
+                            Row(
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                AlanThemeRegistry.ACCENT_SWATCHES.forEach { (hex, swatchColor) ->
+                                    val isAuto = hex.isEmpty()
+                                    val selected = if (isAuto) {
+                                        settings.customAccentHex.isBlank()
+                                    } else {
+                                        settings.customAccentHex.equals(hex, ignoreCase = true)
+                                    }
+                                    Box(
+                                        contentAlignment = Alignment.Center,
+                                        modifier = Modifier
+                                            .size(30.dp)
+                                            .clip(CircleShape)
+                                            .background(
+                                                if (isAuto) {
+                                                    Brush.sweepGradient(
+                                                        listOf(Color(0xFFF5C451), Color(0xFF10B981), Color(0xFF38BDF8), Color(0xFFA78BFA), Color(0xFFFB7185), Color(0xFFF5C451))
+                                                    )
+                                                } else {
+                                                    Brush.linearGradient(listOf(swatchColor, swatchColor.copy(alpha = 0.78f)))
+                                                }
+                                            )
+                                            .border(
+                                                width = if (selected) 2.2.dp else 1.dp,
+                                                color = if (selected) p.textPrimary else Color.White.copy(alpha = 0.25f),
+                                                shape = CircleShape
+                                            )
+                                            .clickable { onPatchSettings(mapOf("customAccentHex" to hex)) }
+                                    ) {
+                                        if (selected) {
+                                            Icon(
+                                                imageVector = if (isAuto) Icons.Outlined.AutoAwesome else Icons.Outlined.Check,
+                                                contentDescription = null,
+                                                tint = if (hex == "#E2E8F0" || hex == "#F5C451") Color(0xFF0F172A) else Color.White,
+                                                modifier = Modifier.size(14.dp)
+                                            )
+                                        }
                                     }
                                 }
+                            }
+                            Spacer(Modifier.height(9.dp))
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .alanNeuInset(cornerRadius = 11.dp, accented = settings.themeSyncConnectColor)
+                                    .clickable { onPatchSettings(mapOf("themeSyncConnectColor" to !settings.themeSyncConnectColor)) }
+                                    .padding(horizontal = 10.dp, vertical = 7.dp)
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "هماهنگی رنگ اتصال با تم",
+                                        color = p.textPrimary,
+                                        fontFamily = VazirmatnFontFamily,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 10.8.sp
+                                    )
+                                    Text(
+                                        text = "دکمه اتصال، پینگ و وضعیت با رنگ تم هماهنگ می‌شوند",
+                                        color = p.textMuted,
+                                        fontFamily = VazirmatnFontFamily,
+                                        fontSize = 9.sp
+                                    )
+                                }
+                                AlanPillSwitch(
+                                    checked = settings.themeSyncConnectColor,
+                                    onCheckedChange = { onPatchSettings(mapOf("themeSyncConnectColor" to it)) }
+                                )
+                            }
+                        }
+                    } else {
+                        // POD 2 (Sliders Tab): 4 Live Precision Sliders
+                        FloatingThemePodCard(p = p) {
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                ThemePrecisionSliderRow(
+                                    title = if (settings.darkTheme) "کدری و عمق تم شب" else "شدت و کدری تم روز",
+                                    value = settings.themeToneIntensity,
+                                    p = p,
+                                    onValueChange = { onPatchSettings(mapOf("themeToneIntensity" to it)) }
+                                )
+                                ThemePrecisionSliderRow(
+                                    title = "پررنگی حاشیه کارت‌ها",
+                                    value = settings.themeBorderIntensity,
+                                    p = p,
+                                    onValueChange = { onPatchSettings(mapOf("themeBorderIntensity" to it)) }
+                                )
+                                ThemePrecisionSliderRow(
+                                    title = "عمق نئومورفیسم (پیشنهادی ۸۰٪)",
+                                    value = settings.themeNeuDepth,
+                                    p = p,
+                                    onValueChange = { onPatchSettings(mapOf("themeNeuDepth" to it)) }
+                                )
+                                ThemePrecisionSliderRow(
+                                    title = "درخشش شیشه‌ای گلس (پیشنهادی ۲۰٪)",
+                                    value = settings.themeGlassAmount,
+                                    p = p,
+                                    onValueChange = { onPatchSettings(mapOf("themeGlassAmount" to it)) }
+                                )
                             }
                         }
                     }
@@ -386,30 +427,76 @@ fun AlanFloatingThemeOverlay(
 }
 
 @Composable
+private fun ThemePrecisionSliderRow(
+    title: String,
+    value: Float,
+    p: AlanPalette,
+    onValueChange: (Float) -> Unit
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(
+                text = title,
+                color = p.textPrimary,
+                fontFamily = VazirmatnFontFamily,
+                fontWeight = FontWeight.Bold,
+                fontSize = 10.6.sp
+            )
+            LtrContent {
+                Text(
+                    text = "${(value * 100).roundToInt()}%",
+                    color = p.accentGold,
+                    fontFamily = VazirmatnFontFamily,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 10.4.sp
+                )
+            }
+        }
+        Slider(
+            value = value.coerceIn(0f, 1f),
+            onValueChange = onValueChange,
+            valueRange = 0f..1f,
+            colors = SliderDefaults.colors(
+                thumbColor = p.accentGold,
+                activeTrackColor = p.accentGold,
+                inactiveTrackColor = p.subtleBg
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(30.dp)
+        )
+    }
+}
+
+@Composable
 private fun FloatingThemePodCard(
     p: AlanPalette,
     content: @Composable () -> Unit
 ) {
-    val shape = RoundedCornerShape(22.dp)
+    val shape = RoundedCornerShape(20.dp)
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .shadow(elevation = 18.dp, shape = shape, clip = false)
+            .shadow(elevation = 16.dp, shape = shape, clip = false)
             .clip(shape)
             .background(
                 Brush.verticalGradient(
                     listOf(
                         p.surfaceBg.copy(alpha = if (p.isDark) 0.96f else 0.97f),
-                        p.cardBg.copy(alpha = if (p.isDark) 0.94f else 0.96f)
+                        p.cardBg.copy(alpha = if (p.isDark) 0.95f else 0.96f)
                     )
                 )
             )
             .border(
-                width = 1.dp,
-                color = p.accentGold.copy(alpha = if (p.isDark) 0.34f else 0.38f),
+                width = 0.9.dp,
+                color = p.accentGold.copy(alpha = if (p.isDark) 0.32f else 0.36f),
                 shape = shape
             )
-            .padding(horizontal = 14.dp, vertical = 12.dp)
+            .padding(horizontal = 13.dp, vertical = 11.dp)
     ) {
         content()
     }
@@ -428,8 +515,8 @@ private fun ModeMiniChip(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
         modifier = modifier
-            .height(30.dp)
-            .clip(RoundedCornerShape(9.dp))
+            .height(29.dp)
+            .clip(RoundedCornerShape(8.dp))
             .background(if (selected) p.accentGold else Color.Transparent)
             .clickable { onClick() }
     ) {
@@ -437,7 +524,7 @@ private fun ModeMiniChip(
             imageVector = icon,
             contentDescription = null,
             tint = if (selected) p.onAccent else p.textSecondary,
-            modifier = Modifier.size(14.dp)
+            modifier = Modifier.size(13.5.dp)
         )
         Spacer(Modifier.width(4.dp))
         Text(
@@ -445,7 +532,8 @@ private fun ModeMiniChip(
             color = if (selected) p.onAccent else p.textSecondary,
             fontFamily = VazirmatnFontFamily,
             fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
-            fontSize = 10.sp
+            fontSize = 9.8.sp,
+            maxLines = 1
         )
     }
 }
