@@ -1596,7 +1596,7 @@ fun PerAppProxySplitTunnelDialog(
                                 .alanNeuInset(cornerRadius = 10.dp)
                                 .alanSpringClickable {
                                     selectedSet = emptySet()
-                                    v2rayPasteFeedback = "انتخاب‌ها پاک شد."
+                                    v2rayPasteFeedback = "Выбор очищен."
                                 }
                         ) {
                             Text("Очистить", color = p.danger, fontWeight = FontWeight.Bold, fontSize = 10.2.sp)
