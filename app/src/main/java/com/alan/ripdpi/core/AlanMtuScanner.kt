@@ -78,7 +78,7 @@ object AlanMtuScanner {
             onStep(msg, best, pct)
         }
 
-        emit("[MTU] شروع کشف MTU بهینه روی $cleanTarget (بازه $loBound..$hiBound)...", 0, 5)
+        emit("[MTU] Поиск оптимального MTU для $cleanTarget (диапазон $loBound..$hiBound)...", 0, 5)
 
         val targetIp = try {
             if (cleanTarget.count { it == '.' } == 3 && cleanTarget.all { it.isDigit() || it == '.' }) {
@@ -91,7 +91,7 @@ object AlanMtuScanner {
             cleanTarget
         }
         if (targetIp != cleanTarget) {
-            emit("[MTU] آدرس IP هدف: $targetIp", 0, 10)
+            emit("[MTU] Целевой IP-адрес: $targetIp", 0, 10)
         }
 
         // Probe baseline with DF flag
@@ -105,12 +105,12 @@ object AlanMtuScanner {
         var methodLabel = "ICMP DF Binary Search"
 
         if (!dfBaseOk) {
-            emit("[MTU] پروب پایه DF ($loBound) ناموفق: $dfBaseDetail — بررسی حالت جایگزین...", 0, 18)
+            emit("[MTU] Базовая проверка DF ($loBound) не прошла: $dfBaseDetail. Проверяем альтернативный режим...", 0, 18)
             val (plainOk, plainDetail) = runPingProbe(targetIp, basePayload, dontFragment = false, timeoutSec = 2)
             if (plainOk) {
                 useDf = false
                 methodLabel = "ICMP Payload Sweep"
-                emit("[MTU] پینگ استاندارد پاسخ داد ($plainDetail) — ادامه جستجو بدون پرچم DF", loBound, 24)
+                emit("[MTU] Обычный ping ответил ($plainDetail). Продолжаем поиск без флага DF.", loBound, 24)
             } else {
                 // Carrier blocks ICMP completely -> measure TCP reachability & advise safe mobile TUN MTU
                 val tcpOk = try {
@@ -122,7 +122,7 @@ object AlanMtuScanner {
                     false
                 }
                 val safeFallback = if (tcpOk) 1420 else 1380
-                emit("[MTU] اپراتور ICMP را مسدود کرده است (TCP:443=${if (tcpOk) "OK" else "FAIL"}) — مقدار ایمن پیشنهادی: $safeFallback", safeFallback, 100)
+                emit("[MTU] Оператор блокирует ICMP (TCP:443=${if (tcpOk) "OK" else "FAIL"}). Безопасное рекомендуемое значение: $safeFallback", safeFallback, 100)
                 return@withContext MtuScanResult(
                     target = targetIp,
                     pathMtu = safeFallback,
@@ -133,7 +133,7 @@ object AlanMtuScanner {
                 )
             }
         } else {
-            emit("[MTU] پایه $loBound تایید شد ($dfBaseDetail)", loBound, 20)
+            emit("[MTU] Базовое значение $loBound подтверждено ($dfBaseDetail).", loBound, 20)
         }
 
         var lo = loBound
@@ -160,7 +160,7 @@ object AlanMtuScanner {
 
         // Recommended TUN MTU leaves ~20-40B headroom for tunnel/IPv4/NAT overhead (clamped 1280..1500)
         val recTun = if (best >= 1460) (best - 20).coerceIn(1280, 1500) else best.coerceIn(1280, 1500)
-        emit("[MTU] کشف کامل شد: Path MTU=$best • TUN MTU پیشنهادی=$recTun", best, 100)
+        emit("[MTU] Поиск завершён: Path MTU=$best • рекомендуемый MTU TUN=$recTun", best, 100)
 
         MtuScanResult(
             target = targetIp,
