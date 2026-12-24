@@ -197,12 +197,12 @@ val LocalAlanThemeStyle = staticCompositionLocalOf { AlanThemeStyleConfig() }
 
 object AlanThemeRegistry {
     val PRESETS: List<AlanThemePresetSpec> = listOf(
-        AlanThemePresetSpec("GOLD_OBSIDIAN", "طلایی مشکی", Color(0xFF1E232E), Color(0xFFEBE4D4), Color(0xFFF5C451)),
-        AlanThemePresetSpec("EMERALD_CYBER", "زمرد سایبری", Color(0xFF10201C), Color(0xFFD5EDE4), Color(0xFF10B981)),
-        AlanThemePresetSpec("OCEAN_GLASS", "آبی اقیانوسی", Color(0xFF111C2D), Color(0xFFD4E6FA), Color(0xFF38BDF8)),
-        AlanThemePresetSpec("ROYAL_AMETHYST", "بنفش شیشه‌ای", Color(0xFF1B152B), Color(0xFFE2D8F8), Color(0xFFA78BFA)),
-        AlanThemePresetSpec("CRIMSON_FORGE", "یاقوتی تیره", Color(0xFF24141A), Color(0xFFF5D8E1), Color(0xFFFB7185)),
-        AlanThemePresetSpec("FROST_SILVER", "نقره یخی", Color(0xFF181C22), Color(0xFFE0E7F0), Color(0xFFCBD5E1))
+        AlanThemePresetSpec("GOLD_OBSIDIAN", "Чёрно-золотая", Color(0xFF1E232E), Color(0xFFEBE4D4), Color(0xFFF5C451)),
+        AlanThemePresetSpec("EMERALD_CYBER", "Киберизумруд", Color(0xFF10201C), Color(0xFFD5EDE4), Color(0xFF10B981)),
+        AlanThemePresetSpec("OCEAN_GLASS", "Океанская синяя", Color(0xFF111C2D), Color(0xFFD4E6FA), Color(0xFF38BDF8)),
+        AlanThemePresetSpec("ROYAL_AMETHYST", "Стеклянный фиолетовый", Color(0xFF1B152B), Color(0xFFE2D8F8), Color(0xFFA78BFA)),
+        AlanThemePresetSpec("CRIMSON_FORGE", "Тёмный рубин", Color(0xFF24141A), Color(0xFFF5D8E1), Color(0xFFFB7185)),
+        AlanThemePresetSpec("FROST_SILVER", "Ледяное серебро", Color(0xFF181C22), Color(0xFFE0E7F0), Color(0xFFCBD5E1))
     )
 
     val ACCENT_SWATCHES: List<Pair<String, Color>> = listOf(
@@ -526,7 +526,7 @@ object AlanThemeRegistry {
 
 
 object AlanI18n {
-    var lang by mutableStateOf("fa")
+    var lang by mutableStateOf("ru")
 
     private val exactMap = mapOf(
                 "در حال قطع..." to "Disconnecting...",
