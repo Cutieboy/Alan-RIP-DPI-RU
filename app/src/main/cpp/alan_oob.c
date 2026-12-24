@@ -396,6 +396,44 @@ Java_com_alan_ripdpi_core_NativeOobBridge_nativeStopEnterpriseRaw(JNIEnv *env, j
  * The function handles partial writes and retries EINTR. It intentionally reports
  * payload bytes only so the Kotlin stream accounting remains consistent.
  */
+
+JNIEXPORT jboolean JNICALL
+Java_com_alan_ripdpi_core_AlanNativeSocket_nativeWaitReadable(
+    JNIEnv *env, jclass clazz, jint fd, jint timeout_ms
+) {
+    (void)env; (void)clazz;
+    if (fd < 0 || timeout_ms < 0) return JNI_FALSE;
+
+    struct pollfd pfd;
+    pfd.fd = (int)fd;
+    pfd.events = POLLIN;
+    pfd.revents = 0;
+
+    int rc;
+    do {
+        rc = poll(&pfd, 1, (int)timeout_ms);
+    } while (rc < 0 && errno == EINTR);
+
+    return (rc > 0 && (pfd.revents & POLLIN) != 0) ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT void JNICALL
+Java_com_alan_ripdpi_core_AlanNativeSocket_nativeTuneTcpSocket(
+    JNIEnv *env, jclass clazz, jint fd, jint buf_bytes
+) {
+    (void)env; (void)clazz;
+    if (fd < 0) return;
+
+    int one = 1;
+    (void)setsockopt((int)fd, IPPROTO_TCP, TCP_NODELAY, &one, sizeof(one));
+    (void)setsockopt((int)fd, SOL_SOCKET, SO_KEEPALIVE, &one, sizeof(one));
+
+    if (buf_bytes > 0) {
+        int size = (int)buf_bytes;
+        (void)setsockopt((int)fd, SOL_SOCKET, SO_SNDBUF, &size, sizeof(size));
+    }
+}
+
 JNIEXPORT jint JNICALL
 Java_com_alan_ripdpi_core_AlanNativeSocket_nativeSendOob(
     JNIEnv *env, jclass clazz, jint fd, jbyteArray payload,
