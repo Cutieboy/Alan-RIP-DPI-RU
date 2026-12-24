@@ -2095,7 +2095,7 @@ fun AlanCustomSelectBox(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             M3Text(
-                                text = label.ifBlank { "انتخاب گزینه" },
+                                text = AlanI18n.tr(label.ifBlank { "انتخاب گزینه" }),
                                 color = p.accentGold,
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 14.sp,
@@ -2213,7 +2213,7 @@ fun DarkActionMenuDialog(
                     }
 
                     actions.forEach { (label, act) ->
-                        val isDanger = label.contains("حذف") || label.contains("پاک")
+                        val isDanger = label.contains("حذف") || label.contains("پاک") || label.contains("Удалить") || label.contains("Очистить")
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
@@ -2320,13 +2320,13 @@ fun QrCodeDisplayDialog(
                                 modifier = Modifier.size(200.dp)
                             )
                         } else {
-                            M3Text("خطا در ساخت QR", color = Color.Black, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            M3Text("Не удалось создать QR-код", color = Color.Black, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }
                     }
 
                     if (copied) {
                         M3Text(
-                            text = "لینک کانفیگ در کلیپ‌بورد کپی شد.",
+                            text = "Ссылка конфигурации скопирована в буфер обмена.",
                             color = p.emerald,
                             fontWeight = FontWeight.Bold,
                             fontSize = 11.5.sp
@@ -2351,7 +2351,7 @@ fun QrCodeDisplayDialog(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Outlined.ContentCopy, null, tint = p.accentGold, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(6.dp))
-                                M3Text("کپی لینک", color = p.textPrimary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                M3Text("Копировать ссылку", color = p.textPrimary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                             }
                         }
 
@@ -2369,7 +2369,7 @@ fun QrCodeDisplayDialog(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Outlined.Share, null, tint = p.onAccent, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(6.dp))
-                                M3Text("اشتراک‌گذاری", color = p.onAccent, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
+                                M3Text("Поделиться", color = p.onAccent, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
                             }
                         }
                     }
