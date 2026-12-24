@@ -263,7 +263,7 @@ class CleanIpScannerEngine(context: Context) {
         }
 
         fun datacenterDisplayName(tag: String): String = when (tag.trim().uppercase(Locale.US)) {
-            "ALL" -> "همه دیتاسنترها (ترکیبی)"
+            "ALL" -> "Все дата-центры (смешанный режим)"
             "CLOUDFLARE", "CF" -> "Cloudflare"
             "AKAMAI" -> "Akamai"
             "FASTLY_RAILWAY", "RAILWAY", "FASTLY" -> "Fastly / Railway"
@@ -274,7 +274,7 @@ class CleanIpScannerEngine(context: Context) {
             "BUNNY" -> "BunnyCDN"
             "GOOGLE_GCP", "GCP" -> "Google Cloud / GCP"
             "AZURE" -> "Microsoft Azure"
-            "CUSTOM" -> "دلخواه / هر IP"
+            "CUSTOM" -> "Пользовательский список / любой IP"
             else -> tag.trim().uppercase(Locale.US)
         }
 
