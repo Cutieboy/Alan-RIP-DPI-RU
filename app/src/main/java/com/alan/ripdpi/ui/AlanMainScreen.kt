@@ -199,14 +199,14 @@ fun AlanMainScreen(
 
         val navItems = remember {
             listOf(
-                GlassNavSpec(0, "خانه", Icons.Outlined.Home),
-                GlassNavSpec(1, "کانفیگ", Icons.Outlined.Description),
-                GlassNavSpec(2, "متدها", Icons.Outlined.Speed),
+                GlassNavSpec(0, "Главная", Icons.Outlined.Home),
+                GlassNavSpec(1, "Конфигурации", Icons.Outlined.Description),
+                GlassNavSpec(2, "Методы", Icons.Outlined.Speed),
                 GlassNavSpec(3, "IP / DNS", Icons.Outlined.Radar),
-                GlassNavSpec(4, "تنظیمات", Icons.Outlined.Settings),
+                GlassNavSpec(4, "Настройки", Icons.Outlined.Settings),
                 GlassNavSpec(5, "Xray", Icons.Outlined.Tune),
-                GlassNavSpec(6, "لاگ", Icons.Outlined.Terminal),
-                GlassNavSpec(7, "درباره", Icons.Outlined.Info)
+                GlassNavSpec(6, "Журнал", Icons.Outlined.Terminal),
+                GlassNavSpec(7, "О программе", Icons.Outlined.Info)
             )
         }
         val activeNav = navItems.firstOrNull { it.index == currentTab } ?: navItems.first()
@@ -332,14 +332,14 @@ fun AlanMainScreen(
                                 if (isOrbDockedInHeader && !isDraggingOrb && glassDockExpanded) {
                                     Icon(
                                         imageVector = Icons.Outlined.Close,
-                                        contentDescription = "بستن منو",
+                                        contentDescription = "Закрыть меню",
                                         tint = p.accentGold,
                                         modifier = Modifier.size(20.dp)
                                     )
                                 } else if (!isOrbDockedInHeader || isDraggingOrb) {
                                     Icon(
                                         imageVector = Icons.Outlined.Menu,
-                                        contentDescription = "بازگشت منو",
+                                        contentDescription = "Свернуть меню",
                                         tint = if (isDraggingOrb && nearHeaderSlot) p.accentGold else p.textMuted.copy(alpha = 0.55f),
                                         modifier = Modifier.size(17.dp)
                                     )
@@ -765,7 +765,7 @@ fun AlanMainScreen(
                                     // Docked in top-right header cradle -> Classic Hamburger Menu Icon
                                     Icon(
                                         imageVector = Icons.Outlined.Menu,
-                                        contentDescription = "منو",
+                                        contentDescription = "Меню",
                                         tint = if (telemetry.isConnected) p.emerald else p.accentGold,
                                         modifier = Modifier.size(21.dp)
                                     )
@@ -1125,7 +1125,7 @@ fun AlanMainScreen(
                                     ) {
                                         Icon(
                                             imageVector = if (glassDockCompact) Icons.Outlined.UnfoldMore else Icons.Outlined.UnfoldLess,
-                                            contentDescription = "عرض",
+                                            contentDescription = "Развернуть",
                                             tint = p.accentGold,
                                             modifier = Modifier.size(13.dp)
                                         )
@@ -1140,7 +1140,7 @@ fun AlanMainScreen(
                                     ) {
                                         Icon(
                                             imageVector = Icons.Outlined.Close,
-                                            contentDescription = "کوچک کردن",
+                                            contentDescription = "Свернуть",
                                             tint = p.textPrimary,
                                             modifier = Modifier.size(13.dp)
                                         )
@@ -1289,7 +1289,7 @@ fun AlanMainScreen(
                                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         Icon(Icons.Outlined.SystemUpdate, null, tint = p.emerald, modifier = Modifier.size(22.dp))
                                         Column {
-                                            Text("نسخه جدید منتشر شد!", color = p.emerald, fontWeight = FontWeight.ExtraBold, fontSize = 14.5.sp)
+                                            Text("Доступна новая версия!", color = p.emerald, fontWeight = FontWeight.ExtraBold, fontSize = 14.5.sp)
                                             LtrContent {
                                                 Text(
                                                     text = "Alan-RIP-Dpi ${appUpdateInfo.latestTag}",
@@ -1331,7 +1331,7 @@ fun AlanMainScreen(
                                             .alanNeuInset(cornerRadius = 13.dp)
                                             .alanSpringClickable { controller.dismissUpdatePopup() }
                                     ) {
-                                        Text("بعداً", color = p.textSecondary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                        Text("Позже", color = p.textSecondary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                                     }
                                     Box(
                                         contentAlignment = Alignment.Center,
@@ -1349,7 +1349,7 @@ fun AlanMainScreen(
                                                 } catch (_: Throwable) {}
                                             }
                                     ) {
-                                        Text("دانلود نسخه جدید", color = p.emerald, fontWeight = FontWeight.ExtraBold, fontSize = 12.5.sp)
+                                        Text("Скачать новую версию", color = p.emerald, fontWeight = FontWeight.ExtraBold, fontSize = 12.5.sp)
                                     }
                                 }
                             }
