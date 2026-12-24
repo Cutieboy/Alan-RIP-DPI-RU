@@ -2078,7 +2078,7 @@ fun AlanCustomSelectBox(
 
     if (dialogOpen) {
         Dialog(onDismissRequest = { dialogOpen = false }) {
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 Surface(
                     shape = RoundedCornerShape(22.dp),
                     color = p.surfaceBg,
@@ -2181,7 +2181,7 @@ fun DarkActionMenuDialog(
 ) {
     val p = LocalAlanPalette.current
     Dialog(onDismissRequest = onDismiss) {
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Surface(
                 shape = RoundedCornerShape(22.dp),
                 color = p.surfaceBg,
@@ -2255,7 +2255,7 @@ fun QrCodeDisplayDialog(
     }
 
     Dialog(onDismissRequest = onDismiss) {
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Surface(
                 shape = RoundedCornerShape(24.dp),
                 color = p.surfaceBg,
