@@ -942,7 +942,7 @@ private fun SmartRepoLocationPickerSheet(
         contentColor = p.textPrimary,
         shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
     ) {
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Column(
                 verticalArrangement = Arrangement.spacedBy(11.dp),
                 modifier = Modifier
@@ -1363,7 +1363,7 @@ private fun ManualServerPickerDialog(
     }
 
     Dialog(onDismissRequest = onDismiss) {
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Surface(
                 shape = RoundedCornerShape(22.dp),
                 color = p.surfaceBg,
@@ -1585,7 +1585,7 @@ private fun LiveRouteTimelineDialog(
 ) {
     val p = LocalAlanPalette.current
     Dialog(onDismissRequest = onDismiss) {
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Surface(
                 shape = RoundedCornerShape(22.dp),
                 color = p.surfaceBg,
@@ -2410,7 +2410,7 @@ fun ScannerTabScreen(
             contentColor = p.textPrimary,
             shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
         ) {
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 Column(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier
@@ -2576,7 +2576,7 @@ private fun ScannerMultiConfigPickerSheet(
         contentColor = p.textPrimary,
         shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
     ) {
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Column(
                 verticalArrangement = Arrangement.spacedBy(9.dp),
                 modifier = Modifier
@@ -2769,7 +2769,7 @@ private fun ScannerCustomConfigsImportDialog(
     var rawLinks by remember { mutableStateOf("") }
 
     Dialog(onDismissRequest = onDismiss) {
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Surface(
                 shape = RoundedCornerShape(22.dp),
                 color = p.surfaceBg,
