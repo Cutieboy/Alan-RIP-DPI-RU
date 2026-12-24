@@ -117,10 +117,10 @@ object AlanCarrierMemory {
             low.contains("rightel") || low.contains("righ") || low.contains("رایتل") -> "RIGHTEL"
             low.contains("shatel") || low.contains("شاتل") -> "SHATEL"
             low.contains("mobin") || low.contains("مبین") -> "MOBINNET"
-            low.contains("samantel") || low.contains("Самантел") -> "SAMANTEL"
-            low.contains("aptel") || low.contains("Аптел") -> "APTEL"
-            low.contains("hiweb") || low.contains("های وب") || low.contains("HiWeb") -> "HIWEB"
-            low.contains("mokhaberat") || low.contains("TCI / Телеком") -> "TCI"
+            low.contains("samantel") || low.contains("самантел") || low.contains("سامانتل") -> "SAMANTEL"
+            low.contains("aptel") || low.contains("аптел") || low.contains("آپتل") -> "APTEL"
+            low.contains("hiweb") || low.contains("های وب") -> "HIWEB"
+            low.contains("mokhaberat") || low.contains("مخابرات") || low.contains("tci") || low.contains("телеком") -> "TCI"
             else -> null
         }
     }
