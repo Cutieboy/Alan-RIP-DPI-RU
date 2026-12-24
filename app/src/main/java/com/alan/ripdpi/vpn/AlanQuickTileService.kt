@@ -27,12 +27,12 @@ class AlanQuickTileService : TileService() {
             val (isConn, isConnecting, _) = engine.getQuickTileState()
             if (isConn || isConnecting) {
                 engine.triggerQuickTileToggle()
-                updateTile(Tile.STATE_INACTIVE, "Alan-RIP-Dpi", "قطع")
+                updateTile(Tile.STATE_INACTIVE, "Alan-RIP-Dpi", "Отключено")
                 return
             }
             val prep = try { VpnService.prepare(this) } catch (_: Throwable) { null }
             if (prep == null) {
-                updateTile(Tile.STATE_ACTIVE, "Alan-RIP-Dpi", "در حال اتصال...")
+                updateTile(Tile.STATE_ACTIVE, "Alan-RIP-Dpi", "Подключение...")
                 engine.triggerQuickTileToggle()
                 return
             }
@@ -63,20 +63,20 @@ class AlanQuickTileService : TileService() {
     private fun syncTileVisual() {
         val engine = AlanAutoPilotEngine.activeInstance
         if (engine == null) {
-            updateTile(Tile.STATE_INACTIVE, "Alan-RIP-Dpi", "قطع")
+            updateTile(Tile.STATE_INACTIVE, "Alan-RIP-Dpi", "Отключено")
             return
         }
         val (isConn, isConnecting, ping) = engine.getQuickTileState()
         when {
             isConn -> {
-                val sub = if (ping > 0) "متصل (${ping}ms)" else "متصل"
+                val sub = if (ping > 0) "Подключено (${ping} мс)" else "Подключено"
                 updateTile(Tile.STATE_ACTIVE, "Alan-RIP-Dpi", sub)
             }
             isConnecting -> {
-                updateTile(Tile.STATE_ACTIVE, "Alan-RIP-Dpi", "در حال اتصال...")
+                updateTile(Tile.STATE_ACTIVE, "Alan-RIP-Dpi", "Подключение...")
             }
             else -> {
-                updateTile(Tile.STATE_INACTIVE, "Alan-RIP-Dpi", "قطع")
+                updateTile(Tile.STATE_INACTIVE, "Alan-RIP-Dpi", "Отключено")
             }
         }
     }
