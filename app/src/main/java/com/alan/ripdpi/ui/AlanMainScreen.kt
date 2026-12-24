@@ -195,7 +195,7 @@ fun AlanMainScreen(
         syncConnectColor = settings.themeSyncConnectColor
     ) {
         val p = LocalAlanPalette.current
-        val isRtl = AlanI18n.lang != "en"
+        val isRtl = AlanI18n.lang == "fa"
 
         val navItems = remember {
             listOf(
@@ -224,7 +224,7 @@ fun AlanMainScreen(
         }
 
         CompositionLocalProvider(
-            LocalLayoutDirection provides if (isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
+            LocalLayoutDirection provides if (isRtl) LayoutDirection.Ltr else LayoutDirection.Ltr
         ) {
             BoxWithConstraints(
                 modifier = Modifier
@@ -390,7 +390,7 @@ fun AlanMainScreen(
                             }
                         }
 
-                        // End: Tactile Neumorphic EN/FA & Theme Buttons
+                        // End: Tactile Neumorphic EN/RU & Theme Buttons
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -402,12 +402,12 @@ fun AlanMainScreen(
                                     .width(42.dp)
                                     .alanGlassCard(cornerRadius = 13.dp)
                                     .clickable {
-                                        AlanI18n.lang = if (AlanI18n.lang == "fa") "en" else "fa"
+                                        AlanI18n.lang = if (AlanI18n.lang == "ru") "en" else "ru"
                                     }
                             ) {
                                 LtrContent {
                                     Text(
-                                        text = if (AlanI18n.lang == "fa") "EN" else "FA",
+                                        text = if (AlanI18n.lang == "ru") "EN" else "RU",
                                         color = p.textPrimary,
                                         fontWeight = FontWeight.ExtraBold,
                                         fontSize = 12.sp
@@ -859,7 +859,7 @@ fun AlanMainScreen(
                         ) {
                             val drawerShape = RoundedCornerShape(22.dp)
                             CompositionLocalProvider(
-                                LocalLayoutDirection provides if (isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
+                                LocalLayoutDirection provides if (isRtl) LayoutDirection.Ltr else LayoutDirection.Ltr
                             ) {
                                 Box(
                                     modifier = Modifier
@@ -1273,7 +1273,7 @@ fun AlanMainScreen(
 
                 if (appUpdateInfo.available) {
                     Dialog(onDismissRequest = { controller.dismissUpdatePopup() }) {
-                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                             Column(
                                 verticalArrangement = Arrangement.spacedBy(12.dp),
                                 modifier = Modifier
