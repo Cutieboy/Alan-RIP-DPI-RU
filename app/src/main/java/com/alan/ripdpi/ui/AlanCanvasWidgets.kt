@@ -440,7 +440,7 @@ fun JustifiedCountryFlagsBar(
             .alanGlassCard(highlighted = isConnected, cornerRadius = 16.dp)
             .padding(horizontal = 12.dp, vertical = 8.dp)
     ) {
-        Text(text = "Источник: ${originCountryName.ifBlank { "Россия" }}", color = p.textPrimary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+        Text(text = "Источник: ${originCountryName.ifBlank { "Иран" }}", color = p.textPrimary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Icon(Icons.Outlined.Lock, null, tint = capsuleColor, modifier = Modifier.size(12.dp))
             Text(
