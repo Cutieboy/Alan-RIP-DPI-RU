@@ -21,8 +21,13 @@ public final class AlanNativeSocket {
         }
     }
 
+    /**
+     * Sends a TCP payload followed by one urgent byte through the native socket API.
+     * Returns the number of payload bytes sent, or a negative errno-style error.
+     */
     public static int sendOob(int fd, byte[] chunk, int offset, int len, byte urgentByte) {
-        if (!ensureLoaded() || fd < 0) return -1;
+        if (!ensureLoaded() || fd < 0 || chunk == null || offset < 0 || len < 0
+                || offset > chunk.length || len > chunk.length - offset) return -1;
         try {
             return nativeSendOob(fd, chunk, offset, len, urgentByte);
         } catch (Throwable ignored) {
