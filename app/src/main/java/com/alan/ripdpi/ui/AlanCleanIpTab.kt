@@ -320,12 +320,12 @@ fun CleanIpScannerScreen(
                                 customDohInput = txt.trim()
                                 showAddDohModal = true
                                 val cnt = txt.lines().count { it.isNotBlank() }
-                                dnsFeedback = "فایل خوانده شد ($cnt خط) — پروتکل تبدیل را انتخاب و ثبت بزنید."
+                                dnsFeedback = "Файл прочитан ($cnt строк). Выберите формат преобразования и нажмите «Применить»."
                             } else {
-                                dnsFeedback = "فایل انتخابی خالی است."
+                                dnsFeedback = "Выбранный файл пуст."
                             }
                         } catch (t: Throwable) {
-                            dnsFeedback = "خطا در خواندن فایل: ${t.javaClass.simpleName}"
+                            dnsFeedback = "Ошибка чтения файла: ${t.javaClass.simpleName}"
                         }
                     }
                 }
@@ -335,9 +335,9 @@ fun CleanIpScannerScreen(
                     if (uri != null && pendingDnsExportText.isNotBlank()) {
                         try {
                             context.contentResolver.openOutputStream(uri)?.use { it.write(pendingDnsExportText.toByteArray(Charsets.UTF_8)) }
-                            dnsFeedback = "لیست سرورهای DNS در فایل TXT ذخیره شد."
+                            dnsFeedback = "Список DNS-серверов сохранён в TXT-файл."
                         } catch (t: Throwable) {
-                            dnsFeedback = "خطا در ذخیره فایل: ${t.javaClass.simpleName}"
+                            dnsFeedback = "Ошибка сохранения файла: ${t.javaClass.simpleName}"
                         }
                     }
                 }
@@ -421,7 +421,7 @@ fun CleanIpScannerScreen(
                                 .padding(9.dp)
                         ) {
                             Text(
-                                text = "ورود دستی DoT / DoH / TCP / UDP یا لیست IP خام (IPv4/IPv6)",
+                                text = "Ручной ввод DoT / DoH / TCP / UDP или списка IP-адресов (IPv4/IPv6)",
                                 color = p.accentGold,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 10.sp
@@ -467,7 +467,7 @@ fun CleanIpScannerScreen(
                                             onAddCustomDnsWithScheme(customDohInput, dnsImportScheme)
                                             customDohInput = ""
                                             showAddDohModal = false
-                                            dnsFeedback = "سرورهای DNS با فرمت ${dnsImportScheme.uppercase(Locale.US)} ذخیره شدند."
+                                            dnsFeedback = "DNS-серверы сохранены в формате ${dnsImportScheme.uppercase(Locale.US)}."
                                         }
                                     }
                             ) {
@@ -502,7 +502,7 @@ fun CleanIpScannerScreen(
                     ) {
                         Text("Порт:", color = p.textMuted, fontWeight = FontWeight.Bold, fontSize = 9.8.sp)
                         listOf(
-                            "AUTO" to "خودکار",
+                            "AUTO" to "Автоматически",
                             "443" to "443 (DoH)",
                             "853" to "853 (DoT)",
                             "53" to "53 (TCP/UDP)"
@@ -558,7 +558,7 @@ fun CleanIpScannerScreen(
                                 .padding(horizontal = 14.dp)
                         ) {
                             Text(
-                                text = if (dohScanState.isRunning) "توقف" else "اسکن DNS",
+                                text = if (dohScanState.isRunning) "Остановить" else "Проверить DNS",
                                 color = if (dohScanState.isRunning) p.danger else p.emerald,
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 11.8.sp
@@ -574,8 +574,8 @@ fun CleanIpScannerScreen(
                             .horizontalScroll(rememberScrollState())
                     ) {
                         listOf(
-                            "ALL" to "همه (${dohServers.size})",
-                            "HEALTHY" to "سالم (${dohServers.count { it.isHealthy }})",
+                            "ALL" to "Все (${dohServers.size})",
+                            "HEALTHY" to "Рабочие (${dohServers.count { it.isHealthy }})",
                             "DOT" to "DoT",
                             "DOH" to "DoH",
                             "TCP" to "TCP",
@@ -609,7 +609,7 @@ fun CleanIpScannerScreen(
                                     if (src.isNotEmpty()) {
                                         val txt = src.joinToString("\n") { it.url }
                                         copyCleanIpTextToClipboard(context, "AlanDNS", txt)
-                                        dnsFeedback = "${src.size} سرور DNS در کلیپ‌بورد کپی شد."
+                                        dnsFeedback = "DNS-серверов скопировано в буфер обмена: ${src.size}."
                                     }
                                 }
                         ) {
@@ -625,7 +625,7 @@ fun CleanIpScannerScreen(
                                     if (filteredDns.isNotEmpty()) {
                                         val txt = filteredDns.joinToString("\n") { it.url }
                                         copyCleanIpTextToClipboard(context, "AlanDNSAll", txt)
-                                        dnsFeedback = "تمام ${filteredDns.size} سرور لیست کپی شد."
+                                        dnsFeedback = "Скопированы все DNS-серверы: ${filteredDns.size}."
                                     }
                                 }
                         ) {
@@ -786,13 +786,13 @@ fun CleanIpScannerScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "اسکنر هوشمند MTU شبکه (Path MTU Discovery)",
+                                text = "Интеллектуальный поиск MTU сети (Path MTU Discovery)",
                                 color = p.accentGold,
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 12.sp
                             )
                             Text(
-                                text = "MTU فعلی تونل: ${settings.tunMtu} • کشف دقیق حداکثر بسته بدون تکه‌تکه شدن",
+                                text = "Текущий MTU туннеля: ${settings.tunMtu} • поиск максимального размера пакета без фрагментации",
                                 color = p.textMuted,
                                 fontSize = 9.6.sp
                             )
@@ -867,7 +867,7 @@ fun CleanIpScannerScreen(
                                 }
                         ) {
                             Text(
-                                text = if (mtuRunning) "توقف اسکن MTU ($mtuPct%)" else "شروع کشف MTU بهینه",
+                                text = if (mtuRunning) "Остановить проверку MTU ($mtuPct%)" else "Найти оптимальный MTU",
                                 color = if (mtuRunning) p.danger else p.emerald,
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 11.8.sp
@@ -891,13 +891,13 @@ fun CleanIpScannerScreen(
                             ) {
                                 Column {
                                     Text(
-                                        text = "Path MTU: ${res.pathMtu}  •  پیشنهاد TUN: ${res.recommendedTunMtu}",
+                                        text = "Path MTU: ${res.pathMtu} • рекомендуемый MTU TUN: ${res.recommendedTunMtu}",
                                         color = p.emerald,
                                         fontWeight = FontWeight.ExtraBold,
                                         fontSize = 12.sp
                                     )
                                     Text(
-                                        text = "روش: ${res.methodUsed} | هدف: ${res.target}",
+                                        text = "Метод: ${res.methodUsed} | цель: ${res.target}",
                                         color = p.textMuted,
                                         fontSize = 9.4.sp
                                     )
@@ -910,7 +910,7 @@ fun CleanIpScannerScreen(
                                         .background(p.accentGold)
                                         .clickable {
                                             onApplyTunMtu(res.recommendedTunMtu)
-                                            mtuAppliedMsg = "مقدار TUN MTU روی ${res.recommendedTunMtu} ذخیره شد."
+                                            mtuAppliedMsg = "Значение MTU TUN сохранено: ${res.recommendedTunMtu}."
                                         }
                                         .padding(horizontal = 11.dp)
                                 ) {
@@ -938,7 +938,7 @@ fun CleanIpScannerScreen(
                     if (mtuLogs.isEmpty()) {
                         item {
                             Text(
-                                text = "نکته: برای دقیق‌ترین نتیجه، اسکن MTU را روی اینترنت مستقیم (بدون VPN) اجرا کرده و سپس روی «اعمال روی تونل» بزنید.",
+                                text = "Совет: для точного результата проверьте MTU при прямом подключении без VPN, затем нажмите «Применить к туннелю».",
                                 color = p.textMuted,
                                 fontSize = 10.5.sp
                             )
@@ -967,7 +967,7 @@ fun CleanIpScannerScreen(
                 val parsedPorts = remember(portsCsvText) { CleanIpScannerEngine.parsePortList(portsCsvText) }
                 val commonPorts = remember { listOf(443, 8443, 2053, 2083, 2087, 2096, 80, 8080, 8880, 2052, 2082, 2086, 2095) }
                 val fmValidation = remember(fragmentEnabled, finalmaskJsonText) {
-                    if (!fragmentEnabled) true to "غیرفعال (پیش‌فرض)"
+                    if (!fragmentEnabled) true to "Выключено (по умолчанию)"
                     else FinalMaskFragmentEngine.validateFinalmask(finalmaskJsonText)
                 }
 
@@ -1058,11 +1058,11 @@ fun CleanIpScannerScreen(
                                     .horizontalScroll(rememberScrollState())
                             ) {
                                 listOf(
-                                    Triple("سبک", "128", "32"),
-                                    Triple("متعادل", "256", "64"),
-                                    Triple("دقیق", "512", "128"),
-                                    Triple("سنگین", "1024", "256"),
-                                    Triple("فقط دانلود", "256", "0")
+                                    Triple("Лёгкий", "128", "32"),
+                                    Triple("Сбалансированный", "256", "64"),
+                                    Triple("Точный", "512", "128"),
+                                    Triple("Интенсивный", "1024", "256"),
+                                    Triple("Только загрузка", "256", "0")
                                 ).forEach { (lbl, dlV, ulV) ->
                                     val activeS = maxDownloadKbText == dlV && maxUploadKbText == ulV
                                     Box(
@@ -1165,7 +1165,7 @@ fun CleanIpScannerScreen(
                         ) {
                             Text("Порты для проверки (${parsedPorts.size})", color = p.textPrimary, fontWeight = FontWeight.Bold, fontSize = 10.5.sp)
                             Text(
-                                text = "پاک کردن",
+                                text = "Очистить",
                                 color = p.danger,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 10.sp,
@@ -1272,8 +1272,8 @@ fun CleanIpScannerScreen(
                                         .horizontalScroll(rememberScrollState())
                                 ) {
                                     listOf(
-                                        "TLS متعادل" to FinalMaskFragmentEngine.PRESET_TLS_HELLO_BALANCED,
-                                        "TLS چندمرحله‌ای" to FinalMaskFragmentEngine.PRESET_TLS_HELLO_STRICT,
+                                        "Сбалансированный TLS" to FinalMaskFragmentEngine.PRESET_TLS_HELLO_BALANCED,
+                                        "Многоэтапный TLS" to FinalMaskFragmentEngine.PRESET_TLS_HELLO_STRICT,
                                         "TCP 1-3" to FinalMaskFragmentEngine.PRESET_TCP_1_3_MERGED
                                     ).forEach { (lbl, jsonPreset) ->
                                         Box(
@@ -1378,13 +1378,13 @@ fun CleanIpScannerScreen(
                             if (content.isNotBlank()) {
                                 customRangesText = content.trim()
                                 sourceMode = "file"
-                                importedFileLabel = "فایل بارگذاری شد (${content.lines().count { it.isNotBlank() }} خط)"
+                                importedFileLabel = "Файл загружен (${content.lines().count { it.isNotBlank() }} строк)."
                                 feedback = importedFileLabel
                             } else {
-                                feedback = "فایل انتخابی خالی است."
+                                feedback = "Выбранный файл пуст."
                             }
                         } catch (t: Throwable) {
-                            feedback = "خطا در خواندن فایل: ${t.javaClass.simpleName}"
+                            feedback = "Ошибка чтения файла: ${t.javaClass.simpleName}"
                         }
                     }
                 }
@@ -1406,9 +1406,9 @@ fun CleanIpScannerScreen(
                         try {
                             val txt = buildExportText(commaSeparated = false)
                             context.contentResolver.openOutputStream(uri)?.use { it.write(txt.toByteArray(Charsets.UTF_8)) }
-                            feedback = "فایل TXT ذخیره شد."
+                            feedback = "TXT-файл сохранён."
                         } catch (t: Throwable) {
-                            feedback = "خطا در ذخیره فایل: ${t.javaClass.simpleName}"
+                            feedback = "Ошибка сохранения файла: ${t.javaClass.simpleName}"
                         }
                     }
                 }
@@ -1420,9 +1420,9 @@ fun CleanIpScannerScreen(
                         try {
                             val csv = buildExportText(commaSeparated = true)
                             context.contentResolver.openOutputStream(uri)?.use { it.write(csv.toByteArray(Charsets.UTF_8)) }
-                            feedback = "فایل CSV ذخیره شد."
+                            feedback = "CSV-файл сохранён."
                         } catch (t: Throwable) {
-                            feedback = "خطا در ذخیره فایل: ${t.javaClass.simpleName}"
+                            feedback = "Ошибка сохранения файла: ${t.javaClass.simpleName}"
                         }
                     }
                 }
@@ -1477,7 +1477,7 @@ fun CleanIpScannerScreen(
 
                         AlanNeuIconButton(Icons.Outlined.Refresh, p.emerald, 36.dp) {
                             onRefreshGithubSubnets()
-                            feedback = "در حال همگام‌سازی رنج‌ها..."
+                            feedback = "Синхронизация диапазонов..."
                         }
                         AlanNeuIconButton(Icons.Outlined.Edit, p.textSecondary, 36.dp) {
                             editingRepoUrl = !editingRepoUrl
@@ -1504,7 +1504,7 @@ fun CleanIpScannerScreen(
                                     .alanInteractiveLiquidGlass(highlighted = true, cornerRadius = 10.dp) {
                                         onUpdateSubnetsUrl(repoUrlDraft.trim())
                                         editingRepoUrl = false
-                                        feedback = "لینک مخزن ذخیره شد."
+                                        feedback = "Ссылка на набор сохранена."
                                     }
                                     .padding(horizontal = 11.dp)
                             ) {
@@ -1522,9 +1522,9 @@ fun CleanIpScannerScreen(
                             .padding(3.dp)
                     ) {
                         listOf(
-                            "github" to "رنج دیتاسنتر (${cleanIpState.loadedSubnetsCount})",
-                            "custom" to "ورود مستقیم",
-                            "file" to "از فایل"
+                            "github" to "Диапазоны дата-центров (${cleanIpState.loadedSubnetsCount})",
+                            "custom" to "Прямой ввод",
+                            "file" to "Из файла"
                         ).forEach { (key, title) ->
                             val isSel = sourceMode == key || (key == "github" && sourceMode == "default")
                             Box(
@@ -1643,7 +1643,7 @@ fun CleanIpScannerScreen(
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Text(
-                                    text = if (cleanIpState.isRunning) "توقف" else "شروع اسکن IP",
+                                    text = if (cleanIpState.isRunning) "Остановить" else "Начать проверку IP",
                                     color = if (cleanIpState.isRunning) p.danger else if (gentleModeEnabled) p.emerald else p.accentGold,
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 11.5.sp
@@ -1682,7 +1682,7 @@ fun CleanIpScannerScreen(
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Icon(Icons.Outlined.Share, null, tint = p.accentGold, modifier = Modifier.size(14.dp))
-                                    Text("خروجی", color = p.accentGold, fontWeight = FontWeight.ExtraBold, fontSize = 10.5.sp)
+                                    Text("Экспорт", color = p.accentGold, fontWeight = FontWeight.ExtraBold, fontSize = 10.5.sp)
                                 }
                             }
                         }
@@ -1704,7 +1704,7 @@ fun CleanIpScannerScreen(
                         if (cleanIpLogs.isNotEmpty()) {
                             Spacer(Modifier.width(6.dp))
                             Text(
-                                text = if (showMiniLog) "بستن لاگ" else "لاگ (${cleanIpLogs.size})",
+                                text = if (showMiniLog) "Закрыть журнал" else "Журнал (${cleanIpLogs.size})",
                                 color = p.accentGold,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 9.4.sp,
@@ -1896,7 +1896,7 @@ fun CleanIpScannerScreen(
                                         }
                                         .padding(horizontal = 8.dp)
                                 ) {
-                                    Text("تزریق", color = p.accentGold, fontWeight = FontWeight.ExtraBold, fontSize = 9.8.sp)
+                                    Text("Внедрить", color = p.accentGold, fontWeight = FontWeight.ExtraBold, fontSize = 9.8.sp)
                                 }
                             }
                         }
@@ -1926,9 +1926,9 @@ fun CleanIpScannerScreen(
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
                                         Column {
-                                            Text("خروجی گرفتن از IPها (Export)", color = p.accentGold, fontWeight = FontWeight.ExtraBold, fontSize = 13.5.sp)
+                                            Text("Экспорт IP-адресов", color = p.accentGold, fontWeight = FontWeight.ExtraBold, fontSize = 13.5.sp)
                                             Text(
-                                                text = if (checkedIps.isNotEmpty()) "$countToExport IP انتخاب‌شده" else "همه $countToExport IP سالم",
+                                                text = if (checkedIps.isNotEmpty()) "Выбрано IP-адресов: $countToExport" else "Все рабочие IP-адреса: $countToExport",
                                                 color = p.textMuted,
                                                 fontSize = 10.sp
                                             )
@@ -1937,8 +1937,8 @@ fun CleanIpScannerScreen(
                                     }
 
                                     AlanNeuCheckboxRow(
-                                        title = "ذخیره همراه با پورت (IP:Port)",
-                                        subtitle = "در صورت خاموش بودن فقط آدرس IP خروجی گرفته می‌شود",
+                                        title = "Сохранять вместе с портом (IP:Port)",
+                                        subtitle = "Если выключено, экспортируется только IP-адрес.",
                                         checked = exportIncludePort,
                                         accentColor = p.accentGold,
                                         onCheckedChange = { exportIncludePort = it }
@@ -1952,11 +1952,11 @@ fun CleanIpScannerScreen(
                                                 .height(40.dp)
                                                 .alanInteractiveLiquidGlass(highlighted = true, cornerRadius = 11.dp, accentBorderColor = p.emerald) {
                                                     copyPlainTextToClipboard(context, "CleanIPs-Lines", buildExportText(commaSeparated = false))
-                                                    feedback = "📋 $countToExport IP به‌صورت خط‌به‌خط کپی شد."
+                                                    feedback = "📋 Скопировано IP-адресов: $countToExport (по одному в строке)."
                                                     showExportModal = false
                                                 }
                                         ) {
-                                            Text("کپی خط‌به‌خط", color = p.emerald, fontWeight = FontWeight.ExtraBold, fontSize = 11.sp)
+                                            Text("Копировать построчно", color = p.emerald, fontWeight = FontWeight.ExtraBold, fontSize = 11.sp)
                                         }
                                         Box(
                                             contentAlignment = Alignment.Center,
@@ -1965,11 +1965,11 @@ fun CleanIpScannerScreen(
                                                 .height(40.dp)
                                                 .alanInteractiveLiquidGlass(highlighted = true, cornerRadius = 11.dp, accentBorderColor = p.accentGold) {
                                                     copyPlainTextToClipboard(context, "CleanIPs-CSV", buildExportText(commaSeparated = true))
-                                                    feedback = "📋 $countToExport IP با کاما کپی شد."
+                                                    feedback = "📋 Скопировано IP-адресов: $countToExport (через запятую)."
                                                     showExportModal = false
                                                 }
                                         ) {
-                                            Text("کپی با کاما", color = p.accentGold, fontWeight = FontWeight.ExtraBold, fontSize = 11.sp)
+                                            Text("Копировать через запятую", color = p.accentGold, fontWeight = FontWeight.ExtraBold, fontSize = 11.sp)
                                         }
                                     }
 
@@ -1985,7 +1985,7 @@ fun CleanIpScannerScreen(
                                                     exportTxtLauncher.launch("Alan-CleanIPs.txt")
                                                 }
                                         ) {
-                                            Text("فایل TXT (خط‌به‌خط)", color = p.textPrimary, fontWeight = FontWeight.Bold, fontSize = 10.5.sp)
+                                            Text("TXT-файл (по одному адресу в строке)", color = p.textPrimary, fontWeight = FontWeight.Bold, fontSize = 10.5.sp)
                                         }
                                         Box(
                                             contentAlignment = Alignment.Center,
@@ -1998,7 +1998,7 @@ fun CleanIpScannerScreen(
                                                     exportCsvLauncher.launch("Alan-CleanIPs.csv")
                                                 }
                                         ) {
-                                            Text("فایل CSV (کاما)", color = p.textPrimary, fontWeight = FontWeight.Bold, fontSize = 10.5.sp)
+                                            Text("CSV-файл (через запятую)", color = p.textPrimary, fontWeight = FontWeight.Bold, fontSize = 10.5.sp)
                                         }
                                     }
                                 }
@@ -2032,7 +2032,7 @@ fun CleanIpScannerScreen(
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
                                         Column(modifier = Modifier.weight(1f)) {
-                                            Text("جزئیات عمیق IP سالم", color = p.accentGold, fontWeight = FontWeight.ExtraBold, fontSize = 13.5.sp)
+                                            Text("Подробная информация о рабочем IP", color = p.accentGold, fontWeight = FontWeight.ExtraBold, fontSize = 13.5.sp)
                                             LtrContent {
                                                 Text("${detail.ip}:${detail.port}", color = p.emerald, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
                                             }
@@ -2063,36 +2063,36 @@ fun CleanIpScannerScreen(
                                         }
                                     }
 
-                                    DetailKvRow("دیتاسنتر / CDN", detail.platform.ifBlank { "نامشخص" }, p.accentGold)
-                                    DetailKvRow("منبع / رنج CIDR", detail.subnet.ifBlank { "ورودی مستقیم" })
-                                    DetailKvRow("کد POP / Colo", detail.colo, p.emerald)
-                                    DetailKvRow("تاخیر کل / TCP / TLS", "${detail.latencyMs}ms  (TCP: ${detail.tcpMs}ms • TLS: ${detail.tlsMs}ms)", p.emerald)
-                                    if (detail.jitterMs > 0) DetailKvRow("نوسان (Jitter)", "±${detail.jitterMs} ms", p.accentGold)
-                                    DetailKvRow("نسخه پروتکل", detail.tlsVersion)
+                                    DetailKvRow("Дата-центр / CDN", detail.platform.ifBlank { "Неизвестно" }, p.accentGold)
+                                    DetailKvRow("Источник / диапазон CIDR", detail.subnet.ifBlank { "Прямой ввод" })
+                                    DetailKvRow("Код POP / Colo", detail.colo, p.emerald)
+                                    DetailKvRow("Общая задержка / TCP / TLS", "${detail.latencyMs}ms  (TCP: ${detail.tcpMs}ms • TLS: ${detail.tlsMs}ms)", p.emerald)
+                                    if (detail.jitterMs > 0) DetailKvRow("Колебание задержки (Jitter)", "±${detail.jitterMs} ms", p.accentGold)
+                                    DetailKvRow("Версия протокола", detail.tlsVersion)
                                     DetailKvRow("Cipher Suite", detail.cipherSuite)
-                                    DetailKvRow("تطبیق گواهی (Cert/SNI)", if (detail.certMatched) "تایید شده ✓" else "تست نشده / عادی", if (detail.certMatched) p.emerald else p.textSecondary, ltrVal = false)
-                                    DetailKvRow("موضوع گواهی (CN)", detail.certSubject)
-                                    DetailKvRow("صادرکننده (Issuer)", detail.certIssuer)
-                                    DetailKvRow("دامنه‌های SAN", detail.certSans)
-                                    DetailKvRow("انقضای گواهی", detail.certExpiry)
-                                    if (detail.httpStatus > 0) DetailKvRow("کد پاسخ HTTP", detail.httpStatus.toString())
-                                    DetailKvRow("پشتیبانی WebSocket", if (detail.wsSupported) "تایید شده ✓" else "تست نشده", if (detail.wsSupported) p.emerald else p.textSecondary, ltrVal = false)
+                                    DetailKvRow("Соответствие сертификата (Cert/SNI)", if (detail.certMatched) "Подтверждено ✓" else "Не проверено / обычный режим", if (detail.certMatched) p.emerald else p.textSecondary, ltrVal = false)
+                                    DetailKvRow("Тема сертификата (CN)", detail.certSubject)
+                                    DetailKvRow("Издатель (Issuer)", detail.certIssuer)
+                                    DetailKvRow("Домены SAN", detail.certSans)
+                                    DetailKvRow("Срок действия сертификата", detail.certExpiry)
+                                    if (detail.httpStatus > 0) DetailKvRow("Код ответа HTTP", detail.httpStatus.toString())
+                                    DetailKvRow("Поддержка WebSocket", if (detail.wsSupported) "Подтверждено ✓" else "Не проверено", if (detail.wsSupported) p.emerald else p.textSecondary, ltrVal = false)
                                     if (detail.downloadKbps > 0.5 || detail.uploadKbps > 0.5) {
                                         DetailKvRow(
-                                            "سرعت دانلود واقعی",
+                                            "Фактическая скорость загрузки",
                                             "${"%.1f".format(Locale.US, detail.downloadKbps)} KB/s (${"%.2f".format(Locale.US, detail.downloadKbps * 8.0 / 1000.0)} Mbps • ${detail.dlBytes / 1024} KB)",
                                             p.emerald
                                         )
                                         DetailKvRow(
-                                            "سرعت آپلود واقعی",
-                                            if (detail.uploadKbps > 0.5) "${"%.1f".format(Locale.US, detail.uploadKbps)} KB/s (${detail.ulBytes / 1024} KB)" else "نادیده‌گرفته (بدون اندپوینت آپلود)",
+                                            "Фактическая скорость отдачи",
+                                            if (detail.uploadKbps > 0.5) "${"%.1f".format(Locale.US, detail.uploadKbps)} KB/s (${detail.ulBytes / 1024} KB)" else "Не проверено (нет точки загрузки)",
                                             if (detail.uploadKbps > 0.5) p.accentGold else p.textMuted,
                                             ltrVal = detail.uploadKbps > 0.5
                                         )
-                                        DetailKvRow("منبع تست سرعت", detail.speedSource, p.textPrimary, ltrVal = false)
+                                        DetailKvRow("Источник проверки скорости", detail.speedSource, p.textPrimary, ltrVal = false)
                                     }
                                     if (detail.ignoredGuards.isNotBlank()) {
-                                        DetailKvRow("تداخل CDN (نادیده‌گرفته‌شده)", detail.ignoredGuards, Color(0xFFF59E0B), ltrVal = false)
+                                        DetailKvRow("Несовместимость с CDN (исключено)", detail.ignoredGuards, Color(0xFFF59E0B), ltrVal = false)
                                     }
 
                                     Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.fillMaxWidth()) {
@@ -2104,11 +2104,11 @@ fun CleanIpScannerScreen(
                                                 .alanGlassCard(cornerRadius = 11.dp)
                                                 .clickable {
                                                     copyPlainTextToClipboard(context, "CleanIP", detail.ip)
-                                                    feedback = "کپی شد: ${detail.ip}"
+                                                    feedback = "Скопировано: ${detail.ip}"
                                                     inspectedHit = null
                                                 }
                                         ) {
-                                            Text("کپی IP", color = p.textPrimary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                                            Text("Копировать IP", color = p.textPrimary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                                         }
                                         Box(
                                             contentAlignment = Alignment.Center,
@@ -2118,11 +2118,11 @@ fun CleanIpScannerScreen(
                                                 .alanGlassCard(cornerRadius = 11.dp)
                                                 .clickable {
                                                     copyPlainTextToClipboard(context, "CleanIPPort", "${detail.ip}:${detail.port}")
-                                                    feedback = "کپی شد: ${detail.ip}:${detail.port}"
+                                                    feedback = "Скопировано: ${detail.ip}:${detail.port}"
                                                     inspectedHit = null
                                                 }
                                         ) {
-                                            Text("کپی IP:Port", color = p.accentGold, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                                            Text("Копировать IP:Port", color = p.accentGold, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                                         }
                                         Box(
                                             contentAlignment = Alignment.Center,
@@ -2135,7 +2135,7 @@ fun CleanIpScannerScreen(
                                                     showApplyModal = true
                                                 }
                                         ) {
-                                            Text("تزریق", color = p.emerald, fontWeight = FontWeight.ExtraBold, fontSize = 11.sp)
+                                            Text("Внедрить", color = p.emerald, fontWeight = FontWeight.ExtraBold, fontSize = 11.sp)
                                         }
                                     }
                                 }
@@ -2207,7 +2207,7 @@ fun CleanIpScannerScreen(
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    Text("انتخاب دیتاسنتر هدف", color = p.accentGold, fontWeight = FontWeight.ExtraBold, fontSize = 13.5.sp)
+                                    Text("Выбрать целевой дата-центр", color = p.accentGold, fontWeight = FontWeight.ExtraBold, fontSize = 13.5.sp)
                                     AlanNeuIconButton(Icons.Outlined.Close, p.textSecondary, 30.dp) {
                                         showDatacenterPicker = false
                                     }
@@ -2218,12 +2218,12 @@ fun CleanIpScannerScreen(
                                         .fillMaxWidth()
                                         .verticalScroll(rememberScrollState())
                                 ) {
-                                    Text("CDNهای جهانی", color = p.textMuted, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                                    Text("Глобальные CDN", color = p.textMuted, fontWeight = FontWeight.Bold, fontSize = 10.sp)
                                     globalTags.forEach { DcPickRow(it) }
 
                                     if (ipv6Tags.isNotEmpty()) {
                                         Spacer(Modifier.height(4.dp))
-                                        Text("رنج‌های IPv6", color = p.emerald, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                                        Text("Диапазоны IPv6", color = p.emerald, fontWeight = FontWeight.Bold, fontSize = 10.sp)
                                         ipv6Tags.forEach { DcPickRow(it) }
                                     }
 
@@ -2239,7 +2239,7 @@ fun CleanIpScannerScreen(
                                                 .padding(horizontal = 12.dp, vertical = 9.dp)
                                         ) {
                                             Text(
-                                                text = "دیتاسنترهای ایرانی (${iranianTags.size} دیتاسنتر)",
+                                                text = "Дата-центры (${iranianTags.size})",
                                                 color = p.accentGold,
                                                 fontWeight = FontWeight.ExtraBold,
                                                 fontSize = 11.5.sp
@@ -2278,9 +2278,9 @@ fun CleanIpScannerScreen(
                 showApplyModal = false
                 onApplyOrCloneIps(ipsToUse, targetMode, selIndices, cloneMode, clonesCount)
                 feedback = if (cloneMode) {
-                    "کلون‌های مجهز به IP تمیز به مخزن اضافه شدند."
+                    "Копии профилей с рабочими IP добавлены в набор."
                 } else {
-                    "IP تمیز روی کانفیگ‌ها اعمال شد."
+                    "Рабочие IP применены к профилям."
                 }
             }
         )
@@ -2328,7 +2328,7 @@ private fun ApplyCleanIpToRepoDialog(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            text = "اعمال / کلون ${ips.size} آی‌پی تمیز",
+                            text = "Применить / клонировать рабочие IP: ${ips.size}",
                             color = p.accentGold,
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 14.sp
@@ -2344,10 +2344,10 @@ private fun ApplyCleanIpToRepoDialog(
                             .padding(4.dp)
                     ) {
                         listOf(
-                            "single" to "یک کانفیگ",
-                            "selected" to "چند کانفیگ",
-                            "cf_only" to "کلادفلرها",
-                            "all" to "کل مخزن"
+                            "single" to "Один профиль",
+                            "selected" to "Несколько профилей",
+                            "cf_only" to "Cloudflare",
+                            "all" to "Весь набор"
                         ).forEach { (k, label) ->
                             val sel = targetMode == k
                             Box(
@@ -2376,7 +2376,7 @@ private fun ApplyCleanIpToRepoDialog(
 
                     if (targetMode == "single" && profileOptions.isNotEmpty()) {
                         AlanCustomSelectBox(
-                            label = "انتخاب کانفیگ",
+                            label = "Выбрать профиль",
                             selectedValue = singleIdx.toString(),
                             options = profileOptions,
                             onSelect = { singleIdx = it.toIntOrNull() ?: 0 }
@@ -2391,7 +2391,7 @@ private fun ApplyCleanIpToRepoDialog(
                                 .clickable { showMultiPicker = true }
                         ) {
                             Text(
-                                text = if (multiIndices.isEmpty()) "انتخاب کانفیگ‌ها از لیست..." else "${multiIndices.size} کانفیگ انتخاب شد",
+                                text = if (multiIndices.isEmpty()) "Выбрать профили из списка..." else "${multiIndices.size} کانفیگ انتخاب شد",
                                 color = p.accentGold,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 12.sp
@@ -2409,7 +2409,7 @@ private fun ApplyCleanIpToRepoDialog(
                             .padding(horizontal = 12.dp, vertical = 10.dp)
                     ) {
                         Text(
-                            text = "ساخت کلون مجزا (حفظ کانفیگ اصلی)",
+                            text = "Создать отдельные копии (сохранить оригинальный профиль)",
                             color = p.textPrimary,
                             fontWeight = FontWeight.Bold,
                             fontSize = 11.5.sp,
@@ -2424,7 +2424,7 @@ private fun ApplyCleanIpToRepoDialog(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text("تعداد کلون به ازای هر کانفیگ:", color = p.textSecondary, fontSize = 11.5.sp)
+                            Text("Количество копий на профиль:", color = p.textSecondary, fontSize = 11.5.sp)
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 listOf(2, 3, 5, 8).forEach { cnt ->
                                     val sel = clonesPerCfg == cnt
@@ -2468,7 +2468,7 @@ private fun ApplyCleanIpToRepoDialog(
                                 .alanNeuInset(cornerRadius = 11.dp)
                                 .clickable { onDismiss() }
                         ) {
-                            Text("انصراف", color = p.textSecondary, fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
+                            Text("Отмена", color = p.textSecondary, fontWeight = FontWeight.Bold, fontSize = 12.5.sp)
                         }
                         Box(
                             contentAlignment = Alignment.Center,
@@ -2482,7 +2482,7 @@ private fun ApplyCleanIpToRepoDialog(
                                     onConfirm(targetMode, indices, cloneMode, clonesPerCfg)
                                 }
                         ) {
-                            Text("تایید و اجرا", color = p.onAccent, fontWeight = FontWeight.ExtraBold, fontSize = 12.5.sp)
+                            Text("Подтвердить и выполнить", color = p.onAccent, fontWeight = FontWeight.ExtraBold, fontSize = 12.5.sp)
                         }
                     }
                 }
@@ -2544,7 +2544,7 @@ fun MultiProfilePickerDialog(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            text = "انتخاب کانفیگ‌ها (${selectedSet.size})",
+                            text = "Выбрать профили (${selectedSet.size})",
                             color = p.accentGold,
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 14.sp
@@ -2561,7 +2561,7 @@ fun MultiProfilePickerDialog(
                                     }
                                     .padding(horizontal = 9.dp)
                             ) {
-                                Text("همه", color = p.accentGold, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+                                Text("Все", color = p.accentGold, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
                             }
                             Box(
                                 contentAlignment = Alignment.Center,
@@ -2571,13 +2571,13 @@ fun MultiProfilePickerDialog(
                                     .clickable { selectedSet.clear() }
                                     .padding(horizontal = 9.dp)
                             ) {
-                                Text("پاک کردن", color = p.textSecondary, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+                                Text("Очистить", color = p.textSecondary, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
 
                     AlanSheetTextField(
-                        label = "جستجو...",
+                        label = "Поиск...",
                         value = filterText,
                         onValueChange = { filterText = it },
                         ltr = false
@@ -2662,7 +2662,7 @@ fun MultiProfilePickerDialog(
                                 .clickable { onConfirm(selectedSet.toList()) }
                         ) {
                             Text(
-                                text = "ثبت انتخاب (${selectedSet.size} کانفیگ)",
+                                text = "Подтвердить выбор (${selectedSet.size} профилей)",
                                 color = p.onAccent,
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 12.5.sp
