@@ -279,9 +279,9 @@ fun CleanIpScannerScreen(
                 .padding(5.dp)
         ) {
             listOf(
-                "CLEAN_IP" to "اسکنر IP",
-                "IP_SETTINGS" to "تنظیمات",
-                "DOH_VEIL" to "اسکنر DNS",
+                "CLEAN_IP" to "Сканер IP",
+                "IP_SETTINGS" to "Настройки",
+                "DOH_VEIL" to "Сканер DNS",
                 "MTU" to "MTU"
             ).forEach { (tabKey, tabTitle) ->
                 val sel = activeSubTab == tabKey
@@ -407,7 +407,7 @@ fun CleanIpScannerScreen(
                                     .clickable { showAddDohModal = !showAddDohModal }
                                     .padding(horizontal = 10.dp)
                             ) {
-                                Text(if (showAddDohModal) "بستن" else "+ افزودن دستی", color = p.accentGold, fontWeight = FontWeight.Bold, fontSize = 10.5.sp)
+                                Text(if (showAddDohModal) "Закрыть" else "+ افزودن دستی", color = p.accentGold, fontWeight = FontWeight.Bold, fontSize = 10.5.sp)
                             }
                         }
                     }
@@ -427,13 +427,13 @@ fun CleanIpScannerScreen(
                                 fontSize = 10.sp
                             )
                             AlanSheetTextField(
-                                label = "tls://94.140.14.140 یا https://... یا IP در هر خط",
+                                label = "tls://94.140.14.140, https://... или IP-адрес, каждый с новой строки",
                                 value = customDohInput,
                                 onValueChange = { customDohInput = it },
                                 ltr = true,
                                 singleLine = false
                             )
-                            Text("تبدیل خودکار IPهای خام به:", color = p.textMuted, fontSize = 9.3.sp)
+                            Text("Автоматически преобразовать IP-адреса в:", color = p.textMuted, fontSize = 9.3.sp)
                             Row(horizontalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.fillMaxWidth()) {
                                 listOf(
                                     "tls" to "DoT (tls://)",
@@ -471,22 +471,22 @@ fun CleanIpScannerScreen(
                                         }
                                     }
                             ) {
-                                Text("ثبت و ذخیره در لیست DNS", color = p.accentGold, fontWeight = FontWeight.ExtraBold, fontSize = 11.2.sp)
+                                Text("Добавить в список DNS", color = p.accentGold, fontWeight = FontWeight.ExtraBold, fontSize = 11.2.sp)
                             }
                         }
                     }
 
                     AlanNeuCheckboxRow(
-                        title = "زنجیره ضد-DPI بدون سرور (VEC / FinalMask + DNS)",
-                        subtitle = "در تونل DNS ترافیک مستقیم از متد ضد-DPI عبور می‌کند (مناسب بدون سرور و رفع نشت DNS)",
+                        title = "Обход DPI без собственного сервера (VEC / FinalMask + DNS)",
+                        subtitle = "В DNS-туннеле прямой трафик проходит через метод обхода DPI. Подходит для сценариев без отдельного сервера и защиты от утечек DNS.",
                         checked = dnsChainAntiDpi,
                         accentColor = p.accentGold,
                         onCheckedChange = { dnsChainAntiDpi = it }
                     )
 
                     AlanNeuCheckboxRow(
-                        title = "تطبیق گواهی TLS با SNI و تایید سخت‌گیرانه HTTP 200",
-                        subtitle = "رد خودکار سرورهای DoH/DoT با گواهی نامعتبر یا ریدایرکت (رفع نتایج کاذب DNS)",
+                        title = "Проверка соответствия TLS-сертификата имени SNI и строгая проверка HTTP 200",
+                        subtitle = "Автоматически отклонять серверы DoH/DoT с недействительным сертификатом или перенаправлением, чтобы исключить ложные результаты.",
                         checked = dnsVerifyCert,
                         accentColor = p.emerald,
                         onCheckedChange = {
@@ -500,7 +500,7 @@ fun CleanIpScannerScreen(
                         horizontalArrangement = Arrangement.spacedBy(5.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("پورت:", color = p.textMuted, fontWeight = FontWeight.Bold, fontSize = 9.8.sp)
+                        Text("Порт:", color = p.textMuted, fontWeight = FontWeight.Bold, fontSize = 9.8.sp)
                         listOf(
                             "AUTO" to "خودکار",
                             "443" to "443 (DoH)",
@@ -538,7 +538,7 @@ fun CleanIpScannerScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         AlanSheetTextField(
-                            label = "دامنه تست (github.com)",
+                            label = "Тестовый домен (например, github.com)",
                             value = dohTestDomain,
                             onValueChange = { dohTestDomain = it },
                             ltr = true,
@@ -613,7 +613,7 @@ fun CleanIpScannerScreen(
                                     }
                                 }
                         ) {
-                            Text("کپی سالم‌ها (${healthyList.size})", color = p.emerald, fontWeight = FontWeight.ExtraBold, fontSize = 9.5.sp)
+                            Text("Копировать рабочие (${healthyList.size})", color = p.emerald, fontWeight = FontWeight.ExtraBold, fontSize = 9.5.sp)
                         }
                         Box(
                             contentAlignment = Alignment.Center,
@@ -629,7 +629,7 @@ fun CleanIpScannerScreen(
                                     }
                                 }
                         ) {
-                            Text("کپی همه", color = p.accentGold, fontWeight = FontWeight.Bold, fontSize = 9.5.sp)
+                            Text("Копировать все", color = p.accentGold, fontWeight = FontWeight.Bold, fontSize = 9.5.sp)
                         }
                         Box(
                             contentAlignment = Alignment.Center,
@@ -645,7 +645,7 @@ fun CleanIpScannerScreen(
                                     }
                                 }
                         ) {
-                            Text("خروجی TXT", color = Color(0xFF38BDF8), fontWeight = FontWeight.ExtraBold, fontSize = 9.5.sp)
+                            Text("Экспорт TXT", color = Color(0xFF38BDF8), fontWeight = FontWeight.ExtraBold, fontSize = 9.5.sp)
                         }
                     }
 
@@ -750,7 +750,7 @@ fun CleanIpScannerScreen(
                                         }
                                         .padding(horizontal = 9.dp)
                                 ) {
-                                    Text("اتصال", color = p.emerald, fontWeight = FontWeight.ExtraBold, fontSize = 10.sp)
+                                    Text("Подключить", color = p.emerald, fontWeight = FontWeight.ExtraBold, fontSize = 10.sp)
                                 }
                             }
                         }
@@ -801,14 +801,14 @@ fun CleanIpScannerScreen(
 
                     Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.fillMaxWidth()) {
                         AlanSheetTextField(
-                            label = "هدف تست (1.1.1.1 / 8.8.8.8)",
+                            label = "Цель проверки (1.1.1.1 / 8.8.8.8)",
                             value = mtuTarget,
                             onValueChange = { mtuTarget = it },
                             ltr = true,
                             modifier = Modifier.weight(1.4f)
                         )
                         AlanSheetTextField(
-                            label = "حداقل",
+                            label = "Минимум",
                             value = mtuMinText,
                             onValueChange = { mtuMinText = it.filter(Char::isDigit) },
                             ltr = true,
@@ -816,7 +816,7 @@ fun CleanIpScannerScreen(
                             modifier = Modifier.weight(0.75f)
                         )
                         AlanSheetTextField(
-                            label = "حداکثر",
+                            label = "Максимум",
                             value = mtuMaxText,
                             onValueChange = { mtuMaxText = it.filter(Char::isDigit) },
                             ltr = true,
@@ -914,7 +914,7 @@ fun CleanIpScannerScreen(
                                         }
                                         .padding(horizontal = 11.dp)
                                 ) {
-                                    Text("اعمال روی تونل", color = p.onAccent, fontWeight = FontWeight.ExtraBold, fontSize = 10.5.sp)
+                                    Text("Применить к туннелю", color = p.onAccent, fontWeight = FontWeight.ExtraBold, fontSize = 10.5.sp)
                                 }
                             }
                             if (mtuAppliedMsg.isNotBlank()) {
@@ -988,29 +988,29 @@ fun CleanIpScannerScreen(
                             .padding(11.dp)
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                            Text("اعتبارسنجی عمیق لبه و CDN", color = p.accentGold, fontWeight = FontWeight.ExtraBold, fontSize = 11.8.sp)
-                            Text("موارد ناسازگار با هر CDN به‌صورت خودکار در پس‌زمینه نادیده گرفته می‌شوند.", color = p.textMuted, fontSize = 9.2.sp)
+                            Text("Расширенная проверка узлов CDN", color = p.accentGold, fontWeight = FontWeight.ExtraBold, fontSize = 11.8.sp)
+                            Text("Несовместимые с выбранным CDN адреса автоматически исключаются в фоновом режиме.", color = p.textMuted, fontSize = 9.2.sp)
                         }
 
                         AlanNeuCheckboxRow(
-                            title = "تطبیق گواهی با SNI (Check Certificate)",
-                            subtitle = "تطبیق SAN و CN گواهی TLS با SNI واردشده",
+                            title = "Проверять соответствие сертификата имени SNI",
+                            subtitle = "Сверять поля SAN и CN TLS-сертификата с указанным SNI.",
                             checked = requireCertMatch,
                             accentColor = p.accentGold,
                             onCheckedChange = { requireCertMatch = it }
                         )
 
                         AlanNeuCheckboxRow(
-                            title = "الزام Colo معتبر (Require Colo)",
-                            subtitle = "فقط IPهای دارای کد دیتاسنتر معتبر",
+                            title = "Требовать корректный код площадки (Colo)",
+                            subtitle = "Оставлять только IP-адреса с корректным кодом дата-центра.",
                             checked = requireColo,
                             accentColor = p.emerald,
                             onCheckedChange = { requireColo = it }
                         )
 
                         AlanNeuCheckboxRow(
-                            title = "الزام WebSocket (Require WS)",
-                            subtitle = "بررسی واقعی هدر Upgrade: websocket",
+                            title = "Требовать WebSocket",
+                            subtitle = "Проверять фактический заголовок Upgrade: websocket.",
                             checked = requireWs,
                             accentColor = p.accentGold,
                             onCheckedChange = { requireWs = it }
@@ -1026,8 +1026,8 @@ fun CleanIpScannerScreen(
                             .padding(11.dp)
                     ) {
                         AlanNeuCheckboxRow(
-                            title = "تست سرعت و دیتافلو (↓ DL / ↑ UL)",
-                            subtitle = "حذف IPهای بدون عبور دیتا روی دانلود و آپلود واقعی",
+                            title = "Проверка скорости и передачи данных (↓ загрузка / ↑ отдача)",
+                            subtitle = "Исключать IP-адреса, через которые не проходит реальный входящий или исходящий трафик.",
                             checked = enableSpeedTest,
                             accentColor = p.accentGold,
                             onCheckedChange = { enableSpeedTest = it }
@@ -1036,14 +1036,14 @@ fun CleanIpScannerScreen(
                         if (enableSpeedTest) {
                             Row(horizontalArrangement = Arrangement.spacedBy(7.dp), modifier = Modifier.fillMaxWidth()) {
                                 AlanSheetTextField(
-                                    label = "سقف دانلود (KB)",
+                                    label = "Лимит загрузки (КБ)",
                                     value = maxDownloadKbText,
                                     onValueChange = { maxDownloadKbText = it.filter(Char::isDigit).take(5) },
                                     ltr = true,
                                     modifier = Modifier.weight(1f)
                                 )
                                 AlanSheetTextField(
-                                    label = "سقف آپلود (KB)",
+                                    label = "Лимит отдачи (КБ)",
                                     value = maxUploadKbText,
                                     onValueChange = { maxUploadKbText = it.filter(Char::isDigit).take(5) },
                                     ltr = true,
@@ -1081,7 +1081,7 @@ fun CleanIpScannerScreen(
                                 }
                             }
 
-                            Text("منبع تست سرعت:", color = p.textSecondary, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                            Text("Источник проверки скорости:", color = p.textSecondary, fontWeight = FontWeight.Bold, fontSize = 10.sp)
                             Row(
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                                 modifier = Modifier
@@ -1097,7 +1097,7 @@ fun CleanIpScannerScreen(
                                         .clickable { speedTestProfileIdx = -1 }
                                         .padding(horizontal = 10.dp)
                                 ) {
-                                    Text("مستقیم لبه", color = if (directSel) p.emerald else p.textSecondary, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+                                    Text("Напрямую через узел CDN", color = if (directSel) p.emerald else p.textSecondary, fontWeight = FontWeight.Bold, fontSize = 10.sp)
                                 }
                                 profiles.take(25).forEachIndexed { pIdx, prof ->
                                     val pSel = speedTestProfileIdx == pIdx
@@ -1131,8 +1131,8 @@ fun CleanIpScannerScreen(
                             .padding(11.dp)
                     ) {
                         AlanNeuCheckboxRow(
-                            title = "حالت ملایم ضدبلاک (Gentle Mode)",
-                            subtitle = "وورکر پایین و تاخیر تصادفی برای جلوگیری از بلاک ISP",
+                            title = "Щадящий режим проверки (Gentle Mode)",
+                            subtitle = "Сниженная параллельность и случайные задержки для уменьшения риска блокировки провайдером.",
                             checked = gentleModeEnabled,
                             accentColor = p.emerald,
                             onCheckedChange = { on ->
@@ -1152,7 +1152,7 @@ fun CleanIpScannerScreen(
                         )
 
                         AlanSheetTextField(
-                            label = "SNI / Host (اختیاری)",
+                            label = "SNI / имя узла (необязательно)",
                             value = customSniText,
                             onValueChange = { customSniText = it },
                             ltr = true
@@ -1163,7 +1163,7 @@ fun CleanIpScannerScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text("پورت‌های اسکن (${parsedPorts.size} پورت)", color = p.textPrimary, fontWeight = FontWeight.Bold, fontSize = 10.5.sp)
+                            Text("Порты для проверки (${parsedPorts.size})", color = p.textPrimary, fontWeight = FontWeight.Bold, fontSize = 10.5.sp)
                             Text(
                                 text = "پاک کردن",
                                 color = p.danger,
@@ -1174,7 +1174,7 @@ fun CleanIpScannerScreen(
                         }
 
                         AlanSheetTextField(
-                            label = "پورت‌ها یا رنج (مثلاً 443,8443,8000-8010)",
+                            label = "Порты или диапазон (например, 443,8443,8000-8010)",
                             value = portsCsvText,
                             onValueChange = { portsCsvText = it },
                             ltr = true,
@@ -1244,7 +1244,7 @@ fun CleanIpScannerScreen(
                                 .padding(vertical = 2.dp)
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text("تنظیمات پیشرفته", color = p.accentGold, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
+                                Text("Дополнительные настройки", color = p.accentGold, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
                                 Text("FinalMask، Worker، Timeout، Probe، Delay و سقف نتایج", color = p.textMuted, fontSize = 9.4.sp)
                             }
                             Icon(
@@ -1338,7 +1338,7 @@ fun CleanIpScannerScreen(
                                     modifier = Modifier.weight(1f)
                                 )
                                 AlanSheetTextField(
-                                    label = "سقف (0=آزاد)",
+                                    label = "Лимит (0 = без ограничений)",
                                     value = maxHitsText,
                                     onValueChange = { maxHitsText = it.filter(Char::isDigit).take(4) },
                                     ltr = true,
@@ -1347,7 +1347,7 @@ fun CleanIpScannerScreen(
                             }
 
                             AlanSheetTextField(
-                                label = "حداکثر کاندیدای اسکن (60 تا 2560 — برای چند CIDR بالا ببرید)",
+                                label = "Максимум проверяемых кандидатов (60–2560; увеличьте при выборе нескольких CIDR)",
                                 value = maxCandidatesText,
                                 onValueChange = { maxCandidatesText = it.filter(Char::isDigit).take(4) },
                                 ltr = true
@@ -1364,7 +1364,7 @@ fun CleanIpScannerScreen(
                                 activeSubTab = "CLEAN_IP"
                             }
                     ) {
-                        Text("بازگشت به اسکنر IP", color = p.emerald, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
+                        Text("Вернуться к сканеру IP", color = p.emerald, fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
                     }
                 }
             }
@@ -2650,7 +2650,7 @@ fun MultiProfilePickerDialog(
                                 .alanNeuInset(cornerRadius = 11.dp)
                                 .clickable { onDismiss() }
                         ) {
-                            Text("بستن", color = p.textSecondary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            Text("Закрыть", color = p.textSecondary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                         }
                         Box(
                             contentAlignment = Alignment.Center,
