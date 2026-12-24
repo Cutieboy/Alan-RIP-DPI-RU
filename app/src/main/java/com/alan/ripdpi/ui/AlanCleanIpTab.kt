@@ -1406,7 +1406,7 @@ fun CleanIpScannerScreen(
                     if (showExportModal) {
                                         val countToExport = if (checkedIps.isNotEmpty()) checkedIps.size else cleanIpHits.size
                                         Dialog(onDismissRequest = { showExportModal = false }) {
-                                            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                                            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                                                 Surface(
                                                     shape = RoundedCornerShape(22.dp),
                                                     color = p.surfaceBg,
@@ -1509,7 +1509,7 @@ fun CleanIpScannerScreen(
                 fun IpDetailsDialog() {
                     if (detail != null) {
                                         Dialog(onDismissRequest = { inspectedHit = null }) {
-                                            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                                            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                                                 Surface(
                                                     shape = RoundedCornerShape(24.dp),
                                                     color = p.surfaceBg,
@@ -1694,7 +1694,7 @@ fun CleanIpScannerScreen(
                                         }
                     
                                         Dialog(onDismissRequest = { showDatacenterPicker = false }) {
-                                            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                                            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                                                 Column(
                                                     verticalArrangement = Arrangement.spacedBy(8.dp),
                                                     modifier = Modifier
@@ -2348,7 +2348,7 @@ private fun ApplyCleanIpToRepoDialog(
     }
 
     Dialog(onDismissRequest = onDismiss) {
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Surface(
                 shape = RoundedCornerShape(22.dp),
                 color = p.surfaceBg,
@@ -2564,7 +2564,7 @@ fun MultiProfilePickerDialog(
     }
 
     Dialog(onDismissRequest = onDismiss) {
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Surface(
                 shape = RoundedCornerShape(22.dp),
                 color = p.surfaceBg,
