@@ -615,7 +615,7 @@ fun GeneralSettingsScreen(
             if (backupStatus.isNotBlank()) {
                 Text(
                     text = backupStatus,
-                    color = if (backupStatus.contains("Сохранить") || backupStatus.contains("موفق") || backupStatus.startsWith("📋")) p.emerald else p.accentGold,
+                    color = if (backupStatus.contains("сохранена", ignoreCase = true) || backupStatus.contains("скопирована", ignoreCase = true) || backupStatus.startsWith("📋")) p.emerald else p.accentGold,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 10.8.sp
                 )
