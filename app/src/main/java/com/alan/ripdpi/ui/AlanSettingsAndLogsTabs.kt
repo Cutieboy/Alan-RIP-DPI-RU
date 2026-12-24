@@ -115,7 +115,7 @@ fun GeneralSettingsScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text("تنظیمات عمومی", color = p.textPrimary, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
+            Text("Общие настройки", color = p.textPrimary, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
@@ -127,7 +127,7 @@ fun GeneralSettingsScreen(
                     }
                     .padding(horizontal = 13.dp)
             ) {
-                Text("بازنشانی پیش‌فرض", color = p.accentGold, fontWeight = FontWeight.Bold, fontSize = 11.5.sp)
+                Text("Сбросить настройки", color = p.accentGold, fontWeight = FontWeight.Bold, fontSize = 11.5.sp)
             }
         }
 
@@ -170,7 +170,7 @@ fun GeneralSettingsScreen(
                 !settings.manualVectorId.equals("AUTO", ignoreCase = true)
 
             AlanCustomSelectBox(
-                label = "انتخاب و قفل متد دستی",
+                label = "Выбрать и закрепить метод вручную",
                 selectedValue = if (isLockedNow) settings.manualVectorId else "AUTO",
                 options = methodOptions,
                 onSelect = { onPatchSettings(mapOf("manualVectorId" to it)) }
@@ -205,7 +205,7 @@ fun GeneralSettingsScreen(
                             }
                             .padding(horizontal = 9.dp, vertical = 4.dp)
                     ) {
-                        Text("باز کردن قفل", color = p.emerald, fontWeight = FontWeight.ExtraBold, fontSize = 10.sp)
+                        Text("Снять закрепление", color = p.emerald, fontWeight = FontWeight.ExtraBold, fontSize = 10.sp)
                     }
                 }
             }
@@ -246,7 +246,7 @@ fun GeneralSettingsScreen(
             }
 
             AlanCustomSelectBox(
-                label = "حالت کاری موتور",
+                label = "Режим работы движка",
                 selectedValue = settings.engineMode,
                 options = modeOptions,
                 onSelect = { onPatchSettings(mapOf("engineMode" to it)) }
@@ -349,8 +349,8 @@ fun GeneralSettingsScreen(
 
         SimpleSectionCard("ظاهر برنامه و تم رنگی") {
             CleanSwitchItem(
-                title = "تم تیره نئومورفیک (حالت شب)",
-                subtitle = "با خاموش کردن این گزینه، تم روشن نئومورفیک فعال می‌شود",
+                title = "Тёмная тема (ночной режим)",
+                subtitle = "При отключении будет включена светлая тема",
                 checked = settings.darkTheme,
                 onChecked = { onPatchSettings(mapOf("darkTheme" to it)) }
             )
@@ -405,33 +405,33 @@ fun GeneralSettingsScreen(
 
         SimpleSectionCard("اتصال هوشمند و مخزن") {
             CleanSwitchItem(
-                title = "تزریق خودکار IP تمیز روی کلادفلر",
-                subtitle = "جایگزینی خودکار IP تمیز روی کانفیگ‌های کلادفلر و CDN",
+                title = "Автоматически подставлять рабочий IP Cloudflare",
+                subtitle = "Автоматическая замена IP в профилях Cloudflare и CDN",
                 checked = settings.autoCleanIpForCf,
                 onChecked = { onPatchSettings(mapOf("autoCleanIpForCf" to it)) }
             )
             CleanSwitchItem(
-                title = "اعمال متد ضد DPI در اتصال خودکار کانفیگ شخصی",
-                subtitle = "خاموش = اتصال خالص استاندارد v2rayNG به بهترین کانفیگ شما",
+                title = "Применять обход DPI при автоподключении к личному профилю",
+                subtitle = "Выключено = обычное подключение v2rayNG к лучшему профилю",
                 checked = settings.applyDpiOnUserAuto,
                 onChecked = { onPatchSettings(mapOf("applyDpiOnUserAuto" to it)) }
             )
             CleanSwitchItem(
-                title = "انتخاب خودکار مخزن ابری هنگام اتصال",
-                subtitle = "استفاده از مخزن ابری گیت‌هاب در دکمه اصلی اتصال",
+                title = "Автоматически выбирать облачный набор при подключении",
+                subtitle = "Использовать облачный набор GitHub для основной кнопки подключения",
                 checked = settings.autoPilot,
                 onChecked = { onPatchSettings(mapOf("autoPilot" to it)) }
             )
 
             CleanSwitchItem(
-                title = "حالت زنجیره جدید Xray (تونل DNS + ضد-DPI)",
-                subtitle = "عبور Xray خالص از داخل فورواردر DNS تاییدشده + موتور ضد-DPI جدید (خاموش = روش استاندارد قبلی)",
+                title = "Новый режим цепочки Xray (DNS-туннель + обход DPI)",
+                subtitle = "Направлять Xray через проверенный DNS-форвардер и новый модуль обхода DPI. Выключено = прежний стандартный режим",
                 checked = settings.xrayDnsChainMode,
                 onChecked = { onPatchSettings(mapOf("xrayDnsChainMode" to it)) }
             )
             CleanSwitchItem(
-                title = "تعمیر خودکار اتصال (Watchdog)",
-                subtitle = "جایگزینی خودکار متد در صورت افت اینترنت",
+                title = "Автоматическое восстановление соединения (Watchdog)",
+                subtitle = "Автоматически менять метод при ухудшении соединения",
                 checked = settings.selfHealingWatchdog,
                 onChecked = { onPatchSettings(mapOf("selfHealingWatchdog" to it)) }
             )
@@ -440,7 +440,7 @@ fun GeneralSettingsScreen(
         SimpleSectionCard("شبکه و پورت‌ها") {
             Row(horizontalArrangement = Arrangement.spacedBy(9.dp), modifier = Modifier.fillMaxWidth()) {
                 AlanSheetTextField(
-                    label = "MTU تونل",
+                    label = "MTU туннеля",
                     value = tunMtuText,
                     onValueChange = { tunMtuText = it.filter(Char::isDigit) },
                     ltr = true,
@@ -448,7 +448,7 @@ fun GeneralSettingsScreen(
                     modifier = Modifier.weight(1f)
                 )
                 AlanSheetTextField(
-                    label = "آدرس DNS",
+                    label = "Адрес DNS",
                     value = tunDnsText,
                     onValueChange = { tunDnsText = it },
                     ltr = true,
@@ -474,7 +474,7 @@ fun GeneralSettingsScreen(
                 )
             }
             AlanSheetTextField(
-                label = "لینک فایل ساب‌نت گیت‌هاب",
+                label = "Ссылка на файл подсетей GitHub",
                 value = subnetsUrlText,
                 onValueChange = { subnetsUrlText = it },
                 ltr = true
@@ -500,7 +500,7 @@ fun GeneralSettingsScreen(
                         savedMsg = "تنظیمات شبکه ذخیره شد."
                     }
             ) {
-                Text("ذخیره تنظیمات شبکه", color = p.onAccent, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
+                Text("Сохранить сетевые настройки", color = p.onAccent, fontWeight = FontWeight.ExtraBold, fontSize = 13.sp)
             }
         }
 
@@ -558,7 +558,7 @@ fun GeneralSettingsScreen(
                             exportLauncher.launch("Alan-RIP-Dpi-Backup-v2.3.0.json")
                         }
                 ) {
-                    Text("ذخیره فایل بکاپ", color = p.emerald, fontWeight = FontWeight.ExtraBold, fontSize = 11.5.sp)
+                    Text("Сохранить резервную копию", color = p.emerald, fontWeight = FontWeight.ExtraBold, fontSize = 11.5.sp)
                 }
                 Box(
                     contentAlignment = Alignment.Center,
@@ -570,7 +570,7 @@ fun GeneralSettingsScreen(
                             importLauncher.launch(arrayOf("application/json", "text/*", "*/*"))
                         }
                 ) {
-                    Text("بازیابی از فایل", color = p.accentGold, fontWeight = FontWeight.ExtraBold, fontSize = 11.5.sp)
+                    Text("Восстановить из файла", color = p.accentGold, fontWeight = FontWeight.ExtraBold, fontSize = 11.5.sp)
                 }
             }
 
@@ -589,7 +589,7 @@ fun GeneralSettingsScreen(
                             }
                         }
                 ) {
-                    Text("کپی بکاپ در کلیپ‌بورد", color = p.textSecondary, fontWeight = FontWeight.Bold, fontSize = 10.2.sp)
+                    Text("Скопировать резервную копию", color = p.textSecondary, fontWeight = FontWeight.Bold, fontSize = 10.2.sp)
                 }
                 Box(
                     contentAlignment = Alignment.Center,
@@ -608,14 +608,14 @@ fun GeneralSettingsScreen(
                             }
                         }
                 ) {
-                    Text("بازیابی از کلیپ‌بورد", color = p.textSecondary, fontWeight = FontWeight.Bold, fontSize = 10.2.sp)
+                    Text("Восстановить из буфера обмена", color = p.textSecondary, fontWeight = FontWeight.Bold, fontSize = 10.2.sp)
                 }
             }
 
             if (backupStatus.isNotBlank()) {
                 Text(
                     text = backupStatus,
-                    color = if (backupStatus.contains("ذخیره") || backupStatus.contains("موفق") || backupStatus.startsWith("📋")) p.emerald else p.accentGold,
+                    color = if (backupStatus.contains("Сохранить") || backupStatus.contains("موفق") || backupStatus.startsWith("📋")) p.emerald else p.accentGold,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 10.8.sp
                 )
@@ -648,7 +648,7 @@ fun XraySettingsScreen(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 10.dp, vertical = 12.dp)
     ) {
-        Text("تنظیمات هسته Xray", color = p.textPrimary, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
+        Text("Настройки ядра Xray", color = p.textPrimary, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
 
         if (savedMsg.isNotBlank()) {
             Text(savedMsg, color = p.emerald, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
@@ -656,21 +656,21 @@ fun XraySettingsScreen(
 
         SimpleSectionCard("تنظیمات TLS و مرورگر") {
             AlanCustomSelectBox(
-                label = "شبیه‌سازی مرورگر (Fingerprint)",
+                label = "Отпечаток браузера (Fingerprint)",
                 selectedValue = settings.fingerprint,
                 options = listOf("custom_poly", "chrome", "firefox", "safari", "ios", "edge", "randomized")
                     .map { SelectOptionItem(it, it) },
                 onSelect = { onPatchSettings(mapOf("fingerprint" to it)) }
             )
             AlanCustomSelectBox(
-                label = "تنظیم ALPN",
+                label = "Настройка ALPN",
                 selectedValue = settings.alpnOverride,
                 options = listOf("auto", "h2,http/1.1", "http/1.1", "h2")
                     .map { SelectOptionItem(it, it) },
                 onSelect = { onPatchSettings(mapOf("alpnOverride" to it)) }
             )
             AlanSheetTextField(
-                label = "مقدار Early Data وب‌سوکت",
+                label = "Размер ранних данных WebSocket (Early Data)",
                 value = earlyDataText,
                 onValueChange = { earlyDataText = it.filter(Char::isDigit) },
                 ltr = true,
@@ -681,7 +681,7 @@ fun XraySettingsScreen(
         SimpleSectionCard("فرگمنت و برش پکت") {
             Row(horizontalArrangement = Arrangement.spacedBy(9.dp), modifier = Modifier.fillMaxWidth()) {
                 AlanSheetTextField(
-                    label = "طول گام برش (Bytes)",
+                    label = "Размер шага разделения (байты)",
                     value = strideText,
                     onValueChange = { strideText = it.filter(Char::isDigit) },
                     ltr = true,
@@ -689,7 +689,7 @@ fun XraySettingsScreen(
                     modifier = Modifier.weight(1f)
                 )
                 AlanSheetTextField(
-                    label = "نوسان تصادفی (Jitter)",
+                    label = "Случайное отклонение (Jitter)",
                     value = jitterText,
                     onValueChange = { jitterText = it.filter(Char::isDigit) },
                     ltr = true,
@@ -699,8 +699,8 @@ fun XraySettingsScreen(
             }
 
             CleanSwitchItem(
-                title = "فرگمنت داخلی Xray (در حالت خالص)",
-                subtitle = "خرد کردن پکت‌های هندشیک TLS توسط هسته Xray",
+                title = "Встроенная фрагментация Xray (в обычном режиме)",
+                subtitle = "Разделение пакетов TLS-handshake средствами Xray",
                 checked = settings.fragmentEnabled,
                 onChecked = { onPatchSettings(mapOf("fragmentEnabled" to it)) }
             )
@@ -713,8 +713,8 @@ fun XraySettingsScreen(
             }
 
             CleanSwitchItem(
-                title = "ترکیب کانکشن‌ها (Mux)",
-                subtitle = "ارسال هم‌زمان چند درخواست در یک تونل",
+                title = "Мультиплексирование соединений (Mux)",
+                subtitle = "Одновременная передача нескольких запросов через один туннель",
                 checked = settings.muxEnabled,
                 onChecked = { onPatchSettings(mapOf("muxEnabled" to it)) }
             )
@@ -740,8 +740,8 @@ fun XraySettingsScreen(
                 }
 
                 AlanNeuCheckboxRow(
-                    title = "فرگمنت قالب FinalMask (اتصال اصلی)",
-                    subtitle = "اعمال لایه‌های تقطیع JSON FinalMask مستقیم روی تمام کانکشن‌های خروجی",
+                    title = "Фрагментация по шаблону FinalMask (основное соединение)",
+                    subtitle = "Применять правила фрагментации из JSON FinalMask ко всем исходящим соединениям",
                     checked = settings.finalmaskEnabled,
                     accentColor = Color(0xFFF43F5E),
                     onCheckedChange = { en ->
@@ -810,7 +810,7 @@ fun XraySettingsScreen(
                                 }
                                 .padding(horizontal = 12.dp)
                         ) {
-                            Text("ثبت FinalMask", color = p.emerald, fontWeight = FontWeight.ExtraBold, fontSize = 10.5.sp)
+                            Text("Сохранить FinalMask", color = p.emerald, fontWeight = FontWeight.ExtraBold, fontSize = 10.5.sp)
                         }
                     }
                 }
