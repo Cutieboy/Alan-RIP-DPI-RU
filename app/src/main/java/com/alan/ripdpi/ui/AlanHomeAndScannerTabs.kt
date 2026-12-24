@@ -216,7 +216,7 @@ fun HomeTabScreen(
         val cnt = settings.splitTunnelPackagesCsv.split(",").count { it.isNotBlank() }
         when (settings.splitTunnelMode.uppercase(Locale.US)) {
             "INCLUDE" -> if (cnt > 0) "Только приложений: $cnt" else "Раздельная маршрутизация приложений"
-            "EXCLUDE" -> if (cnt > 0) "استثنا: $cnt برنامه" else "Раздельная маршрутизация приложений"
+            "EXCLUDE" -> if (cnt > 0) "Исключения: $cnt" else "Раздельная маршрутизация приложений"
             else -> "Все приложения"
         }
     }
@@ -474,7 +474,7 @@ fun HomeTabScreen(
                     val directMethodLabel = when {
                         !scannerPrefs.dnsChainAntiDpi -> "Только DNS-туннель"
                         settings.finalmaskEnabled -> "FinalMask JSON"
-                        else -> "$activeDirectVec (ضد-DPI)"
+                        else -> "$activeDirectVec (обход DPI)"
                     }
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -564,7 +564,7 @@ fun HomeTabScreen(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = if (scannerPrefs.dnsChainAntiDpi) "تغییر متد دایرکت • بلاک QUIC" else "لمس برای انتخاب متد دایرکت",
+                                text = if (scannerPrefs.dnsChainAntiDpi) "Сменить прямой метод • блокировать QUIC" else "Нажмите, чтобы выбрать прямой метод",
                                 color = if (scannerPrefs.dnsChainAntiDpi) p.emerald else p.textSecondary,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 9.2.sp,
@@ -680,7 +680,7 @@ fun HomeTabScreen(
                                 val subBadgeLabel = if (settings.preferredAutoUserGroup.equals("ALL", true) || settings.preferredAutoUserGroup.isBlank()) {
                                     "Подписка: все"
                                 } else {
-                                    "ساب: ${settings.preferredAutoUserGroup}"
+                                    "Подписка: ${settings.preferredAutoUserGroup}"
                                 }
                                 Box(
                                     contentAlignment = Alignment.Center,
@@ -748,7 +748,7 @@ fun HomeTabScreen(
                                     .padding(horizontal = 6.dp)
                             ) {
                                 Text(
-                                    text = if (settings.xrayDnsChainMode) "زنجیره DNS+DPI" else "DNS استاندارد",
+                                    text = if (settings.xrayDnsChainMode) "Цепочка DNS + обход DPI" else "DNS استاندارد",
                                     color = if (settings.xrayDnsChainMode) p.emerald else p.accentGold,
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 8.5.sp
@@ -922,16 +922,16 @@ private fun SmartRepoLocationPickerSheet(
 
     val transportItems = remember {
         listOf(
-            Triple("ALL", "Все транспорты и протоколы", "پیشنهادی • تمام سرورهای سالم مخزن"),
-            Triple("XHTTP", "XHTTP (Xray v26)", "بهترین گزینه پشت CDN و کلادفلر"),
-            Triple("WS", "WebSocket (WS)", "سازگاری بالا با IP تمیز و کلادفلر"),
-            Triple("GRPC", "gRPC (HTTP/2)", "مالتی‌پلکس پایدار با تاخیر پایین"),
-            Triple("REALITY", "XTLS Reality", "عبور مستقیم بدون نیاز به CDN"),
-            Triple("TLS", "TLS استاندارد", "رمزنگاری کامل لایه انتقال"),
-            Triple("TCP", "TCP / Raw", "اتصال مستقیم سبک و کم‌سربار"),
-            Triple("VLESS", "پروتکل VLESS", "سبک‌ترین پروتکل نسل جدید Xray"),
-            Triple("VMESS", "پروتکل VMess", "پروتکل کلاسیک رمزنگاری‌شده"),
-            Triple("TROJAN", "پروتکل Trojan", "شبیه‌سازی کامل ترافیک HTTPS")
+            Triple("ALL", "Все транспорты и протоколы", "Рекомендуется • все рабочие серверы набора"),
+            Triple("XHTTP", "XHTTP (Xray v26)", "Оптимально для работы за CDN и Cloudflare"),
+            Triple("WS", "WebSocket (WS)", "Хорошая совместимость с рабочими IP и Cloudflare"),
+            Triple("GRPC", "gRPC (HTTP/2)", "Стабильное мультиплексирование с низкой задержкой"),
+            Triple("REALITY", "XTLS Reality", "Прямое подключение без CDN"),
+            Triple("TLS", "Стандартный TLS", "Полное шифрование транспортного уровня"),
+            Triple("TCP", "TCP / Raw", "Прямое соединение с низкими накладными расходами"),
+            Triple("VLESS", "Протокол VLESS", "Самый лёгкий протокол нового поколения Xray"),
+            Triple("VMESS", "Протокол VMess", "Классический протокол с шифрованием"),
+            Triple("TROJAN", "Протокол Trojan", "Имитация обычного HTTPS-трафика")
         )
     }
 
@@ -956,7 +956,7 @@ private fun SmartRepoLocationPickerSheet(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = "مرکز لوکیشن، ترنسپورت و تست سرعت مخزن",
+                        text = "Расположение, транспорты и проверка скорости серверов",
                         color = p.textPrimary,
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 13.5.sp
@@ -1017,13 +1017,13 @@ private fun SmartRepoLocationPickerSheet(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "سرورهای تاییدشده: ${report.totalVerified} از ${report.totalScanned}",
+                                    text = "Рабочих серверов: ${report.totalVerified} из ${report.totalScanned}",
                                     color = p.textPrimary,
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 11.5.sp
                                 )
                                 Text(
-                                    text = "بروزرسانی: ${report.updatedAtLabel} • ${report.activeLocationsCount} کشور فعال",
+                                    text = "Обновлено: ${report.updatedAtLabel} • активных стран: ${report.activeLocationsCount}",
                                     color = p.textMuted,
                                     fontSize = 9.8.sp
                                 )
@@ -1070,7 +1070,7 @@ private fun SmartRepoLocationPickerSheet(
                                             fontSize = 12.2.sp
                                         )
                                         Text(
-                                            text = "${loc.serverCount} سرور آماده",
+                                            text = "Готовых серверов: ${loc.serverCount}",
                                             color = p.textMuted,
                                             fontSize = 9.8.sp
                                         )
@@ -1146,7 +1146,7 @@ private fun SmartRepoLocationPickerSheet(
                                 }
                         ) {
                             Text(
-                                text = "تست سرعت سرورهای مخزن با فیلتر ($activeTransport)",
+                                text = "Проверка скорости серверов с фильтром ($activeTransport)",
                                 color = p.emerald,
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 11.5.sp
@@ -1170,7 +1170,7 @@ private fun SmartRepoLocationPickerSheet(
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = "فیلتر فعال: ${selectedCode.ifBlank { "AUTO" }}  •  $activeTransport",
+                                        text = "Активный фильтр: ${selectedCode.ifBlank { "AUTO" }} • $activeTransport",
                                         color = p.accentGold,
                                         fontWeight = FontWeight.ExtraBold,
                                         fontSize = 11.2.sp
@@ -1199,7 +1199,7 @@ private fun SmartRepoLocationPickerSheet(
                                         .padding(horizontal = 12.dp)
                                 ) {
                                     Text(
-                                        text = if (speedState.isRunning) "توقف" else "شروع تست سرعت",
+                                        text = if (speedState.isRunning) "Остановить" else "Начать проверку скорости",
                                         color = if (speedState.isRunning) p.danger else p.emerald,
                                         fontWeight = FontWeight.ExtraBold,
                                         fontSize = 11.sp
@@ -1235,7 +1235,7 @@ private fun SmartRepoLocationPickerSheet(
                                         .padding(vertical = 22.dp)
                                 ) {
                                     Text(
-                                        text = "روی «شروع تست سرعت» بزنید تا پینگ، دانلود و آپلود واقعی مخزن سنجیده شود.",
+                                        text = "Нажмите «Начать проверку скорости», чтобы измерить задержку, загрузку и отдачу серверов.",
                                         color = p.textMuted,
                                         fontSize = 10.8.sp
                                     )
@@ -1317,7 +1317,7 @@ private fun SmartRepoLocationPickerSheet(
                         .alanSpringClickable { onSwitchToManualList() }
                 ) {
                     Text(
-                        text = "انتخاب از کانفیگ‌های شخصی من",
+                        text = "Выбрать из моих личных профилей",
                         color = p.textPrimary,
                         fontWeight = FontWeight.Bold,
                         fontSize = 11.8.sp
@@ -1351,13 +1351,13 @@ private fun ManualServerPickerDialog(
         subscriptions.forEach { s -> s.title.trim().takeIf { it.isNotEmpty() }?.let { set.add(it) } }
         profiles.forEach { pr ->
             val g = pr.groupName.trim()
-            set.add(if (g.isEmpty() || g.equals("Manual", true) || g.equals("Default", true)) "دستی" else g)
+            set.add(if (g.isEmpty() || g.equals("Manual", true) || g.equals("Default", true)) "Вручную" else g)
         }
         set.toList()
     }
     val filteredIndexedProfiles = remember(profiles, selectedSubGroup) {
         profiles.mapIndexedNotNull { i, pr ->
-            val g = pr.groupName.trim().let { if (it.isEmpty() || it.equals("Manual", true) || it.equals("Default", true)) "دستی" else it }
+            val g = pr.groupName.trim().let { if (it.isEmpty() || it.equals("Manual", true) || it.equals("Default", true)) "Вручную" else it }
             if (selectedSubGroup == "ALL" || g.equals(selectedSubGroup, true)) i to pr else null
         }
     }
@@ -1402,7 +1402,7 @@ private fun ManualServerPickerDialog(
                         ) {
                             (listOf("ALL") + subGroupNames).forEach { grp ->
                                 val isSel = selectedSubGroup.equals(grp, true)
-                                val lbl = if (grp == "ALL") "همه (${profiles.size})" else grp
+                                val lbl = if (grp == "ALL") "Все (${profiles.size})" else grp
                                 Box(
                                     contentAlignment = Alignment.Center,
                                     modifier = Modifier
@@ -1433,13 +1433,13 @@ private fun ManualServerPickerDialog(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "اعمال متدهای ضد DPI و IP تمیز",
+                                    text = "Применить методы обхода DPI и рабочие IP",
                                     color = p.textPrimary,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 11.5.sp
                                 )
                                 Text(
-                                    text = if (applyDpiLocal) "فعال: تست خودکار متدهای ضد فیلتر" else "غیرفعال: اتصال خالص استاندارد v2rayNG",
+                                    text = if (applyDpiLocal) "Включено: автоматическая проверка методов обхода блокировок" else "Выключено: обычное подключение v2rayNG",
                                     color = p.textMuted,
                                     fontSize = 9.5.sp
                                 )
@@ -1460,9 +1460,9 @@ private fun ManualServerPickerDialog(
                                 Icon(Icons.Outlined.Bolt, null, tint = Color(0xFF07130E), modifier = Modifier.size(16.dp))
                                 Text(
                                     text = if (applyDpiLocal) {
-                                        "اتصال خودکار به بهترین کانفیگ من (با متد DPI)"
+                                        "Автоподключение к лучшему моему профилю с обходом DPI"
                                     } else {
-                                        "اتصال خودکار به بهترین کانفیگ من (خالص v2ray)"
+                                        "Автоподключение к лучшему моему профилю в обычном режиме v2ray"
                                     },
                                     color = Color(0xFF07130E),
                                     fontWeight = FontWeight.ExtraBold,
@@ -1516,7 +1516,7 @@ private fun ManualServerPickerDialog(
                                 .padding(18.dp)
                         ) {
                             Text(
-                                text = "کانفیگ شخصی ثبت نشده است؛ از کلیپ‌بورد یا تب کانفیگ‌ها اضافه کنید.",
+                                text = "Личных профилей пока нет. Добавьте их из буфера обмена или на вкладке профилей.",
                                 color = p.textMuted,
                                 fontSize = 11.5.sp,
                                 textAlign = TextAlign.Center
@@ -1679,7 +1679,7 @@ fun ScannerTabScreen(
         val map = LinkedHashMap<String, MutableList<Int>>()
         subscriptions.forEach { s -> s.title.trim().takeIf { it.isNotEmpty() }?.let { map.putIfAbsent(it, mutableListOf()) } }
         profiles.forEachIndexed { idx, pr ->
-            val g = pr.groupName.trim().let { if (it.isEmpty() || it.equals("Manual", true) || it.equals("Default", true)) "دستی" else it }
+            val g = pr.groupName.trim().let { if (it.isEmpty() || it.equals("Manual", true) || it.equals("Default", true)) "Вручную" else it }
             map.getOrPut(g) { mutableListOf() }.add(idx)
         }
         map
@@ -1750,11 +1750,11 @@ fun ScannerTabScreen(
 
     val dynamicSummaryText = when {
         isTunnelConnected && scanRows.isNotEmpty() ->
-            "متصل شد روی ${activeVectorId.ifBlank { scanRows.first().boundVector }}${if (activePingMs > 0) " (${activePingMs}ms)" else ""}"
+            "Подключено через ${activeVectorId.ifBlank { scanRows.first().boundVector }}${if (activePingMs > 0) " (${activePingMs} мс)" else ""}"
         isAutoConnectingNow ->
-            "⚡ در حال اتصال خودکار به بهترین متد..."
+            "⚡ Автоматическое подключение через лучший метод..."
         !isTunnelConnected && !isTunnelConnecting && (scanState.mode == "auto_connecting" || scanState.mode == "connected") ->
-            "اتصال قطع شد — آماده اسکن یا انتخاب متد"
+            "Соединение отключено. Можно начать проверку или выбрать метод."
         else -> scanState.summary
     }
 
@@ -1788,7 +1788,7 @@ fun ScannerTabScreen(
                 .alanNeuInset(cornerRadius = 13.dp)
                 .padding(4.dp)
         ) {
-            listOf("single" to "تکی", "group" to "اشتراک", "selected" to "چندتایی", "all" to "کل مخزن").forEach { (key, label) ->
+            listOf("single" to "Один", "group" to "Подписка", "selected" to "Несколько", "all" to "Весь набор").forEach { (key, label) ->
                 val sel = scopeMode == key
                 Box(
                     contentAlignment = Alignment.Center,
@@ -1850,7 +1850,7 @@ fun ScannerTabScreen(
                 }
                 "group" -> {
                     val grpOptions = labSubGroups.map { (gName, idxList) ->
-                        SelectOptionItem(value = gName, label = gName, subtitle = "${idxList.size} کانفیگ")
+                        SelectOptionItem(value = gName, label = gName, subtitle = "Профилей: ${idxList.size}")
                     }
                     if (grpOptions.isEmpty()) {
                         Text("Подписка или группа не найдена.", color = p.textSecondary, fontSize = 11.sp)
@@ -1901,7 +1901,7 @@ fun ScannerTabScreen(
                             Icon(Icons.Outlined.Add, null, tint = p.emerald, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))
                             Text(
-                                text = "ورود لینک دلخواه",
+                                text = "Добавить свою ссылку",
                                 color = p.emerald,
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 10.5.sp,
@@ -1968,13 +1968,13 @@ fun ScannerTabScreen(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = if (selectedVectorIds.isEmpty()) "متدهای اسکن: همه متدها (${vectors.size})" else "متدهای انتخابی (${selectedVectorIds.size} متد)",
+                        text = if (selectedVectorIds.isEmpty()) "Методы проверки: все (${vectors.size})" else "Выбранные методы: ${selectedVectorIds.size}",
                         color = p.textPrimary,
                         fontWeight = FontWeight.Bold,
                         fontSize = 11.5.sp
                     )
                     Text(
-                        text = if (selectedVectorIds.isEmpty()) "اولویت با ۵ متد جدید (VEC-27, 28, 24, 25, 26)" else selectedVectorIds.joinToString(", "),
+                        text = if (selectedVectorIds.isEmpty()) "Приоритет пяти новых методов (VEC-27, 28, 24, 25, 26)" else selectedVectorIds.joinToString(", "),
                         color = p.accentGold,
                         fontSize = 9.8.sp,
                         maxLines = 1,
@@ -2016,7 +2016,7 @@ fun ScannerTabScreen(
                         .padding(horizontal = 9.dp, vertical = 6.dp)
                 ) {
                     Text(
-                        text = if (xrayDnsChainMode) "زنجیره DNS+DPI" else "روش استاندارد",
+                        text = if (xrayDnsChainMode) "Цепочка DNS + обход DPI" else "Стандартный режим",
                         color = if (xrayDnsChainMode) p.emerald else p.textPrimary,
                         fontWeight = FontWeight.Bold,
                         fontSize = 10.2.sp
@@ -2074,7 +2074,7 @@ fun ScannerTabScreen(
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
-                            text = if (scanState.isRunning) "توقف اسکن" else "شروع اسکن",
+                            text = if (scanState.isRunning) "توقف اسکن" else "Начать проверку",
                             color = if (scanState.isRunning) p.danger else p.accentGold,
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 12.sp
@@ -2108,7 +2108,7 @@ fun ScannerTabScreen(
                     .padding(horizontal = 12.dp, vertical = 8.dp)
             ) {
                 Text(
-                    text = "⚡ در حال اتصال خودکار به بهترین متد؛ لطفاً لحظه‌ای صبر کنید...",
+                    text = "⚡ Подключение через лучший метод...",
                     color = p.accentGold,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 11.sp,
@@ -2275,7 +2275,7 @@ fun ScannerTabScreen(
                             Text("↓ Загрузка", color = p.emerald, fontWeight = FontWeight.Bold, fontSize = 9.8.sp)
                             LtrContent {
                                 Text(
-                                    text = if (dlKbpsVal > 0.0) String.format(Locale.US, "%.1f KB/s", dlKbpsVal) else "تاییدشده",
+                                    text = if (dlKbpsVal > 0.0) String.format(Locale.US, "%.1f KB/s", dlKbpsVal) else "Подтверждено",
                                     color = p.textPrimary,
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 10.sp
@@ -2344,9 +2344,9 @@ fun ScannerTabScreen(
                         ) {
                             Text(
                                 text = when {
-                                    isThisConnected -> "متصل است ✓"
-                                    isAutoConnectingNow -> "در حال اتصال..."
-                                    else -> "ثبت و اتصال"
+                                    isThisConnected -> "Подключено ✓"
+                                    isAutoConnectingNow -> "Подключение..."
+                                    else -> "Применить и подключить"
                                 },
                                 color = when {
                                     isThisConnected -> p.emerald
@@ -2426,7 +2426,7 @@ fun ScannerTabScreen(
                         Column {
                             Text("Методы для проверки", color = p.textPrimary, fontWeight = FontWeight.ExtraBold, fontSize = 14.5.sp)
                             Text(
-                                text = if (selectedVectorIds.isEmpty()) "همه ${vectors.size} متد با اولویت ۵ متد جدید اسکن می‌شوند" else "${selectedVectorIds.size} متد انتخاب شده",
+                                text = if (selectedVectorIds.isEmpty()) "Будут проверены все методы (${vectors.size}), приоритет у пяти новых" else "Выбрано методов: ${selectedVectorIds.size}",
                                 color = p.textMuted,
                                 fontSize = 10.5.sp
                             )
@@ -2556,13 +2556,13 @@ private fun ScannerMultiConfigPickerSheet(
     val picked = remember { mutableStateListOf<Int>().apply { addAll(initialSelected) } }
 
     val groups = remember(profiles) {
-        profiles.map { it.groupName.trim().ifBlank { "دستی" } }.distinct()
+        profiles.map { it.groupName.trim().ifBlank { "Вручную" } }.distinct()
     }
 
     val filtered = remember(profiles, search, groupFilter) {
         val q = search.trim().lowercase(Locale.ROOT)
         profiles.mapIndexedNotNull { idx, item ->
-            val grp = item.groupName.trim().ifBlank { "دستی" }
+            val grp = item.groupName.trim().ifBlank { "Вручную" }
             val grpOk = groupFilter == "ALL" || grp.equals(groupFilter, ignoreCase = true)
             val txtOk = q.isEmpty() || "${item.name} ${item.host} ${item.protocol} $grp".lowercase(Locale.ROOT).contains(q)
             if (grpOk && txtOk) idx to item else null
@@ -2665,7 +2665,7 @@ private fun ScannerMultiConfigPickerSheet(
                                     .padding(horizontal = 10.dp)
                             ) {
                                 Text(
-                                    text = if (grp == "ALL") "همه گروه‌ها" else grp,
+                                    text = if (grp == "ALL") "Все группы" else grp,
                                     color = if (sel) p.accentGold else p.textSecondary,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 10.sp
@@ -2684,7 +2684,7 @@ private fun ScannerMultiConfigPickerSheet(
                 ) {
                     if (filtered.isEmpty()) {
                         Text(
-                            text = "کانفیگی یافت نشد؛ از «+ لینک دلخواه» مستقیم وارد کنید.",
+                            text = "Профили не найдены. Добавьте ссылку кнопкой «+ Своя ссылка».",
                             color = p.textMuted,
                             fontSize = 11.5.sp,
                             modifier = Modifier.padding(14.dp)
@@ -2748,7 +2748,7 @@ private fun ScannerMultiConfigPickerSheet(
                         .clickable { onConfirm(picked.toList()) }
                 ) {
                     Text(
-                        text = "تایید انتخاب (${picked.size} کانفیگ)",
+                        text = "Подтвердить выбор (${picked.size})",
                         color = p.accentGold,
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 12.5.sp
@@ -2786,14 +2786,14 @@ private fun ScannerCustomConfigsImportDialog(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("ورود کانفیگ دلخواه به اسکنر", color = p.accentGold, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
-                            Text("یک یا چند لینک وارد کنید تا مستقیم در صف اسکن قرار گیرند", color = p.textMuted, fontSize = 10.sp)
+                            Text("Добавить свои профили в проверку", color = p.accentGold, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
+                            Text("Добавьте одну или несколько ссылок в очередь проверки", color = p.textMuted, fontSize = 10.sp)
                         }
                         AlanNeuIconButton(Icons.Outlined.Close, p.textSecondary, 32.dp, onClick = onDismiss)
                     }
 
                     AlanSheetTextField(
-                        label = "لینک‌های vless / vmess / trojan / ss / socks5 / Base64...",
+                        label = "Ссылки vless / vmess / trojan / ss / socks5 или Base64...",
                         value = rawLinks,
                         onValueChange = { rawLinks = it },
                         ltr = true,
@@ -2846,13 +2846,13 @@ private fun DirectDnsMethodPickerDialog(
     val p = LocalAlanPalette.current
     val directCandidates = remember {
         listOf(
-            "VEC-26" to "Fast-Path Offload (پیشنهادی برای فیسبوک و سایت‌های فیلتر)",
-            "VEC-11" to "Micro-Fragment 5-16B (عبور همه‌کاره روی خطوط سخت)",
-            "VEC-27" to "RFC 4-Record + PMTU Guard (بدون OOB)",
-            "VEC-24" to "CWND Pacer 4-Record (پایدار روی موبایل)",
-            "VEC-17" to "DotSplit 3-Record (سازگار با CDN و Meta)",
-            "VEC-23" to "Chameleon Interleave (بدون OOB)",
-            "VEC-13" to "Rapid Fragment 12-28B (سریع و سبک)",
+            "VEC-26" to "Fast-Path Offload (экспериментальный метод ускоренной передачи)",
+            "VEC-11" to "Micro-Fragment 5–16B (мелкая фрагментация TLS)",
+            "VEC-27" to "RFC 4-Record + PMTU Guard (без OOB)",
+            "VEC-24" to "CWND Pacer 4-Record (управление темпом передачи)",
+            "VEC-17" to "DotSplit 3-Record (разделение на границе имени узла)",
+            "VEC-23" to "Chameleon Interleave (без OOB)",
+            "VEC-13" to "Rapid Fragment 12–28B (быстрая мелкая фрагментация)",
             "VEC-20" to "Dot-Fibonacci 7-Record",
             "VEC-19" to "Mid-SNI 2-Record"
         )
@@ -2865,13 +2865,13 @@ private fun DirectDnsMethodPickerDialog(
         title = {
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(
-                    text = "متد مستقل تونل DNS دایرکت",
+                    text = "Отдельный метод прямого DNS-туннеля",
                     color = p.textPrimary,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 15.sp
                 )
                 Text(
-                    text = "کاملاً جدا از متد VPN • همراه با بلاک خودکار QUIC (UDP 443) برای عبور فیسبوک و مرورگر",
+                    text = "Независим от VPN-метода • автоматическая блокировка QUIC (UDP 443)",
                     color = p.textMuted,
                     fontSize = 10.5.sp,
                     lineHeight = 16.sp
@@ -2896,13 +2896,13 @@ private fun DirectDnsMethodPickerDialog(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "زنجیره ضد-DPI بدون سرور (TCP)",
+                            text = "Цепочка обхода DPI без отдельного сервера (TCP)",
                             color = if (chainEnabled) p.emerald else p.textPrimary,
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 11.5.sp
                         )
                         Text(
-                            text = if (chainEnabled) "فعال — ترافیک TCP فیلترشکن بدون سرور + مسدودسازی QUIC" else "خاموش — فقط تغییر DNS (برای سایت‌های غیرفیلتر)",
+                            text = if (chainEnabled) "Включено: обработка TCP-трафика без отдельного сервера и блокировка QUIC" else "Выключено: только изменение DNS (для незаблокированных сайтов)",
                             color = p.textMuted,
                             fontSize = 9.5.sp
                         )
@@ -2951,7 +2951,7 @@ private fun DirectDnsMethodPickerDialog(
                                     .alanNeuInset(cornerRadius = 7.dp, accented = true)
                                     .padding(horizontal = 7.dp, vertical = 3.dp)
                             ) {
-                                Text("فعال", color = p.emerald, fontWeight = FontWeight.ExtraBold, fontSize = 9.5.sp)
+                                Text("Включено", color = p.emerald, fontWeight = FontWeight.ExtraBold, fontSize = 9.5.sp)
                             }
                         }
                     }
@@ -2960,7 +2960,7 @@ private fun DirectDnsMethodPickerDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text("بستن", color = p.accentGold, fontWeight = FontWeight.Bold)
+                Text("Закрыть", color = p.accentGold, fontWeight = FontWeight.Bold)
             }
         }
     )
@@ -2984,7 +2984,7 @@ private fun HomeSubAutoPickerDialog(
             if (n.isNotEmpty()) map[n] = 0
         }
         profiles.forEach { pr ->
-            val g = pr.groupName.trim().let { if (it.isEmpty() || it.equals("Manual", true)) "دستی" else it }
+            val g = pr.groupName.trim().let { if (it.isEmpty() || it.equals("Manual", true)) "Вручную" else it }
             map[g] = (map[g] ?: 0) + 1
         }
         map.entries.filter { it.value > 0 }.map { it.key to it.value }
@@ -2997,13 +2997,13 @@ private fun HomeSubAutoPickerDialog(
         title = {
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(
-                    text = "اتصال خودکار بر اساس اشتراک (Sub)",
+                    text = "Автоподключение на основе подписки",
                     color = p.textPrimary,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 14.5.sp
                 )
                 Text(
-                    text = "اشتراک پیش‌فرض برای دکمه «بهترین کانفیگ من» و اتصال خودکار روی مخزن شخصی را انتخاب کنید",
+                    text = "Выберите подписку по умолчанию для кнопки «Лучший мой профиль» и автоматического подключения.",
                     color = p.textMuted,
                     fontSize = 10.5.sp
                 )
@@ -3020,7 +3020,7 @@ private fun HomeSubAutoPickerDialog(
                 allOptions.forEach { (grpKey, cnt) ->
                     val isSel = selectedGroup.equals(grpKey, ignoreCase = true) ||
                         (grpKey == "ALL" && selectedGroup.isBlank())
-                    val label = if (grpKey == "ALL") "کل مخزن شخصی (همه اشتراک‌ها)" else grpKey
+                    val label = if (grpKey == "ALL") "Весь личный набор (все подписки)" else grpKey
                     Column(
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                         modifier = Modifier
@@ -3047,7 +3047,7 @@ private fun HomeSubAutoPickerDialog(
                                 modifier = Modifier.weight(1f)
                             )
                             Text(
-                                text = "$cnt کانفیگ",
+                                text = "Профилей: $cnt",
                                 color = p.textMuted,
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.SemiBold
@@ -3063,7 +3063,7 @@ private fun HomeSubAutoPickerDialog(
                                     .clickable { onSelectGroupOnly(grpKey) }
                             ) {
                                 Text(
-                                    text = if (isSel) "انتخاب‌شده" else "تنظیم پیش‌فرض",
+                                    text = if (isSel) "Выбрано" else "По умолчанию",
                                     color = if (isSel) p.accentGold else p.textPrimary,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 10.2.sp
@@ -3079,7 +3079,7 @@ private fun HomeSubAutoPickerDialog(
                                     .clickable { onConnectAutoInGroup(grpKey) }
                             ) {
                                 Text(
-                                    text = if (applyDpi) "اتصال خودکار + ضد-DPI" else "اتصال خودکار خالص",
+                                    text = if (applyDpi) "Автоподключение + обход DPI" else "Обычное автоподключение",
                                     color = Color.White,
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 10.2.sp
@@ -3092,7 +3092,7 @@ private fun HomeSubAutoPickerDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text("بستن", color = p.accentGold, fontWeight = FontWeight.Bold)
+                Text("Закрыть", color = p.accentGold, fontWeight = FontWeight.Bold)
             }
         }
     )
